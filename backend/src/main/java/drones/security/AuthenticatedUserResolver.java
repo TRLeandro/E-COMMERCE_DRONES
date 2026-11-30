@@ -53,4 +53,8 @@ public class AuthenticatedUserResolver {
     public boolean isAuthenticated() {
         return securityIdentity != null && !securityIdentity.isAnonymous();
     }
+
+    public boolean hasRole(String role) {
+        return isAuthenticated() && role != null && securityIdentity.hasRole(role);
+    }
 }

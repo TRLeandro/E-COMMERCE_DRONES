@@ -1,0 +1,22 @@
+{#include emails/base}
+{#assunto}{assunto}{/assunto}
+{#badgeFundo}#fdf0ee{/badgeFundo}
+{#badgeCor}#9b2c20{/badgeCor}
+{#badgeTexto}Pedido cancelado{/badgeTexto}
+{#titulo}O pedido #{pedidoId} foi cancelado{/titulo}
+{#body}
+<p style="margin:0 0 16px 0;">
+  Informamos que o pedido <strong style="color:#17211b;">#{pedidoId}</strong>{#if valorTotalFormatado??} no valor de <strong style="color:#17211b;">{valorTotalFormatado}</strong>{/if} foi cancelado.
+</p>
+
+{#if motivo??}
+<p style="margin:0 0 16px 0;padding:12px 16px;background-color:#fdf0ee;border:1px solid #e3e9e3;border-radius:8px;color:#9b2c20;font-size:14px;">
+  <strong>Motivo:</strong> {motivo}
+</p>
+{/if}
+
+<p style="margin:0;">
+  As unidades reservadas retornaram automaticamente ao estoque. Caso algum pagamento já tenha sido aprovado para este pedido, o estorno financeiro será processado conforme as regras da forma de pagamento utilizada.
+</p>
+{/body}
+{/include}

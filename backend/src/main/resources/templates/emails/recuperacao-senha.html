@@ -1,0 +1,25 @@
+{#include emails/base}
+{#assunto}{assunto}{/assunto}
+{#badgeFundo}#eef3ea{/badgeFundo}
+{#badgeCor}#17211b{/badgeCor}
+{#badgeTexto}Segurança da conta{/badgeTexto}
+{#titulo}Redefinição de senha solicitada{/titulo}
+{#body}
+<p style="margin:0 0 16px 0;">
+  Recebemos uma solicitação para redefinir a senha da sua conta na <strong style="color:#17211b;">Skyline Drones</strong>. Utilize o token abaixo no formulário de redefinição:
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px 0;background-color:#eef3ea;border:1px solid #c9d3c8;border-radius:8px;">
+  <tr>
+    <td align="center" style="padding:18px 16px;">
+      <div style="font-size:11px;color:#4a574e;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Token temporário (válido por 30 minutos)</div>
+      <div style="font-family:'JetBrains Mono',Consolas,monospace;font-size:16px;font-weight:700;color:#17211b;word-break:break-all;">{tokenRecuperacao}</div>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0;font-size:14px;color:#4a574e;">
+  Se você não solicitou esta alteração, pode ignorar este e-mail com segurança — sua senha atual permanece inalterada.
+</p>
+{/body}
+{/include}

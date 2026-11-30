@@ -3,6 +3,7 @@ package drones.services;
 import java.util.List;
 
 import drones.model.pedido.Pedido;
+import drones.model.pedido.StatusPedido;
 import drones.model.usuario.Usuario;
 
 public interface PedidoServiceInterface {
@@ -17,6 +18,9 @@ public interface PedidoServiceInterface {
     List<Pedido> buscarPorUsuarioId(Long usuarioId, int page, int pageSize);
     long countPorUsuarioId(Long usuarioId);
     Pedido cancelar(Long id, String login);
+    Pedido cancelar(Long id, String login, boolean isAdmin);
+    Pedido expirarPedido(Long pedidoId);
+    Pedido atualizarStatusLogistico(Long pedidoId, StatusPedido novoStatus, String codigoRastreio);
     List<Pedido> findByStatus(String status, String login);
     List<Pedido> findByStatus(String status, String login, int page, int pageSize);
     long countByStatus(String status, String login);

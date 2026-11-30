@@ -25,6 +25,6 @@ public class PagamentoPixRepository implements PanacheRepository<PagamentoPix> {
     }
 
     public PagamentoPix findByPedidoIdPix(Long pedidoId) {
-        return find("pedido.id", pedidoId).firstResult();
+        return find("pedido.id = ?1 order by id desc", pedidoId).firstResult();
     }
 }

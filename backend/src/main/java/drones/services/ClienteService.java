@@ -13,6 +13,8 @@ import drones.dto.usuarios.ResetarSenhaDTO;
 import drones.exception.ValidationException;
 import drones.mapper.ClienteMapper;
 import drones.mapper.EnderecoMapper;
+import drones.messaging.dto.EmailNotificacaoMessage;
+import drones.messaging.event.EmailNotificacaoEvent;
 import drones.model.fornecedor.Endereco;
 import drones.model.fornecedor.Cidade;
 import drones.model.fornecedor.Estado;
@@ -25,8 +27,10 @@ import drones.repository.EstadoRepository;
 import drones.repository.UsuarioRepository;
 import drones.repository.tokenRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 public class ClienteService implements ClienteServiceInterface {
@@ -44,7 +48,10 @@ public class ClienteService implements ClienteServiceInterface {
     tokenRepository tokenRepository;
 
     @Inject
-    EmailService emailService;
+    Event<EmailNotificacaoEvent> emailNotificacaoEvent;
+
+    @ConfigProperty(name = "app.frontend.url", defaultValue = "http://localhost:4200")
+    String frontendUrl;
 
     @Inject
     EnderecoRepository enderecoRepository;
@@ -152,7 +159,12 @@ public class ClienteService implements ClienteServiceInterface {
         reset.setExpiracao(LocalDateTime.now().plusMinutes(30));
 
         tokenRepository.persist(reset);
-        emailService.enviarEmailRecuperacao(usuario.getEmail(), token);
+        emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                EmailNotificacaoMessage.recuperacaoSenha(
+                        usuario.getEmail(),
+                        usuario.getNomeCompleto(),
+                        token,
+                        frontendUrl + "/resetar-senha")));
     }
 
     @Override

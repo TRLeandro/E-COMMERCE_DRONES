@@ -1,0 +1,43 @@
+{#include emails/base}
+{#assunto}{assunto}{/assunto}
+{#badgeFundo}#eef5e6{/badgeFundo}
+{#badgeCor}#3f6a1e{/badgeCor}
+{#badgeTexto}Pagamento confirmado{/badgeTexto}
+{#titulo}Pedido #{pedidoId} confirmado!{/titulo}
+{#body}
+<p style="margin:0 0 16px 0;">
+  Seu pagamento via <strong style="color:#17211b;">{metodoPagamento}</strong> foi aprovado com sucesso e seu pedido <strong style="color:#17211b;">#{pedidoId}</strong> entrou na fila de preparação para envio.
+</p>
+
+{#if itens.size > 0}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px 0;border:1px solid #e3e9e3;border-radius:8px;border-collapse:collapse;">
+  <thead>
+    <tr style="background-color:#f7f9f6;">
+      <th align="left" style="padding:10px 12px;font-size:12px;color:#4a574e;border-bottom:1px solid #e3e9e3;">Produto</th>
+      <th align="center" style="padding:10px 12px;font-size:12px;color:#4a574e;border-bottom:1px solid #e3e9e3;">Qtd</th>
+      <th align="right" style="padding:10px 12px;font-size:12px;color:#4a574e;border-bottom:1px solid #e3e9e3;">Subtotal</th>
+    </tr>
+  </thead>
+  <tbody>
+    {#for item in itens}
+    <tr>
+      <td style="padding:10px 12px;font-size:14px;color:#17211b;border-bottom:1px solid #e3e9e3;">{item.nomeDrone}</td>
+      <td align="center" style="padding:10px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;color:#4a574e;border-bottom:1px solid #e3e9e3;">{item.quantidade}</td>
+      <td align="right" style="padding:10px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;color:#17211b;border-bottom:1px solid #e3e9e3;">{item.subtotal}</td>
+    </tr>
+    {/for}
+    <tr>
+      <td colspan="2" align="right" style="padding:12px;font-size:14px;font-weight:700;color:#17211b;">Total pago</td>
+      <td align="right" style="padding:12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:15px;font-weight:700;color:#3f6a1e;">{valorTotalFormatado}</td>
+    </tr>
+  </tbody>
+</table>
+{/if}
+
+{#if enderecoResumo??}
+<p style="margin:0;font-size:14px;color:#4a574e;">
+  <strong style="color:#17211b;">Endereço de entrega:</strong> {enderecoResumo}
+</p>
+{/if}
+{/body}
+{/include}

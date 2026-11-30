@@ -1,14 +1,18 @@
 package drones.services;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.List;
 import java.util.UUID;
 
 import drones.exception.ValidationException;
-import drones.model.pedido.PagamentoCartao;
+import drones.mapper.EmailNotificacaoMapper;
+import drones.messaging.event.EmailNotificacaoEvent;
+import drones.model.pedido.Pagamento;
 import drones.model.pedido.PagamentoPix;
 import drones.model.pedido.Pedido;
 import drones.model.pedido.StatusPagamento;
@@ -16,6 +20,7 @@ import drones.model.pedido.StatusPedido;
 import drones.model.usuario.Usuario;
 import drones.repository.PagamentoCartaoRepository;
 import drones.repository.PagamentoPixRepository;
+import drones.repository.PagamentoRepository;
 import drones.repository.PedidoRepository;
 import drones.repository.UsuarioRepository;
 
@@ -35,7 +40,16 @@ public class PagamentoPixService implements PagamentoPixServiceInterface {
     PagamentoCartaoRepository pagamentoCartaoRepository;
 
     @Inject
+    PagamentoRepository pagamentoRepository;
+
+    @Inject
     PedidoService pedidoService;
+
+    @Inject
+    Event<EmailNotificacaoEvent> emailNotificacaoEvent;
+
+    @ConfigProperty(name = "app.frontend.url", defaultValue = "http://localhost:4200")
+    String frontendUrl;
 
     @Override
     @Transactional
@@ -67,17 +81,15 @@ public class PagamentoPixService implements PagamentoPixServiceInterface {
             throw new ValidationException("Pedido já foi pago", "pedidoId");
         }
 
-        PagamentoPix pagamentoPixExistente = pagamentoPixRepository.findByPedidoIdPix(pedidoId);
-        if (pagamentoPixExistente != null) {
-            throw new ValidationException("Pagamento já existe para este pedido", "pedidoId");
-        }
-        PagamentoCartao pagamentoCartaoExistente = pagamentoCartaoRepository.findByPedidoIdCartao(pedidoId);
-        if (pagamentoCartaoExistente != null) {
-            throw new ValidationException("Pagamento já existe para este pedido", "pedidoId");
+        List<Pagamento> ativos = pagamentoRepository.findAtivosByPedidoId(pedidoId);
+        if (!ativos.isEmpty() || pagamentoRepository.findAprovadoByPedidoId(pedidoId) != null) {
+            throw new ValidationException("Já existe um pagamento ativo ou aprovado para este pedido", "pedidoId");
         }
         pagamentoPix.setStatusPagamento(StatusPagamento.PENDENTE);
         pagamentoPix.setPedido(pedido);
         pagamentoPix.setChavePix(UUID.randomUUID().toString());
+        pagamentoPix.setCriadoEm(java.time.LocalDateTime.now());
+        pagamentoPix.setAtualizadoEm(java.time.LocalDateTime.now());
         pagamentoPixRepository.persist(pagamentoPix);
         return pagamentoPix;
     }
@@ -149,6 +161,17 @@ public class PagamentoPixService implements PagamentoPixServiceInterface {
         pagamentoPix.setStatusPagamento(StatusPagamento.APROVADO);
         pagamentoPix.getPedido().setStatusPedido(StatusPedido.PAGO);
         pagamentoPixRepository.persist(pagamentoPix);
+
+        Pedido pedido = pagamentoPix.getPedido();
+        if (pedido.getUsuario() != null
+                && pedido.getUsuario().getEmail() != null
+                && !pedido.getUsuario().getEmail().isBlank()) {
+            emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                    EmailNotificacaoMapper.paraPedidoConfirmado(
+                            pedido,
+                            "PIX",
+                            frontendUrl + "/minha-conta")));
+        }
     }
 
     @Override

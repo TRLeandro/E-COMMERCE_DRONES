@@ -6,8 +6,7 @@ import drones.dto.pedidos.PedidoRequestDTO;
 import drones.exception.UnauthorizedException;
 import drones.exception.ValidationException;
 import drones.mapper.PedidoMapper;
-import drones.model.pedido.PagamentoCartao;
-import drones.model.pedido.PagamentoPix;
+import drones.model.pedido.Pagamento;
 import drones.model.pedido.Pedido;
 import drones.model.usuario.Usuario;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -24,10 +23,7 @@ public class CheckoutService implements CheckoutServiceInterface {
     PedidoServiceInterface pedidoService;
 
     @Inject
-    PagamentoPixServiceInterface pagamentoPixService;
-
-    @Inject
-    PagamentoCartaoServiceInterface pagamentoCartaoService;
+    PagamentoOrquestracaoServiceInterface pagamentoOrquestracaoService;
 
     @Override
     @Transactional
@@ -38,6 +34,9 @@ public class CheckoutService implements CheckoutServiceInterface {
         if (login == null || login.isBlank()) {
             throw new UnauthorizedException("Usuário não autenticado");
         }
+        if (!"PIX".equals(dados.metodoPagamento()) && !"CARTAO".equals(dados.metodoPagamento())) {
+            throw new ValidationException("A forma de pagamento deve ser PIX ou CARTAO", "metodoPagamento");
+        }
 
         Usuario usuario = usuarioService.buscarPorLogin(login);
         if (usuario == null) {
@@ -45,32 +44,21 @@ public class CheckoutService implements CheckoutServiceInterface {
         }
 
         Pedido pedido = pedidoService.criar(
-            usuario,
-            PedidoMapper.toEntity(new PedidoRequestDTO(dados.itens())),
-            dados.enderecoId()
-        );
+                usuario,
+                PedidoMapper.toEntity(new PedidoRequestDTO(dados.itens())),
+                dados.enderecoId());
 
-        if ("PIX".equals(dados.metodoPagamento())) {
-            PagamentoPix pagamento = pagamentoPixService.criar(pedido.getId(), login);
-            return new CheckoutResponseDTO(
+        Pagamento pagamento = pagamentoOrquestracaoService.criarTentativaAssincrona(pedido, dados.metodoPagamento());
+
+        return new CheckoutResponseDTO(
                 PedidoMapper.toResponseDTO(pedido),
-                "PIX",
+                pagamento.getMetodo(),
                 pagamento.getId(),
                 pagamento.getStatusPagamento().name(),
-                pagamento.getChavePix()
-            );
-        }
-        if ("CARTAO".equals(dados.metodoPagamento())) {
-            PagamentoCartao pagamento = pagamentoCartaoService.criar(pedido.getId(), login);
-            return new CheckoutResponseDTO(
-                PedidoMapper.toResponseDTO(pedido),
-                "CARTAO",
-                pagamento.getId(),
-                pagamento.getStatusPagamento().name(),
-                null
-            );
-        }
-
-        throw new ValidationException("A forma de pagamento deve ser PIX ou CARTAO", "metodoPagamento");
+                null,
+                pagamento.getInvoiceUrl(),
+                null,
+                null,
+                pedido.getExpiraEm());
     }
 }

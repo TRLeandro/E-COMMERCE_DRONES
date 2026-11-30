@@ -4,9 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record PagamentoCartaoResponseDTO(
-    Long id,
-    Long pedidoId,
-    double valor,
-    String statusPagamento
-) {
+        Long id,
+        Long pedidoId,
+        double valor,
+        String statusPagamento,
+        String invoiceUrl,
+        String motivoRecusa) {
 }

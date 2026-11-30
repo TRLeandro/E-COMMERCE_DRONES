@@ -1,0 +1,15 @@
+{#include emails/base}
+{#assunto}{assunto}{/assunto}
+{#badgeFundo}#eef5e6{/badgeFundo}
+{#badgeCor}#3f6a1e{/badgeCor}
+{#badgeTexto}Pedido entregue{/badgeTexto}
+{#titulo}Pedido #{pedidoId} entregue com sucesso{/titulo}
+{#body}
+<p style="margin:0 0 16px 0;">
+  Confirmamos a entrega do pedido <strong style="color:#17211b;">#{pedidoId}</strong>{#if enderecoResumo??} em <strong style="color:#17211b;">{enderecoResumo}</strong>{/if}.
+</p>
+<p style="margin:0;">
+  Quando realizar o seu primeiro voo, conte para outros pilotos como foi a experiência avaliando o produto diretamente na loja.
+</p>
+{/body}
+{/include}

@@ -1,7 +1,11 @@
 package drones.model.pedido;
 
 public enum StatusPagamento {
-    APROVADO,
+    PROCESSANDO,
     PENDENTE,
-    CANCELADO
+    APROVADO,
+    RECUSADO,
+    EXPIRADO,
+    CANCELADO,
+    ESTORNADO
 }

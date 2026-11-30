@@ -33,14 +33,26 @@ public class Pedido {
     )
     private List<ItemPedido> itens = new ArrayList<>();
 
-    @OneToOne(mappedBy = "pedido", cascade = CascadeType.ALL)
-    private Pagamento pagamento;
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
+    @OrderBy("id DESC")
+    private List<Pagamento> pagamentos = new ArrayList<>();
 
     private String ruaEntrega;
     private String bairroEntrega;
     private String cidadeEntrega;
     private String estadoEntrega;
     private String cepEntrega;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean estoqueEstornado = false;
+
+    private LocalDateTime expiraEm;
+
+    @Column(length = 120)
+    private String codigoRastreio;
+
+    private LocalDateTime enviadoEm;
+    private LocalDateTime entregueEm;
 
     public LocalDateTime getDataPedido() {
         return dataPedido;
@@ -132,6 +144,61 @@ public class Pedido {
 
     public void setCepEntrega(String cepEntrega) {
         this.cepEntrega = cepEntrega;
+    }
+
+    public boolean isEstoqueEstornado() {
+        return estoqueEstornado;
+    }
+
+    public void setEstoqueEstornado(boolean estoqueEstornado) {
+        this.estoqueEstornado = estoqueEstornado;
+    }
+
+    public List<Pagamento> getPagamentos() {
+        return pagamentos;
+    }
+
+    public void setPagamentos(List<Pagamento> pagamentos) {
+        this.pagamentos = pagamentos;
+    }
+
+    public Pagamento getUltimoPagamento() {
+        if (pagamentos == null || pagamentos.isEmpty()) {
+            return null;
+        }
+        return pagamentos.get(0);
+    }
+
+    public LocalDateTime getExpiraEm() {
+        return expiraEm;
+    }
+
+    public void setExpiraEm(LocalDateTime expiraEm) {
+        this.expiraEm = expiraEm;
+    }
+
+    public String getCodigoRastreio() {
+        return codigoRastreio;
+    }
+
+    public void setCodigoRastreio(String codigoRastreio) {
+        this.codigoRastreio = codigoRastreio;
+    }
+
+    public LocalDateTime getEnviadoEm() {
+        return enviadoEm;
+    }
+
+    public void setEnviadoEm(LocalDateTime enviadoEm) {
+        this.enviadoEm = enviadoEm;
+    }
+
+    public LocalDateTime getEntregueEm() {
+        return entregueEm;
+    }
+
+    public void setEntregueEm(LocalDateTime entregueEm) {
+        this.entregueEm = entregueEm;
     }
     
 }

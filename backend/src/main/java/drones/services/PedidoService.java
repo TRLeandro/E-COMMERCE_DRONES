@@ -1,30 +1,35 @@
 package drones.services;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
 
 import drones.exception.ValidationException;
+import drones.mapper.EmailNotificacaoMapper;
+import drones.messaging.dto.EstornoEstoqueMessage;
+import drones.messaging.event.EmailNotificacaoEvent;
+import drones.messaging.event.EstornoEstoqueEvent;
 import drones.model.drones.Drone;
 import drones.model.fornecedor.Endereco;
 import drones.model.pedido.ItemPedido;
-import drones.model.pedido.PagamentoCartao;
-import drones.model.pedido.PagamentoPix;
+import drones.model.pedido.Pagamento;
 import drones.model.pedido.Pedido;
 import drones.model.pedido.StatusPagamento;
 import drones.model.pedido.StatusPedido;
 import drones.model.usuario.Usuario;
-import drones.repository.PagamentoCartaoRepository;
-import drones.repository.PagamentoPixRepository;
-import drones.repository.PedidoRepository;
 import drones.repository.DroneRepository;
+import drones.repository.PagamentoRepository;
+import drones.repository.PedidoRepository;
 
 @ApplicationScoped
 public class PedidoService implements PedidoServiceInterface {
@@ -39,17 +44,23 @@ public class PedidoService implements PedidoServiceInterface {
     AdminServiceInterface usuarioService;
 
     @Inject
-    ClienteServiceInterface clienteService;
+    PagamentoRepository pagamentoRepository;
 
     @Inject
-    PagamentoCartaoRepository pagamentoCartaoRepository;
+    AsaasPaymentGateway asaasGateway;
 
     @Inject
-    PagamentoPixRepository pagamentoPixRepository;
+    Event<EmailNotificacaoEvent> emailNotificacaoEvent;
+
+    @Inject
+    Event<EstornoEstoqueEvent> estornoEstoqueEvent;
+
+    @ConfigProperty(name = "app.frontend.url", defaultValue = "http://localhost:4200")
+    String frontendUrl;
 
     @Override
     @Transactional
-    public Pedido criar(Usuario usuario,Pedido pedido) {
+    public Pedido criar(Usuario usuario, Pedido pedido) {
         return criarComEndereco(usuario, pedido, null);
     }
 
@@ -60,60 +71,46 @@ public class PedidoService implements PedidoServiceInterface {
     }
 
     private Pedido criarComEndereco(Usuario usuario, Pedido pedido, Long enderecoId) {
-        if(usuario.getNomeCompleto() == null ||
-       usuario.getNomeCompleto().isBlank()) {
-
-        throw new ValidationException(
-            "Nome completo é obrigatório"
-        );
-    }
-
-        if(usuario.getCpf() == null ||
-        usuario.getCpf().isBlank()) {
-
-            throw new ValidationException(
-                "CPF é obrigatório"
-            );
+        if (usuario.getNomeCompleto() == null || usuario.getNomeCompleto().isBlank()) {
+            throw new ValidationException("Nome completo é obrigatório");
         }
 
-        if(usuario.getEnderecos() == null ||
-        usuario.getEnderecos().isEmpty()) {
-
-            throw new ValidationException(
-                "Usuário deve possuir endereço"
-            );
+        if (usuario.getCpf() == null || usuario.getCpf().isBlank()) {
+            throw new ValidationException("CPF é obrigatório");
         }
 
-        if(pedido.getItens() == null || pedido.getItens().isEmpty()){
-            throw new ValidationException(
-                "O pedido precisa possui pelo menos 1 item"
-            );
+        if (usuario.getEnderecos() == null || usuario.getEnderecos().isEmpty()) {
+            throw new ValidationException("Usuário deve possuir endereço");
+        }
+
+        if (pedido.getItens() == null || pedido.getItens().isEmpty()) {
+            throw new ValidationException("O pedido precisa possui pelo menos 1 item");
         }
 
         Endereco enderecoEntrega = usuario.getEnderecos().stream()
-            .filter(endereco -> enderecoId != null
-                ? Objects.equals(endereco.getId(), enderecoId)
-                : endereco.isPrincipal())
-            .findFirst()
-            .orElseThrow(() -> new ValidationException(
-                enderecoId == null
-                    ? "O cliente precisa possuir um endereço principal"
-                    : "O endereço selecionado não pertence ao cliente",
-                "enderecoId"
-            ));
+                .filter(endereco -> enderecoId != null
+                        ? Objects.equals(endereco.getId(), enderecoId)
+                        : endereco.isPrincipal())
+                .findFirst()
+                .orElseThrow(() -> new ValidationException(
+                        enderecoId == null
+                                ? "O cliente precisa possuir um endereço principal"
+                                : "O endereço selecionado não pertence ao cliente",
+                        "enderecoId"));
 
         bloquearDronesDoPedido(pedido);
-        for(ItemPedido item : pedido.getItens()) {
+        for (ItemPedido item : pedido.getItens()) {
             if (item.getDrone() == null) {
                 throw new ValidationException("Drone do item não foi encontrado", "droneId");
             }
             if (item.getQuantidade() <= 0) {
                 throw new ValidationException("A quantidade deve ser maior que zero", "quantidade");
             }
-            if(item.getDrone().getQuantidadeDisponivel() - item.getQuantidade() < 0) {
+            if (item.getDrone().getQuantidadeDisponivel() - item.getQuantidade() < 0) {
                 throw new ValidationException(
-                    "Quantidade solicitada para o drone id: " + item.getDrone().getId() + " excede a quantidade disponível em estoque (disponível: " + item.getDrone().getQuantidadeDisponivel() +")"
-                );
+                        "Quantidade solicitada para o drone id: " + item.getDrone().getId()
+                                + " excede a quantidade disponível em estoque (disponível: "
+                                + item.getDrone().getQuantidadeDisponivel() + ")");
             }
             item.getDrone().setQuantidadeDisponivel(item.getDrone().getQuantidadeDisponivel() - item.getQuantidade());
         }
@@ -124,13 +121,23 @@ public class PedidoService implements PedidoServiceInterface {
         pedido.calcularValorTotal();
         pedido.getItens().forEach(item -> item.setPedido(pedido));
         pedido.setStatusPedido(StatusPedido.PENDENTE);
-        pedido.setDataPedido(LocalDateTime.now());
+        pedido.setDataPedido(agora);
+        pedido.setExpiraEm(agora.plusHours(24));
         pedido.setRuaEntrega(enderecoEntrega.getRua());
         pedido.setBairroEntrega(enderecoEntrega.getBairro());
         pedido.setCidadeEntrega(enderecoEntrega.getCidade().getNome());
         pedido.setEstadoEntrega(enderecoEntrega.getCidade().getEstado().getNome());
         pedido.setCepEntrega(enderecoEntrega.getCep());
         pedidoRepository.persist(pedido);
+
+        if (usuario.getEmail() != null && !usuario.getEmail().isBlank()) {
+            emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                    EmailNotificacaoMapper.paraPedidoRecebido(
+                            pedido,
+                            "PIX ou Cartão",
+                            "24 horas",
+                            frontendUrl + "/minha-conta")));
+        }
 
         return pedido;
     }
@@ -180,6 +187,7 @@ public class PedidoService implements PedidoServiceInterface {
     }
 
     @Override
+    @Transactional
     public Pedido buscarPorId(Long id) {
         if (id == null || id <= 0) {
             throw new ValidationException("O id do pedido é obrigatório e deve ser maior que zero");
@@ -188,20 +196,21 @@ public class PedidoService implements PedidoServiceInterface {
         if (pedido == null) {
             throw new ValidationException("Pedido não encontrado para o id informado");
         }
+        inicializarAssociacoes(pedido);
         return pedido;
     }
 
     @Override
+    @Transactional
     public List<Pedido> buscarTodos() {
         return buscarTodos(0, 10);
     }
 
     @Override
+    @Transactional
     public List<Pedido> buscarTodos(int page, int pageSize) {
-        List<Pedido> pedidos = pedidoRepository.findAll().page(page, pageSize).list();
-        if (pedidos.isEmpty()) {
-            throw new ValidationException("Nenhum pedido encontrado");
-        }
+        List<Pedido> pedidos = pedidoRepository.findAllOrdenadoPorDataDesc().page(page, pageSize).list();
+        pedidos.forEach(this::inicializarAssociacoes);
         return pedidos;
     }
 
@@ -217,7 +226,7 @@ public class PedidoService implements PedidoServiceInterface {
         if (pedido == null) {
             return false;
         }
-        if(pedido.getUsuario() == null || !pedido.getUsuario().getLogin().equals(login)) {
+        if (pedido.getUsuario() == null || !pedido.getUsuario().getLogin().equals(login)) {
             return false;
         }
         pedidoRepository.delete(pedido);
@@ -225,13 +234,17 @@ public class PedidoService implements PedidoServiceInterface {
     }
 
     @Override
+    @Transactional
     public List<Pedido> buscarPorUsuarioId(Long usuarioId) {
         return buscarPorUsuarioId(usuarioId, 0, 10);
     }
 
     @Override
+    @Transactional
     public List<Pedido> buscarPorUsuarioId(Long usuarioId, int page, int pageSize) {
-        return pedidoRepository.findByUsuarioId(usuarioId).page(page, pageSize).list();
+        List<Pedido> pedidos = pedidoRepository.findByUsuarioIdOrdenadoPorDataDesc(usuarioId).page(page, pageSize).list();
+        pedidos.forEach(this::inicializarAssociacoes);
+        return pedidos;
     }
 
     @Override
@@ -242,40 +255,206 @@ public class PedidoService implements PedidoServiceInterface {
     @Override
     @Transactional
     public Pedido cancelar(Long id, String login) {
+        return cancelar(id, login, false);
+    }
+
+    @Override
+    @Transactional
+    public Pedido cancelar(Long id, String login, boolean isAdmin) {
         Pedido pedido = pedidoRepository.findById(id);
-        if(pedido == null || pedido.getUsuario() == null || !pedido.getUsuario().getLogin().equals(login) ) {
+        if (pedido == null
+                || (!isAdmin && (pedido.getUsuario() == null || !pedido.getUsuario().getLogin().equals(login)))) {
             throw new ValidationException("Pedido não encontrado para o usuário ou não existe");
         }
-        if(pedido.getStatusPedido() == StatusPedido.CANCELADO) {
+        if (pedido.getStatusPedido() == StatusPedido.CANCELADO) {
             throw new ValidationException("Pedido já está cancelado");
         }
-        PagamentoCartao pagamentoCartao = pagamentoCartaoRepository.findByPedidoIdCartao(pedido.getId());
-        if(pagamentoCartao != null) {
-            pagamentoCartao.setStatusPagamento(StatusPagamento.CANCELADO);
+        if (pedido.getStatusPedido() == StatusPedido.ENVIADO
+                || pedido.getStatusPedido() == StatusPedido.ENTREGUE) {
+            throw new ValidationException("Pedido já enviado ou entregue não pode ser cancelado", "statusPedido");
         }
-        PagamentoPix pagamentoPix = pagamentoPixRepository.findByPedidoIdPix(pedido.getId());
-        if(pagamentoPix != null) {
-            pagamentoPix.setStatusPagamento(StatusPagamento.CANCELADO);
+
+        LocalDateTime agora = LocalDateTime.now();
+        String motivoCancelamento = isAdmin
+                ? "Cancelamento realizado pelo administrador"
+                : "Cancelamento solicitado pelo usuário";
+
+        if (pedido.getStatusPedido() == StatusPedido.PENDENTE) {
+            List<Pagamento> ativos = pagamentoRepository.findAtivosByPedidoId(pedido.getId());
+            for (Pagamento ativo : ativos) {
+                if (ativo.getAsaasPaymentId() != null && !ativo.getAsaasPaymentId().isBlank()) {
+                    asaasGateway.cancelarCobranca(ativo.getAsaasPaymentId());
+                }
+                ativo.setStatusPagamento(StatusPagamento.CANCELADO);
+                ativo.setAtualizadoEm(agora);
+            }
+        } else if (pedido.getStatusPedido() == StatusPedido.PAGO
+                || pedido.getStatusPedido() == StatusPedido.EM_SEPARACAO) {
+            Pagamento aprovado = pagamentoRepository.findAprovadoByPedidoId(pedido.getId());
+            if (aprovado != null) {
+                if (aprovado.getAsaasPaymentId() != null && !aprovado.getAsaasPaymentId().isBlank()) {
+                    asaasGateway.estornarCobranca(
+                            aprovado.getAsaasPaymentId(),
+                            aprovado.getValor(),
+                            "Estorno referente ao cancelamento do pedido #" + pedido.getId());
+                    aprovado.setStatusPagamento(StatusPagamento.ESTORNADO);
+                    motivoCancelamento = motivoCancelamento + " (estorno financeiro solicitado)";
+                } else {
+                    aprovado.setStatusPagamento(StatusPagamento.CANCELADO);
+                }
+                aprovado.setAtualizadoEm(agora);
+            }
         }
+
         pedido.setStatusPedido(StatusPedido.CANCELADO);
-        for(ItemPedido item : pedido.getItens()) {
-            item.getDrone().setQuantidadeDisponivel(item.getDrone().getQuantidadeDisponivel() + item.getQuantidade());
-        }
-        
         pedidoRepository.persist(pedido);
+        inicializarAssociacoes(pedido);
+
+        estornoEstoqueEvent.fire(new EstornoEstoqueEvent(
+                EstornoEstoqueMessage.criar(pedido.getId(), motivoCancelamento)));
+
+        if (pedido.getUsuario() != null
+                && pedido.getUsuario().getEmail() != null
+                && !pedido.getUsuario().getEmail().isBlank()) {
+            emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                    EmailNotificacaoMapper.paraPedidoCancelado(
+                            pedido,
+                            motivoCancelamento,
+                            frontendUrl + "/catalogo")));
+        }
+
         return pedido;
     }
 
     @Override
+    @Transactional
+    public Pedido expirarPedido(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId);
+        LocalDateTime agora = LocalDateTime.now();
+        if (pedido == null
+                || pedido.getStatusPedido() != StatusPedido.PENDENTE
+                || pedido.getExpiraEm() == null
+                || pedido.getExpiraEm().isAfter(agora)) {
+            return null;
+        }
+
+        List<Pagamento> ativos = pagamentoRepository.findAtivosByPedidoId(pedido.getId());
+        for (Pagamento ativo : ativos) {
+            if (ativo.getAsaasPaymentId() != null && !ativo.getAsaasPaymentId().isBlank()) {
+                asaasGateway.cancelarCobranca(ativo.getAsaasPaymentId());
+            }
+            ativo.setStatusPagamento(StatusPagamento.EXPIRADO);
+            ativo.setAtualizadoEm(agora);
+        }
+
+        String motivo = "Prazo de 24 horas para pagamento expirado";
+        pedido.setStatusPedido(StatusPedido.CANCELADO);
+        pedidoRepository.persist(pedido);
+        inicializarAssociacoes(pedido);
+
+        estornoEstoqueEvent.fire(new EstornoEstoqueEvent(
+                EstornoEstoqueMessage.criar(pedido.getId(), motivo)));
+
+        if (pedido.getUsuario() != null
+                && pedido.getUsuario().getEmail() != null
+                && !pedido.getUsuario().getEmail().isBlank()) {
+            emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                    EmailNotificacaoMapper.paraPedidoCancelado(
+                            pedido,
+                            motivo,
+                            frontendUrl + "/catalogo")));
+        }
+
+        return pedido;
+    }
+
+    @Override
+    @Transactional
+    public Pedido atualizarStatusLogistico(Long pedidoId, StatusPedido novoStatus, String codigoRastreio) {
+        if (pedidoId == null || pedidoId <= 0) {
+            throw new ValidationException("Id do pedido inválido", "id");
+        }
+        if (novoStatus == null) {
+            throw new ValidationException("Novo status é obrigatório", "statusPedido");
+        }
+
+        Pedido pedido = pedidoRepository.findById(pedidoId);
+        if (pedido == null) {
+            throw new ValidationException("Pedido não encontrado", "id");
+        }
+
+        StatusPedido atual = pedido.getStatusPedido();
+        LocalDateTime agora = LocalDateTime.now();
+
+        switch (novoStatus) {
+            case EM_SEPARACAO -> {
+                if (atual != StatusPedido.PAGO) {
+                    throw new ValidationException(
+                            "Apenas pedidos com status PAGO podem avançar para EM_SEPARACAO",
+                            "statusPedido");
+                }
+                pedido.setStatusPedido(StatusPedido.EM_SEPARACAO);
+            }
+            case ENVIADO -> {
+                if (atual != StatusPedido.PAGO && atual != StatusPedido.EM_SEPARACAO) {
+                    throw new ValidationException(
+                            "Apenas pedidos PAGO ou EM_SEPARACAO podem ser marcados como ENVIADO",
+                            "statusPedido");
+                }
+                pedido.setStatusPedido(StatusPedido.ENVIADO);
+                pedido.setEnviadoEm(agora);
+                if (codigoRastreio != null && !codigoRastreio.isBlank()) {
+                    pedido.setCodigoRastreio(codigoRastreio.trim());
+                }
+                if (pedido.getUsuario() != null
+                        && pedido.getUsuario().getEmail() != null
+                        && !pedido.getUsuario().getEmail().isBlank()) {
+                    emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                            EmailNotificacaoMapper.paraPedidoEnviado(
+                                    pedido,
+                                    frontendUrl + "/minha-conta")));
+                }
+            }
+            case ENTREGUE -> {
+                if (atual != StatusPedido.ENVIADO) {
+                    throw new ValidationException(
+                            "Apenas pedidos com status ENVIADO podem ser marcados como ENTREGUE",
+                            "statusPedido");
+                }
+                pedido.setStatusPedido(StatusPedido.ENTREGUE);
+                pedido.setEntregueEm(agora);
+                if (pedido.getUsuario() != null
+                        && pedido.getUsuario().getEmail() != null
+                        && !pedido.getUsuario().getEmail().isBlank()) {
+                    emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
+                            EmailNotificacaoMapper.paraPedidoEntregue(
+                                    pedido,
+                                    frontendUrl + "/minha-conta")));
+                }
+            }
+            default -> throw new ValidationException(
+                    "Transição logística permitida apenas para EM_SEPARACAO, ENVIADO ou ENTREGUE",
+                    "statusPedido");
+        }
+
+        inicializarAssociacoes(pedido);
+        return pedido;
+    }
+
+    @Override
+    @Transactional
     public List<Pedido> findByStatus(String status, String login) {
         return findByStatus(status, login, 0, 10);
     }
 
     @Override
+    @Transactional
     public List<Pedido> findByStatus(String status, String login, int page, int pageSize) {
         Long userId = usuarioService.buscarPorLogin(login).getId();
         StatusPedido statusPedido = validarStatus(status);
-        return pedidoRepository.findByStatusAndUserId(statusPedido, userId).page(page, pageSize).list();
+        List<Pedido> pedidos = pedidoRepository.findByStatusAndUserId(statusPedido, userId).page(page, pageSize).list();
+        pedidos.forEach(this::inicializarAssociacoes);
+        return pedidos;
     }
 
     @Override
@@ -286,28 +465,42 @@ public class PedidoService implements PedidoServiceInterface {
     }
 
     private StatusPedido validarStatus(String status) {
-        if(status == null || status.isBlank()) {
+        if (status == null || status.isBlank()) {
             throw new ValidationException("Status é obrigatório");
         }
         try {
-            return StatusPedido.valueOf(status.toUpperCase());
+            return StatusPedido.valueOf(status.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new ValidationException("Status inválido. Valores permitidos: PENDENTE, CANCELADO, PAGO");
+            throw new ValidationException(
+                    "Status inválido. Valores permitidos: PENDENTE, PAGO, EM_SEPARACAO, ENVIADO, ENTREGUE, CANCELADO");
         }
     }
 
     @Override
+    @Transactional
     public List<Pedido> listarPedidosPendentes() {
         return listarPedidosPendentes(0, 10);
     }
 
     @Override
+    @Transactional
     public List<Pedido> listarPedidosPendentes(int page, int pageSize) {
-        return pedidoRepository.findPedidosPendentes().page(page, pageSize).list();
+        List<Pedido> pedidos = pedidoRepository.findPedidosPendentes().page(page, pageSize).list();
+        pedidos.forEach(this::inicializarAssociacoes);
+        return pedidos;
     }
 
     @Override
     public long countPedidosPendentes() {
         return pedidoRepository.findPedidosPendentes().count();
+    }
+
+    private void inicializarAssociacoes(Pedido pedido) {
+        if (pedido.getItens() != null) {
+            pedido.getItens().size();
+        }
+        if (pedido.getPagamentos() != null) {
+            pedido.getPagamentos().size();
+        }
     }
 }

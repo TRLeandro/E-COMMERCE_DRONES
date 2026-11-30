@@ -62,6 +62,9 @@ public class Usuario {
     @Column(nullable = false)
     public boolean ativo = true;
 
+    @Column(name = "asaas_customer_id", length = 100)
+    private String asaasCustomerId;
+
     public Usuario() {
         
     }
@@ -154,5 +157,13 @@ public class Usuario {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getAsaasCustomerId() {
+        return asaasCustomerId;
+    }
+
+    public void setAsaasCustomerId(String asaasCustomerId) {
+        this.asaasCustomerId = asaasCustomerId;
     }
 }
