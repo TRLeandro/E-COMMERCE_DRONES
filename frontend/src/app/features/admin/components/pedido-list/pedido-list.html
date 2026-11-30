@@ -1,0 +1,160 @@
+<app-admin-page-header
+  secao="Comercial"
+  titulo="Pedidos"
+  descricao="Acompanhe cobranças Asaas, avance entregas e gerencie cancelamentos.">
+  <button
+    actions
+    type="button"
+    class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-50"
+    [disabled]="carregando()"
+    (click)="carregarPedidos()">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    Atualizar
+  </button>
+</app-admin-page-header>
+
+<section class="overflow-hidden rounded-[20px] border border-line bg-white" aria-label="Lista de pedidos">
+  <div class="flex flex-wrap items-center gap-2 border-b border-line p-4 sm:px-5">
+    @for (opcao of opcoesFiltro; track opcao.valor) {
+      <button
+        type="button"
+        class="h-9 cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors"
+        [class.border-ink]="filtroStatus() === opcao.valor"
+        [class.bg-ink]="filtroStatus() === opcao.valor"
+        [class.text-white]="filtroStatus() === opcao.valor"
+        [class.border-line]="filtroStatus() !== opcao.valor"
+        [class.bg-paper]="filtroStatus() !== opcao.valor"
+        [class.text-ink]="filtroStatus() !== opcao.valor"
+        (click)="definirFiltro(opcao.valor)">
+        {{ opcao.rotulo }}
+      </button>
+    }
+    <span class="ml-auto font-data text-xs text-subtle" aria-live="polite">
+      {{ totalItems() }} {{ totalItems() === 1 ? 'pedido' : 'pedidos' }}
+    </span>
+  </div>
+
+  <div class="h-1" aria-hidden="true">
+    @if (carregando()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+  </div>
+
+  @if (erro()) {
+    <div class="m-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f3c4bf] bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+      <span>{{ erro() }}</span>
+      <button type="button" class="cursor-pointer border-0 bg-transparent font-semibold text-danger underline" (click)="carregarPedidos()">
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  @if (!carregando() && pedidosFiltrados().length === 0) {
+    <div class="grid justify-items-center px-6 py-14 text-center">
+      <mat-icon class="!size-12 !text-5xl text-leaf" aria-hidden="true">receipt_long</mat-icon>
+      <h2 class="m-0 mt-4 font-display text-lg font-bold text-ink">Nenhum pedido encontrado</h2>
+      <p class="m-0 mt-1 text-sm text-muted">Não há pedidos para o filtro selecionado nesta página.</p>
+    </div>
+  } @else {
+    <div class="divide-y divide-line" [attr.aria-busy]="carregando()">
+      @for (pedido of pedidosFiltrados(); track pedido.id) {
+        @let pag = pedido.ultimoPagamento;
+        <article class="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-display text-base font-bold text-ink">Pedido #{{ pedido.id }}</span>
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="classeBadgeStatusPedido(pedido.statusPedido)">
+                {{ rotuloStatusPedido(pedido.statusPedido) }}
+              </span>
+              @if (pag) {
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="classeBadgeStatusPagamento(pag.statusPagamento)">
+                  {{ pag.metodo }} · {{ rotuloStatusPagamento(pag.statusPagamento) }}
+                </span>
+              }
+            </div>
+            <p class="m-0 mt-1.5 text-sm text-muted">
+              Cliente #{{ pedido.usuarioId ?? '-' }} &bull;
+              <span class="font-data">{{ pedido.dataPedido | date: 'dd/MM/yyyy HH:mm' }}</span> &bull;
+              <strong class="font-data text-ink">{{ pedido.valorTotal | brl }}</strong>
+            </p>
+            <p class="m-0 mt-1 text-xs text-subtle">
+              {{ pedido.itens.length }} {{ pedido.itens.length === 1 ? 'item' : 'itens' }} &bull;
+              Entrega: {{ pedido.cidade }}/{{ pedido.estado }} ({{ pedido.cep }})
+              @if (pedido.codigoRastreio) {
+                &bull; Rastreio: <strong class="font-data text-ink">{{ pedido.codigoRastreio }}</strong>
+              }
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            @if (pedido.statusPedido === 'PENDENTE') {
+              <button
+                type="button"
+                class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+                [disabled]="processandoId() === pedido.id"
+                (click)="sincronizar(pedido)">
+                Sincronizar Asaas
+              </button>
+            }
+
+            @if (pedido.statusPedido === 'PAGO') {
+              <button
+                type="button"
+                class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+                [disabled]="processandoId() === pedido.id"
+                (click)="avancarStatus(pedido, 'EM_SEPARACAO')">
+                Iniciar separação
+              </button>
+            }
+
+            @if (pedido.statusPedido === 'PAGO' || pedido.statusPedido === 'EM_SEPARACAO') {
+              <input
+                type="text"
+                class="h-9 w-40 rounded-lg border border-line-strong bg-paper px-2.5 font-data text-xs text-ink outline-none focus:border-lime"
+                [value]="rastreios()[pedido.id] ?? ''"
+                [attr.aria-label]="'Código de rastreio do pedido ' + pedido.id"
+                placeholder="Rastreio (opcional)"
+                (input)="definirRastreio(pedido.id, $any($event.target).value)" />
+              <button
+                type="button"
+                class="h-9 cursor-pointer rounded-lg border-0 bg-ink px-3 text-xs font-semibold text-white hover:bg-ink-soft disabled:opacity-50"
+                [disabled]="processandoId() === pedido.id"
+                (click)="avancarStatus(pedido, 'ENVIADO')">
+                Marcar enviado
+              </button>
+            }
+
+            @if (pedido.statusPedido === 'ENVIADO') {
+              <button
+                type="button"
+                class="h-9 cursor-pointer rounded-lg border-0 bg-ink px-3 text-xs font-semibold text-white hover:bg-ink-soft disabled:opacity-50"
+                [disabled]="processandoId() === pedido.id"
+                (click)="avancarStatus(pedido, 'ENTREGUE')">
+                Confirmar entrega
+              </button>
+            }
+
+            @if (podeCancelar(pedido)) {
+              <button
+                type="button"
+                class="h-9 cursor-pointer rounded-lg border border-[#f3c4bf] bg-white px-3 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                [disabled]="processandoId() === pedido.id"
+                (click)="cancelar(pedido)">
+                Cancelar
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <mat-paginator
+    [length]="totalItems()"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    [pageSizeOptions]="[5, 10, 25]"
+    (page)="aoMudarPagina($event)"
+    aria-label="Paginação de pedidos">
+  </mat-paginator>
+</section>

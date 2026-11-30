@@ -56,6 +56,7 @@ export class AdminLayoutComponent implements OnInit {
     {
       titulo: 'Comercial',
       itens: [
+        { label: 'Pedidos', route: '/admin/pedidos', icon: 'receipt_long' },
         { label: 'Promoções', route: '/admin/promocoes', icon: 'local_offer' },
         { label: 'Fornecedores', route: '/admin/fornecedores', icon: 'business' },
       ],

@@ -1,0 +1,243 @@
+<div class="p-5 sm:p-8">
+  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div>
+      <p class="m-0 font-data text-xs font-semibold tracking-[1.5px] text-leaf uppercase">Histórico</p>
+      <h2 class="m-0 mt-1 font-display font-wide text-2xl font-extrabold text-ink">Meus pedidos</h2>
+      <p class="m-0 mt-1 text-sm text-muted">
+        Acompanhe cobranças PIX/Cartão, rastreio de entrega e cancelamentos.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink disabled:opacity-50"
+      [disabled]="carregando()"
+      (click)="carregar()">
+      <mat-icon class="!text-lg" aria-hidden="true">refresh</mat-icon>
+      Atualizar lista
+    </button>
+  </div>
+
+  @if (erro()) {
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f3c4bf] bg-[#fdf0ee] px-4 py-3 text-sm text-[#9b2c20]" role="alert">
+      <span>{{ erro() }}</span>
+      <button type="button" class="cursor-pointer border-0 bg-transparent font-semibold text-[#9b2c20] underline" (click)="carregar()">
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  @if (carregando()) {
+    <div class="py-12 text-center text-muted" role="status">
+      Carregando seus pedidos...
+    </div>
+  } @else if (pedidos().length === 0) {
+    <div class="grid justify-items-center py-14 text-center">
+      <mat-icon class="!size-12 !text-5xl text-leaf" aria-hidden="true">receipt_long</mat-icon>
+      <h3 class="m-0 mt-4 font-display text-xl font-bold text-ink">Você ainda não fez pedidos</h3>
+      <p class="m-0 mt-2 max-w-md text-sm text-muted">
+        Explore o catálogo para escolher o drone ideal para sua operação.
+      </p>
+      <a class="mt-6 inline-flex h-11 items-center rounded-xl bg-ink px-5 text-sm font-semibold text-white no-underline hover:bg-ink-soft" routerLink="/home">
+        Explorar catálogo
+      </a>
+    </div>
+  } @else {
+    <div class="mt-6 grid gap-5">
+      @for (pedido of pedidos(); track pedido.id) {
+        @let pag = pedido.ultimoPagamento;
+        <article
+          class="rounded-2xl border p-5 transition-colors"
+          [class.border-ink]="pedidoDestaqueId() === pedido.id"
+          [class.bg-mist]="pedidoDestaqueId() === pedido.id"
+          [class.border-line]="pedidoDestaqueId() !== pedido.id"
+          [class.bg-paper]="pedidoDestaqueId() !== pedido.id">
+          <!-- Cabeçalho do pedido -->
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="m-0 font-display text-lg font-bold text-ink">Pedido #{{ pedido.id }}</h3>
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold" [class]="classeBadgeStatusPedido(pedido.statusPedido)">
+                  {{ rotuloStatusPedido(pedido.statusPedido) }}
+                </span>
+                @if (pag) {
+                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold" [class]="classeBadgeStatusPagamento(pag.statusPagamento)">
+                    Pagamento: {{ rotuloStatusPagamento(pag.statusPagamento) }}
+                  </span>
+                }
+              </div>
+              <p class="m-0 mt-1 font-data text-xs text-subtle">
+                Realizado em {{ pedido.dataPedido | date: 'dd/MM/yyyy HH:mm' }}
+              </p>
+            </div>
+            <div class="text-left sm:text-right">
+              <span class="block text-xs text-subtle">Total</span>
+              <span class="font-data text-lg font-bold text-ink">{{ formatarPreco(pedido.valorTotal) }}</span>
+            </div>
+          </div>
+
+          <!-- Itens e entrega -->
+          <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <div>
+              <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Itens</p>
+              <ul class="m-0 mt-2 grid list-none gap-1.5 p-0 text-sm text-ink">
+                @for (item of pedido.itens; track item.id) {
+                  <li class="flex justify-between gap-3">
+                    <span>{{ item.quantidade }}&times; Drone #{{ item.droneId }}</span>
+                    <span class="font-data">{{ formatarPreco(item.subtotal) }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div>
+              <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Entrega</p>
+              <p class="m-0 mt-2 text-sm text-muted">
+                {{ pedido.rua }}, {{ pedido.bairro }} — {{ pedido.cidade }}/{{ pedido.estado }} (CEP {{ pedido.cep }})
+              </p>
+              @if (pedido.codigoRastreio) {
+                <p class="m-0 mt-2 inline-flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 font-data text-xs font-semibold text-ink border border-line">
+                  Rastreio: {{ pedido.codigoRastreio }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <!-- Bloco de cobrança quando PENDENTE -->
+          @if (pedido.statusPedido === 'PENDENTE') {
+            <div class="mt-4 rounded-xl border border-line bg-white p-4">
+              @if (pedido.expiraEm) {
+                <p class="m-0 mb-3 text-xs font-semibold text-amber-ink">
+                  Reserva válida até {{ pedido.expiraEm | date: 'dd/MM/yyyy HH:mm' }}.
+                </p>
+              }
+
+              @if (pag?.statusPagamento === 'PROCESSANDO') {
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <p class="m-0 text-sm text-muted" role="status">Cobrança em geração no Asaas...</p>
+                  <button
+                    type="button"
+                    class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink"
+                    [disabled]="acaoEmAndamentoId() === pedido.id"
+                    (click)="atualizarCobranca(pedido)">
+                    Atualizar cobrança
+                  </button>
+                </div>
+              } @else if (pag?.statusPagamento === 'RECUSADO') {
+                <div class="rounded-lg border border-[#f3c4bf] bg-[#fdf0ee] p-3 text-sm text-[#9b2c20]" role="alert">
+                  <strong>Pagamento recusado.</strong>
+                  @if (pag?.motivoRecusa) {
+                    <span> {{ pag?.motivoRecusa }}</span>
+                  }
+                  <p class="m-0 mt-1 text-xs">
+                    Você ainda está na janela de 24 horas para tentar pagar novamente com PIX ou Cartão.
+                  </p>
+                </div>
+              } @else if (pag?.statusPagamento === 'PENDENTE') {
+                @if (pag?.metodo === 'PIX') {
+                  <div class="flex flex-wrap items-center gap-4">
+                    @if (pag?.pixQrCodeBase64) {
+                      <img
+                        class="size-28 rounded-lg border border-line bg-white p-1.5 object-contain"
+                        [src]="'data:image/png;base64,' + pag?.pixQrCodeBase64"
+                        [alt]="'QR Code PIX do pedido ' + pedido.id" />
+                    }
+                    <div class="min-w-0 flex-1">
+                      @if (pag?.pixCopiaECola; as codigoPix) {
+                        <p class="m-0 text-xs font-semibold text-muted">PIX copia-e-cola</p>
+                        <p class="m-0 mt-1 truncate font-data text-xs text-ink">{{ codigoPix }}</p>
+                        <button
+                          type="button"
+                          class="mt-2 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink"
+                          (click)="copiarPix(pedido.id, codigoPix)">
+                          <mat-icon class="!text-sm" aria-hidden="true">content_copy</mat-icon>
+                          {{ pixCopiadoPedidoId() === pedido.id ? 'PIX copiado!' : 'Copiar código PIX' }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (urlExternaSegura(pag?.invoiceUrl); as linkAsaas) {
+                  <div class="mt-3">
+                    <a
+                      class="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-xs font-semibold text-white no-underline hover:bg-ink-soft"
+                      [href]="linkAsaas"
+                      target="_blank"
+                      rel="noopener noreferrer">
+                      <mat-icon class="!text-base text-lime-glow" aria-hidden="true">open_in_new</mat-icon>
+                      Pagar no Asaas ({{ pag?.metodo === 'PIX' ? 'Fatura PIX' : 'Cartão de Crédito' }})
+                    </a>
+                  </div>
+                }
+              }
+
+              <div class="mt-4 flex flex-wrap gap-2">
+                @if (pag?.statusPagamento === 'PENDENTE') {
+                  <button
+                    type="button"
+                    class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+                    [disabled]="acaoEmAndamentoId() === pedido.id"
+                    (click)="sincronizar(pedido)">
+                    Verificar pagamento
+                  </button>
+                }
+                @if (podeRetentar(pedido)) {
+                  <button
+                    type="button"
+                    class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+                    [disabled]="acaoEmAndamentoId() === pedido.id"
+                    (click)="retentar(pedido, 'PIX')">
+                    {{ pag?.statusPagamento === 'RECUSADO' ? 'Retentar via PIX' : 'Gerar novo PIX' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+                    [disabled]="acaoEmAndamentoId() === pedido.id"
+                    (click)="retentar(pedido, 'CARTAO')">
+                    {{ pag?.statusPagamento === 'RECUSADO' ? 'Retentar via Cartão' : 'Pagar com Cartão' }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Ações do pedido -->
+          @if (podeCancelar(pedido)) {
+            <div class="mt-4 flex justify-end">
+              <button
+                type="button"
+                class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#f3c4bf] bg-white px-3.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                [disabled]="acaoEmAndamentoId() === pedido.id"
+                (click)="cancelar(pedido)">
+                <mat-icon class="!text-base" aria-hidden="true">cancel</mat-icon>
+                Cancelar pedido
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+        <span class="font-data text-xs text-subtle">
+          Página {{ page() + 1 }} de {{ totalPages() }} ({{ totalItems() }} pedidos)
+        </span>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink disabled:opacity-40"
+            [disabled]="page() <= 0 || carregando()"
+            (click)="carregar(page() - 1)">
+            Anterior
+          </button>
+          <button
+            type="button"
+            class="h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink disabled:opacity-40"
+            [disabled]="page() + 1 >= totalPages() || carregando()"
+            (click)="carregar(page() + 1)">
+            Próxima
+          </button>
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -70,6 +70,18 @@ export const routes: Routes = [
             title: 'Meus dados',
           },
           {
+            path: 'pedidos',
+            loadComponent: () =>
+              import('./features/ecommerce/components/meus-pedidos/meus-pedidos').then((m) => m.MeusPedidos),
+            title: 'Meus pedidos',
+          },
+          {
+            path: 'pedidos/:id',
+            loadComponent: () =>
+              import('./features/ecommerce/components/meus-pedidos/meus-pedidos').then((m) => m.MeusPedidos),
+            title: 'Detalhes do pedido',
+          },
+          {
             path: 'enderecos',
             loadComponent: () => import('./features/admin/components/enderecos-page/enderecos-page').then((m) => m.EnderecosPage),
             title: 'Meus endereços',
@@ -236,6 +248,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/components/administrador-form/administrador-form').then((m) => m.AdministradorForm),
         title: 'Novo Administrador',
+      },
+
+      // Pedidos
+      {
+        path: 'pedidos',
+        loadComponent: () => import('./features/admin/components/pedido-list/pedido-list').then((m) => m.PedidoList),
+        title: 'Pedidos',
       },
 
       // Promoções

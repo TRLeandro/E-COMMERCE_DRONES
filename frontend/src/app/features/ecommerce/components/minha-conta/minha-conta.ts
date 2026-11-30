@@ -26,6 +26,7 @@ export class MinhaConta {
 
   readonly secoes: SecaoConta[] = [
     { rotulo: 'Dados pessoais', descricao: 'Nome, CPF e telefone', rota: '/minha-conta/dados', icone: 'person_outline' },
+    { rotulo: 'Meus pedidos', descricao: 'Acompanhar compras e entregas', rota: '/minha-conta/pedidos', icone: 'receipt_long' },
     { rotulo: 'Endereços', descricao: 'Entrega e cobrança', rota: '/minha-conta/enderecos', icone: 'location_on' },
     { rotulo: 'Segurança', descricao: 'Alterar senha', rota: '/minha-conta/seguranca', icone: 'lock_outline' },
   ];

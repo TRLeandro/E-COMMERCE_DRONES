@@ -4,7 +4,7 @@
       @switch (etapa()) {
         @case ('carrinho') { Carrinho de compras }
         @case ('endereco') { Endereço de entrega }
-        @case ('pagamento') { Pagamento simulado }
+        @case ('pagamento') { Pagamento }
         @case ('concluido') { Pedido confirmado }
       }
     </span>
@@ -12,8 +12,8 @@
       @switch (etapa()) {
         @case ('carrinho') { Revise os drones e ajuste as quantidades antes de continuar. }
         @case ('endereco') { Escolha para onde devemos enviar seu pedido. }
-        @case ('pagamento') { Escolha como deseja simular a confirmação do pagamento. }
-        @case ('concluido') { Seu pedido foi registrado e a simulação foi concluída. }
+        @case ('pagamento') { Escolha o meio de pagamento e conclua sua cobrança via Asaas. }
+        @case ('concluido') { Seu pagamento foi confirmado e o pedido entrou em preparação. }
       }
     </p>
   </app-titulo-pagina>
@@ -41,11 +41,16 @@
       <mat-icon class="!size-12 !text-5xl text-leaf" aria-hidden="true">task_alt</mat-icon>
       <h2 class="m-0 mt-4 font-display text-2xl font-bold">Pedido #{{ pedidoFinalizado()?.pedido?.id }} confirmado</h2>
       <p class="mb-0 mt-2 max-w-md text-muted">
-        O pagamento foi aprovado apenas para demonstração. Nenhuma transação financeira real foi realizada.
+        Pagamento aprovado! Você receberá as atualizações por e-mail e pode acompanhar o envio em Meus pedidos.
       </p>
-      <a class="mt-6 inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-white no-underline hover:bg-ink-soft" routerLink="/home">
-        Voltar à loja
-      </a>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <a class="inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-white no-underline hover:bg-ink-soft" routerLink="/minha-conta/pedidos">
+          Acompanhar em Meus pedidos
+        </a>
+        <a class="inline-flex h-11 items-center rounded-xl border border-line-strong bg-white px-5 font-semibold text-ink no-underline hover:border-ink" routerLink="/home">
+          Voltar à loja
+        </a>
+      </div>
     </div>
   } @else if (etapa() === 'endereco') {
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -98,19 +103,19 @@
       <div class="rounded-[20px] border border-line bg-white p-5 sm:p-6">
         @if (!pedidoFinalizado()) {
           <h2 class="m-0 font-display text-xl font-bold">Forma de pagamento</h2>
-          <p class="mt-2 text-sm text-muted">Esta etapa é demonstrativa; não use dados reais de pagamento.</p>
+          <p class="mt-2 text-sm text-muted">Seu estoque fica reservado por 24 horas enquanto a cobrança é concluída via Asaas.</p>
           <div class="mt-5 grid gap-3 sm:grid-cols-2">
-            <button type="button" class="rounded-xl border p-4 text-left"
+            <button type="button" class="cursor-pointer rounded-xl border p-4 text-left"
               [class.border-ink]="metodoPagamento() === 'PIX'" [class.border-line]="metodoPagamento() !== 'PIX'"
               [attr.aria-pressed]="metodoPagamento() === 'PIX'" (click)="selecionarMetodo('PIX')">
-              <span class="block font-semibold">PIX simulado</span>
-              <span class="mt-1 block text-sm text-muted">Sem transferência real.</span>
+              <span class="block font-semibold">PIX</span>
+              <span class="mt-1 block text-sm text-muted">QR Code e código copia-e-cola gerados na hora.</span>
             </button>
-            <button type="button" class="rounded-xl border p-4 text-left"
+            <button type="button" class="cursor-pointer rounded-xl border p-4 text-left"
               [class.border-ink]="metodoPagamento() === 'CARTAO'" [class.border-line]="metodoPagamento() !== 'CARTAO'"
               [attr.aria-pressed]="metodoPagamento() === 'CARTAO'" (click)="selecionarMetodo('CARTAO')">
-              <span class="block font-semibold">Cartão simulado</span>
-              <span class="mt-1 block text-sm text-muted">Nenhum dado de cartão será solicitado ou salvo.</span>
+              <span class="block font-semibold">Cartão de Crédito</span>
+              <span class="mt-1 block text-sm text-muted">Pagamento em página segura do Asaas; nenhum dado de cartão é salvo aqui.</span>
             </button>
           </div>
           <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap">
@@ -118,30 +123,114 @@
               [disabled]="carregando()" (click)="voltarParaEndereco()">Voltar</button>
             <button type="button" class="h-11 w-full cursor-pointer rounded-xl bg-ink px-5 font-semibold text-white disabled:opacity-50 sm:w-auto"
               [disabled]="carregando()" (click)="criarPedido()">
-              {{ carregando() ? 'Criando pedido...' : 'Criar pedido' }}
+              {{ carregando() ? 'Gerando pedido...' : 'Finalizar pedido' }}
             </button>
           </div>
         } @else {
-          <h2 class="m-0 font-display text-xl font-bold">Confirme a simulação</h2>
-          <p class="mt-3 text-muted">Pedido #{{ pedidoFinalizado()?.pedido?.id }} criado. Total: {{ formatarPreco(pedidoFinalizado()?.pedido?.valorTotal ?? 0) }}.</p>
-          @if (pedidoFinalizado()?.metodoPagamento === 'PIX') {
-            <p class="mt-3 break-all rounded-xl bg-mist p-4 text-sm">
-              Código PIX demonstrativo: <strong>{{ pedidoFinalizado()?.codigoPixDemonstracao }}</strong>
+          @let pag = pagamentoAtual();
+          <h2 class="m-0 font-display text-xl font-bold">Pedido #{{ pedidoFinalizado()?.pedido?.id }} registrado</h2>
+          <p class="mt-2 text-muted">
+            Total a pagar: <strong class="font-data text-ink">{{ formatarPreco(pedidoFinalizado()?.pedido?.valorTotal ?? 0) }}</strong>.
+          </p>
+
+          @if (pedidoFinalizado()?.expiraEm; as expiraEm) {
+            <p class="mt-3 rounded-xl border border-[#e0a526] bg-[#fff6e0] px-4 py-3 text-sm text-[#7a5300]">
+              Estoque reservado até <strong>{{ expiraEm | date: 'dd/MM/yyyy HH:mm' }}</strong>.
             </p>
-          } @else {
-            <p class="mt-3 rounded-xl bg-mist p-4 text-sm">Cartão fictício selecionado; nenhum dado de cartão foi solicitado ou armazenado.</p>
           }
-          <p class="mt-4 text-sm font-semibold text-[#9b2c20]">Aprovar pagamento apenas para demonstração — não haverá cobrança.</p>
-          <button type="button" class="mt-6 h-11 cursor-pointer rounded-xl bg-ink px-5 font-semibold text-white disabled:opacity-50"
-            [disabled]="carregando()" (click)="simularPagamento()">
-            {{ carregando() ? 'Processando...' : 'Simular aprovação' }}
-          </button>
+
+          @if (pag?.statusPagamento === 'PROCESSANDO' || consultandoCobranca()) {
+            <div class="mt-5 rounded-xl border border-line bg-mist/60 p-5" role="status">
+              <p class="m-0 font-semibold text-ink">Gerando cobrança segura no Asaas...</p>
+              <p class="m-0 mt-1 text-sm text-muted">Aguarde alguns instantes enquanto preparamos seus dados de pagamento.</p>
+            </div>
+          } @else if (pag?.statusPagamento === 'RECUSADO') {
+            <div class="mt-5 rounded-xl border border-[#f3c4bf] bg-[#fdf0ee] p-5 text-[#9b2c20]" role="alert">
+              <p class="m-0 font-semibold">Pagamento recusado</p>
+              @if (pag?.motivoRecusa) {
+                <p class="m-0 mt-1 text-sm">{{ pag?.motivoRecusa }}</p>
+              }
+              <p class="m-0 mt-2 text-sm">
+                Seu estoque continua reservado por 24 horas. Acesse Meus pedidos para tentar novamente com PIX ou Cartão.
+              </p>
+            </div>
+          } @else if (pag?.metodo === 'PIX') {
+            <div class="mt-5 rounded-xl border border-line bg-paper p-5">
+              <p class="m-0 font-semibold text-ink">Pague com PIX</p>
+              @if (pag?.pixQrCodeBase64) {
+                <div class="mt-4 flex justify-center rounded-xl border border-line bg-white p-4">
+                  <img
+                    class="size-48 object-contain"
+                    [src]="'data:image/png;base64,' + pag?.pixQrCodeBase64"
+                    alt="QR Code PIX do pedido" />
+                </div>
+              }
+              @if (pag?.pixCopiaECola) {
+                <div class="mt-4">
+                  <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Código PIX copia-e-cola</p>
+                  <p class="m-0 mt-1 break-all rounded-lg border border-line bg-white p-3 font-data text-xs text-ink">
+                    {{ pag?.pixCopiaECola }}
+                  </p>
+                  <button
+                    type="button"
+                    class="mt-3 inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink"
+                    (click)="copiarCodigoPix()">
+                    <mat-icon class="!text-base" aria-hidden="true">content_copy</mat-icon>
+                    {{ pixCopiado() ? 'Código PIX copiado!' : 'Copiar código PIX' }}
+                  </button>
+                </div>
+              }
+              @if (urlExternaSegura(pag?.invoiceUrl); as urlFaturaPix) {
+                <p class="m-0 mt-3 text-xs text-muted">
+                  Ou abra a cobrança completa no Asaas:
+                  <a class="font-semibold text-leaf underline" [href]="urlFaturaPix" target="_blank" rel="noopener noreferrer">Abrir fatura</a>
+                </p>
+              }
+            </div>
+          } @else {
+            <div class="mt-5 rounded-xl border border-line bg-paper p-5">
+              <p class="m-0 font-semibold text-ink">Finalize com Cartão de Crédito no Asaas</p>
+              <p class="m-0 mt-2 text-sm text-muted">
+                Nenhum dado de cartão foi solicitado ou armazenado nesta loja. Conclua o pagamento no ambiente seguro do Asaas:
+              </p>
+              @if (urlExternaSegura(pag?.invoiceUrl); as urlCartao) {
+                <a
+                  class="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-semibold text-white no-underline hover:bg-ink-soft"
+                  [href]="urlCartao"
+                  target="_blank"
+                  rel="noopener noreferrer">
+                  <mat-icon class="!text-lg text-lime-glow" aria-hidden="true">open_in_new</mat-icon>
+                  Pagar com cartão no Asaas
+                </a>
+              }
+            </div>
+          }
+
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="h-11 cursor-pointer rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-soft disabled:opacity-50"
+              [disabled]="verificandoPagamento() || consultandoCobranca()"
+              (click)="verificarStatusPagamento()">
+              {{ verificandoPagamento() ? 'Verificando...' : 'Já paguei — verificar status' }}
+            </button>
+            <a
+              class="inline-flex h-11 items-center rounded-xl border border-line-strong bg-white px-5 font-semibold text-ink no-underline hover:border-ink"
+              routerLink="/minha-conta/pedidos">
+              Acompanhar em Meus pedidos
+            </a>
+          </div>
         }
       </div>
       <aside class="rounded-[20px] border border-line bg-white p-5" aria-labelledby="payment-summary-title">
         <h2 id="payment-summary-title" class="m-0 font-display text-xl font-bold">Resumo</h2>
-        <p class="mt-4 text-sm text-muted">{{ carrinho.quantidadeItens() }} item(ns)</p>
-        <p class="m-0 font-data text-xl font-bold">{{ formatarPreco(carrinho.subtotal()) }}</p>
+        @if (pedidoFinalizado(); as finalizado) {
+          <p class="mt-4 text-sm text-muted">Pedido #{{ finalizado.pedido.id }}</p>
+          <p class="m-0 font-data text-xl font-bold">{{ formatarPreco(finalizado.pedido.valorTotal) }}</p>
+        } @else {
+          <p class="mt-4 text-sm text-muted">{{ carrinho.quantidadeItens() }} item(ns)</p>
+          <p class="m-0 font-data text-xl font-bold">{{ formatarPreco(carrinho.subtotal()) }}</p>
+        }
       </aside>
     </div>
   } @else if (carrinho.itens().length === 0) {
@@ -211,7 +300,7 @@
           <span class="font-semibold">Subtotal</span>
           <span class="font-data text-xl font-bold">{{ formatarPreco(carrinho.subtotal()) }}</span>
         </div>
-        <p class="m-0 text-xs leading-relaxed text-subtle">O estoque e o preço final serão revalidados no servidor ao criar o pedido. Nenhum pagamento real será efetuado.</p>
+        <p class="m-0 text-xs leading-relaxed text-subtle">O estoque e o preço final serão revalidados no servidor ao criar o pedido.</p>
         <button class="mt-5 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-ink font-semibold text-white hover:bg-ink-soft disabled:opacity-50"
           type="button" [disabled]="carregando()" (click)="iniciarCheckout()">
           {{ carregando() ? 'Carregando...' : 'Continuar para finalizar' }}
