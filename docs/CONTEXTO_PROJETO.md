@@ -32,7 +32,7 @@ O projeto é estruturado em um monorepo contendo backend e frontend desacoplados
 ```
 E-COMMERCE_DRONES/
 ├── AGENTS.md                 # Diretrizes para agentes de IA e desenvolvedores
-├── compose.yaml              # Orquestração local do AWS Emulator (S3) e Keycloak (IAM)
+├── compose.yaml              # Orquestração local de AWS Emulator (S3), Keycloak (IAM), RabbitMQ e Mailpit
 ├── docker/                   # Dockerfiles e configurações locais (aws-emulator e keycloak)
 ├── docs/                     # Documentação viva do projeto
 │   ├── CONTEXTO_PROJETO.md   # Visão, stack, arquitetura, progresso e roadmap
@@ -66,8 +66,10 @@ E-COMMERCE_DRONES/
 - **Persistência**: Hibernate ORM com Panache (`quarkus-hibernate-orm-panache`), utilizando PostgreSQL (`quarkus-jdbc-postgresql`).
 - **Validação de Dados**: Hibernate Validator (`quarkus-hibernate-validator` com anotações padrão e customizadas como `@CNPJ`).
 - **Segurança & IAM**: **Keycloak** (OAuth 2.0 / OpenID Connect, Realm `drones`, Client confidencial `drones-backend`, roles `ADMIN` e `CLIENTE`) integrado via **Quarkus OIDC** (`quarkus-oidc`) e Keycloak Admin REST API intermediados pelo backend; nenhuma senha armazenada no PostgreSQL.
-- **Comunicação / Notificações**: Quarkus Mailer (`quarkus-mailer`), configurado para envio de emails transacionais (recuperação de senhas via Mailtrap).
-- **Agendamento**: Quarkus Scheduler (`quarkus-scheduler`) para tarefas recorrentes de background.
+- **Comunicação / Notificações**: Quarkus Mailer (`quarkus-mailer`) + Quarkus Qute (`quarkus-qute`) para e-mails transacionais em HTML na identidade Skyline Drones, utilizando **Mailpit** em `%dev` (`localhost:8025`) e SMTP via variáveis de ambiente em produção.
+- **Mensageria e Filas**: **RabbitMQ** via SmallRye Reactive Messaging (`quarkus-messaging-rabbitmq`) e Fault Tolerance (`quarkus-smallrye-fault-tolerance`) para retries e Dead Letter Queues (`drones.dlx`).
+- **Agendamento**: Quarkus Scheduler (`quarkus-scheduler`) para tarefas recorrentes de background (expiração de pedidos após 24h).
+- **Gateway de Pagamento**: **Asaas Sandbox** (`AsaasHttpClient`) via REST v3 (`PIX` com QR Code/copia-e-cola e `CREDIT_CARD` via `invoiceUrl` hospedado), webhooks assíncronos e estorno real (`refund`).
 - **Armazenamento de Mídia**: Object Storage compatível com Amazon S3 via `quarkus-amazon-s3` (AWS SDK v2), integrado ao **AWS Emulator** (`aws/aws-emulator`, HTTPS na porta `9297`) em desenvolvimento via container (`compose.yaml`).
 - **Testes**: JUnit 5, Quarkus Test Security, RestAssured e Mockito.
 
@@ -151,6 +153,18 @@ E-COMMERCE_DRONES/
     - A entrega das imagens para o frontend permanece via streaming/proxy pelo endpoint público `GET /drones/imagens/{id}/arquivo`, mantendo o bucket privado, preservando o contrato REST e evitando erros de certificado autoassinado no navegador.
     - Nos testes automatizados (`%test`), `InMemoryDroneImageStorage` (`@Alternative @Priority(1)`) substitui o S3 real para manter `./mvnw test` independente de containers.
 
+15. **Mensageria Assíncrona Pós-Commit e Templates HTML Qute (Fase 1)**:
+    - A publicação para o RabbitMQ ocorre somente após o commit da transação no PostgreSQL via eventos CDI (`@Observes(during = TransactionPhase.AFTER_SUCCESS)`), impedindo mensagens fantasmas em rollbacks.
+    - Os consumers aplicam retry limitado (`@Retry`) com encaminhamento automático para Dead Letter Queues (`notificacoes.email.dlq`, `estoque.estorno.dlq`) via `failure-strategy=reject` e garantem idempotência persistida pela entidade `EventoProcessado` (além da flag `Pedido.estoqueEstornado` e lock pessimista ordenado no estorno de estoque).
+    - As filas iniciais cobrem notificações por e-mail (`notificacoes.email`, com layout base Qute e 7 templates HTML personalizados) e estorno assíncrono de estoque (`estoque.estorno`).
+
+16. **Cobrança Real Asaas Sandbox, Pagamento 100% Assíncrono e Janela de 24h (Fase 2)**:
+    - O checkout cria o pedido com baixa síncrona de estoque (`FOR UPDATE`), define `expiraEm = +24h`, registra uma tentativa `Pagamento` com status `PROCESSANDO` e publica pós-commit na fila `pagamentos.processamento`.
+    - O consumer `ProcessarPagamentoConsumer` integra-se ao Asaas Sandbox (`AsaasHttpClient`), obtendo QR Code PIX (`pixQrCodeBase64` / `pixCopiaECola`) ou link hospedado (`invoiceUrl`) para cartão (mantendo dados sensíveis fora do servidor).
+    - Webhooks recebidos em `POST /webhooks/asaas` (autenticados via header `asaas-access-token` em tempo constante) são enfileirados em `pagamentos.webhooks` e processados de forma idempotente, suportando múltiplas tentativas `1:N` dentro da janela de 24h em caso de recusa (`RECUSADO`).
+    - O scheduler `PedidoExpiracaoScheduler` cancela pedidos pendentes vencidos após 24h, cancela cobranças abertas no Asaas e aciona `estoque.estorno`.
+    - Cancelamentos antes de `ENVIADO` disparam estorno financeiro real (`refund`) no Asaas quando o pedido já estava `PAGO` ou `EM_SEPARACAO`, e administradores podem avançar pedidos (`EM_SEPARACAO` → `ENVIADO` com rastreio → `ENTREGUE`) com notificações automáticas por e-mail.
+
 ---
 
 ## 5. Estado Atual de Implementação
@@ -173,8 +187,9 @@ E-COMMERCE_DRONES/
 - [x] Gestão de Endereços por Cliente com indicação de endereço principal.
 - [x] Fluxo de alteração de senha autenticada e recuperação de senha ("Esqueci minha senha" via email com token temporário).
 - [x] Criação de Pedidos com validação de estoque, aplicação dinâmica de promoção e snapshot de entrega.
-- [x] Processamento de Pagamento polimórfico (PIX com chave UUID e Cartão de Crédito).
-- [x] Cancelamento de pedidos com cancelamento de pagamento e estorno automático de estoque.
+- [x] Processamento de Pagamento polimórfico `1:N` integrado ao Asaas Sandbox (PIX QR Code real e Cartão via `invoiceUrl`), filas `pagamentos.processamento` e `pagamentos.webhooks`, janela de 24h com retentativa, expiração agendada (`@Scheduled`), refund e avanço logístico (`EM_SEPARACAO` → `ENVIADO` → `ENTREGUE`).
+- [x] Cancelamento de pedidos com cancelamento de pagamento e disparo assíncrono de estorno de estoque (`estoque.estorno`).
+- [x] Infraestrutura de mensageria RabbitMQ + Mailpit (`compose.yaml`), publicação pós-commit (`AFTER_SUCCESS`), idempotência (`EventoProcessado`) e 7 templates HTML Qute para e-mails transacionais (`notificacoes.email`).
 - [x] Checkout em etapas com seleção de endereço, validação de estoque e criação transacional do pedido e pagamento simulado; não solicita nem armazena dados reais de cartão.
 - [x] Módulo de Favoritos (adicionar, remover, listar favoritos por usuário).
 - [x] Módulo de Avaliações de produtos (nota de 1 a 5, comentário e snapshot do nome do cliente por produto).
@@ -195,7 +210,9 @@ E-COMMERCE_DRONES/
 - [x] Vitrine E-commerce: Página Home inicial exibindo catálogo de drones em cards com fotos, especificações e preços.
 - [x] Sistema de Favoritos no E-Commerce: adicionar/remover nos cards e página paginada "Meus Favoritos" integrada ao backend.
 - [x] Página de detalhes de drones com galeria de imagens, ficha técnica e favoritos integrados.
-- [x] Carrinho e checkout em etapas (nov/2026): adição pelo catálogo e detalhes, quantidades limitadas ao estoque apresentado, subtotal e persistência em `localStorage`; checkout autenticado para escolher endereço cadastrado e método de pagamento demonstrativo, com estoque/preço revalidados no backend. A confirmação é simulada e nenhum dado real de cartão é solicitado ou armazenado.
+- [x] Carrinho e checkout em etapas (nov/2026): adição pelo catálogo e detalhes, quantidades limitadas ao estoque apresentado, subtotal e persistência em `localStorage`; checkout autenticado integrado ao Asaas Sandbox de forma assíncrona com polling (`GET /pedidos/{id}/pagamento-atual`), exibindo QR Code PIX / copia-e-cola nativos ou link seguro hospedado (`invoiceUrl`) para cartão, sem coletar ou armazenar dados de cartão.
+- [x] Área "Meus pedidos" (`/minha-conta/pedidos`) para o cliente acompanhar status, copiar código PIX, retentar pagamento na janela de 24h em caso de recusa, sincronizar status com o Asaas e cancelar com confirmação (incluindo estorno automático quando pago).
+- [x] Gestão de pedidos no Painel Admin (`/admin/pedidos`) com filtros por status, paginação, sincronização com Asaas, avanço logístico (`EM_SEPARACAO` → `ENVIADO` com código de rastreio → `ENTREGUE`) e cancelamento com confirmação.
 - [x] Avaliações na página de detalhes (nov/2026): consulta pública ordenada da mais recente para a mais antiga em páginas de até 5, envio autenticado de nota de 1 a 5 e comentário de até 1000 caracteres; cada avaliação permanece associada diretamente a um drone, sem respostas ou encadeamento. A avaliação salva o snapshot do nome completo do perfil do cliente, usando `<desconhecido>` quando ausente, e exibe esse nome na listagem.
 - [x] Identidade visual refinada da loja (nov/2026): tokens no `@theme` do Tailwind em `src/styles.css` (cores `ink`, `paper`, `lime`, `lime-glow`, `leaf`, `line`, `mist`; fontes `font-display` Archivo, `font-body` Roboto Flex, `font-data` JetBrains Mono), cabeçalho/rodapé do `EcommerceLayout` reescritos em utilitários Tailwind e Home transformada em landing page: hero com visor do drone em destaque (primeiro item do catálogo, dados reais), atalhos "Escolha pelo seu tipo de voo" que aplicam os filtros existentes, catálogo com barras de autonomia/alcance relativas ao maior valor listado, tabela "Compare antes de decidir" (movida depois para a página `/comparar`, ver abaixo) e chamada final. Rolagem por âncora habilitada via `withInMemoryScrolling`. Protótipo de referência no Claude Design.
 - [x] Comparação de drones em página própria (`/comparar`): o cliente escolhe até 3 drones pelo botão "Comparar" dos cards do catálogo ou da página de detalhes; a seleção fica no `ComparacaoService` (signal persistido em `sessionStorage`), aparece numa barra flutuante no catálogo e num contador no cabeçalho. A página busca cada ficha por `GET /drones/{id}`, agrupa as linhas (desempenho, câmera e conectividade, controle e bateria), marca o melhor valor de cada linha numérica e retira da seleção drones que saíram do catálogo (404).
@@ -218,18 +235,17 @@ E-COMMERCE_DRONES/
 0. **Refinamento visual nas demais telas**: o painel administrativo já usa os tokens da loja; landing, login, cadastro, Catálogo, Comparar, Carrinho, Favoritos, Detalhes e Minha conta já seguem a linguagem da landing; os formulários de Minha conta ainda usam a estrutura Material original (campos com ícones, cartão "Segurança da conta") e podem ser simplificados (Perfil, Endereços e Senha ainda usam o visual Material antigo; os componentes seguem em `features/admin/components` e podem migrar para `features/ecommerce`); definir parcelamento único na comunicação (hoje "até 10x" nas vantagens e "12x sem juros" nos cards); exibir preço promocional nos cards quando o DTO de drone do e-commerce expuser a promoção vigente.
 1. **Página de Detalhes do Produto**: galeria, ficha técnica, favorito e avaliações paginadas concluídos.
 2. **Sistema de Favoritos no E-Commerce**: concluído na Home e na página paginada "Meus Favoritos".
-3. **Carrinho e Checkout**: checkout demonstrativo concluído; cadastro de endereço durante o fluxo, histórico de pedidos e integração real com gateway permanecem fora do escopo atual.
-5. **Histórico e Acompanhamento de Pedidos**:
-   - Tela "Meus Pedidos" para o cliente autenticado acompanhar status (`PENDENTE`, `PAGO`, `CANCELADO`).
-   - Botão para cancelar pedido pendente diretamente pelo cliente.
+3. **Carrinho e Checkout**: checkout assíncrono integrado ao Asaas Sandbox concluído (Fase 3); cadastro de endereço diretamente durante o fluxo permanece como melhoria opcional.
+5. **Histórico e Acompanhamento de Pedidos (Concluído na Fase 3)**:
+   - Tela "Meus Pedidos" (`/minha-conta/pedidos`) e gestão administrativa (`/admin/pedidos`) com retentativa em 24h, avanço logístico e cancelamento.
 6. **Fluxo de Recuperação de Senha no Frontend**:
    - Telas públicas de "Esqueci minha senha" (envio de email) e "Redefinir senha" (inserção de token e nova senha).
 
 ### Backend (Melhorias Futuras)
-1. **Cancelamento Automático de Pedidos Pendentes**:
-   - Criação de rotina agendada via `@Scheduled` para cancelar pedidos pendentes sem pagamento após prazo estipulado (ex: 24h a 48h), liberando o estoque automaticamente.
-2. **Integração Real com Gateway de Pagamento**:
-   - Adição de webhook de notificação de pagamento para atualização em tempo real do status de transações bancárias.
+1. **Cancelamento Automático de Pedidos Pendentes (Concluído na Fase 2)**:
+   - Implementado via `PedidoExpiracaoScheduler` (`@Scheduled`) cancelando pedidos vencidos após 24h, cancelando cobranças abertas no Asaas e devolvendo estoque via `estoque.estorno`.
+2. **Integração Real com Gateway de Pagamento (Concluído na Fase 2)**:
+   - Integrado ao Asaas Sandbox (`AsaasHttpClient`), com filas `pagamentos.processamento` e `pagamentos.webhooks`, retentativa `1:N` e refund real.
 3. **Storage de Produção para Imagens (Provisionamento Cloud)**:
    - Migração para S3 já implementada no código via `quarkus-amazon-s3` com AWS Emulator em desenvolvimento; resta apenas provisionar bucket e credenciais IAM reais para ambiente produtivo.
 4. **Ampliação da Cobertura de Testes Automatizados**:

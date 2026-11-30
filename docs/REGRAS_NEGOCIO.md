@@ -11,7 +11,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 ### 1.1 Usuários e Segurança (`drones.model.usuario`)
 - **`Usuario`**:
   - Representa os atores do sistema, tanto administradores (`ADMIN`) quanto clientes compradores (`CLIENTE`).
-  - Atributos principais: `id`, `keycloakId` (identificador único `sub` do usuário no Keycloak), `login` (único, obrigatório), `perfil` (`ADMIN` ou `CLIENTE`), `email` (único, formato de email válido), `nomeCompleto`, `cpf` (único, formato com máscara ou 11 dígitos), `telefone`, `ativo` (flag booleano), `enderecos` (lista 1:N) e `enderecoPrincipalId` (identificador do endereço padrão). **Nenhuma senha é armazenada no banco de dados do e-commerce**; credenciais e tokens são gerenciados exclusivamente pelo Keycloak.
+  - Atributos principais: `id`, `keycloakId` (identificador único `sub` do usuário no Keycloak), `login` (único, obrigatório), `perfil` (`ADMIN` ou `CLIENTE`), `email` (único, formato de email válido), `nomeCompleto`, `cpf` (único, formato com máscara ou 11 dígitos), `telefone`, `ativo` (flag booleano), `asaasCustomerId` (identificador do cliente no Asaas), `enderecos` (lista 1:N) e `enderecoPrincipalId` (identificador do endereço padrão). **Nenhuma senha é armazenada no banco de dados do e-commerce**; credenciais e tokens são gerenciados exclusivamente pelo Keycloak.
 - **`Perfil` (Enum)**:
   - `ADMIN`: Acesso irrestrito a funcionalidades de gestão de catálogo, fornecedores, promoções, análise de pedidos e criação de outros administradores.
   - `CLIENTE`: Acesso a compras, vitrine, favoritos, avaliações, gestão do próprio perfil e pedidos próprios.
@@ -62,24 +62,35 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 ### 1.5 Pedidos e Checkout (`drones.model.pedido`)
 - **`Pedido`**:
   - Transação de compra de um cliente.
-  - Atributos: `id`, `usuario` (ManyToOne), `dataPedido` (timestamp), `valorTotal` (calculado após descontos), `statusPedido` (Enum `StatusPedido`), `itens` (lista de `ItemPedido`, OneToMany), `pagamento` (OneToOne).
+  - Atributos: `id`, `usuario` (ManyToOne), `dataPedido` (timestamp), `valorTotal` (calculado após descontos), `statusPedido` (Enum `StatusPedido`), `itens` (lista de `ItemPedido`, OneToMany), `pagamentos` (lista `1:N` de `Pagamento` ordenada da mais recente para a mais antiga), `estoqueEstornado` (boolean, controle de idempotência do estorno assíncrono), `expiraEm` (prazo de 24h para pagamento), `codigoRastreio`, `enviadoEm` e `entregueEm`.
   - Snapshot de entrega: `ruaEntrega`, `bairroEntrega`, `cidadeEntrega`, `estadoEntrega`, `cepEntrega`.
 - **`ItemPedido`**:
   - Item unitário da compra: `id`, `drone` (ManyToOne), `quantidade` (inteiro positivo), `precoUnitario` (preço unitário efetivamente cobrado na data do pedido) e método derivado `getSubtotal()`.
 - **`StatusPedido` (Enum)**:
-  - `PENDENTE`: Pedido criado no sistema aguardando liquidação do pagamento.
-  - `PAGO`: Pagamento validado e aprovado com sucesso; pedido pronto para expedição.
-  - `CANCELADO`: Pedido cancelado (por ação do usuário ou falta de pagamento), com estoque estornado.
+  - `PENDENTE`: Pedido criado no sistema aguardando liquidação do pagamento dentro da janela de 24h.
+  - `PAGO`: Pagamento validado e aprovado com sucesso; pedido pronto para separação/expedição.
+  - `EM_SEPARACAO`: Pedido em preparação logística pela administração.
+  - `ENVIADO`: Pedido despachado para entrega (com `codigoRastreio` opcional).
+  - `ENTREGUE`: Pedido entregue ao cliente.
+  - `CANCELADO`: Pedido cancelado (por ação do usuário, estorno do gateway ou expiração de 24h), com estoque estornado.
 - **`Pagamento` (Classe Abstrata JPA Joined)**:
-  - `id`, `valor` (Double, estritamente igual ao valor total do pedido), `statusPagamento` (Enum `StatusPagamento`) e `pedido` (OneToOne).
+  - `id`, `valor` (Double, estritamente igual ao valor total do pedido), `statusPagamento` (Enum `StatusPagamento`), `pedido` (ManyToOne), `asaasPaymentId`, `invoiceUrl`, `motivoRecusa`, `criadoEm`, `atualizadoEm` e `pagoEm`.
 - **`PagamentoPix`**:
-  - Especialização de `Pagamento` para transações instantâneas. Atributo adicional: `chavePix` (String UUID aleatória de pagamento).
+  - Especialização de `Pagamento` para transações instantâneas via Asaas. Atributos adicionais: `chavePix`, `pixQrCodeBase64`, `pixCopiaECola` e `pixExpiracao`.
 - **`PagamentoCartao`**:
-  - Especialização de `Pagamento` para a simulação de pagamento por cartão; não possui nem persiste dados de cartão.
+  - Especialização de `Pagamento` para cobrança por cartão via página segura hospedada no Asaas (`invoiceUrl`); não coleta nem persiste dados sensíveis de cartão no e-commerce.
 - **`StatusPagamento` (Enum)**:
-  - `PENDENTE`: Transação gerada aguardando confirmação bancária/cliente.
-  - `APROVADO`: Transação autorizada com sucesso.
-  - `CANCELADO`: Transação cancelada ou estornada.
+  - `PROCESSANDO`: Tentativa registrada aguardando criação da cobrança no Asaas pela fila `pagamentos.processamento`.
+  - `PENDENTE`: Cobrança criada no Asaas aguardando pagamento do cliente (QR Code PIX ou link `invoiceUrl`).
+  - `APROVADO`: Transação autorizada/confirmada pelo gateway.
+  - `RECUSADO`: Tentativa recusada ou vencida no gateway (pedido permanece `PENDENTE` na janela de 24h para nova tentativa).
+  - `EXPIRADO`: Cobrança encerrada após expiração do prazo de 24h sem liquidação.
+  - `CANCELADO`: Cobrança cancelada antes da confirmação.
+  - `ESTORNADO`: Cobrança paga e devolvida financeiramente (`refund`) no gateway.
+
+### 1.6 Mensageria e Idempotência (`drones.model.messaging`)
+- **`EventoProcessado`**:
+  - Registra identificadores (`eventoId`, `fila`, `processadoEm`) das mensagens consumidas do RabbitMQ para impedir processamento duplicado em entregas *at-least-once*.
 
 ---
 
@@ -102,7 +113,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
    - O frontend limpa os tokens armazenados localmente e aciona o backend (`POST /auth/logout`), que invalida o `refreshToken` ou as sessões do usuário diretamente no endpoint OIDC de logout/admin do Keycloak.
 6. **Recuperação de Senha ("Esqueci minha senha")**:
    - O cliente solicita recuperação informando seu email (`POST /clientes/esqueci-senha`).
-   - Se o usuário existir, o sistema gera um registro `TokenResetarSenha` com token UUID aleatório e expiração definida e dispara email via Quarkus Mailer.
+   - Se o usuário existir, o sistema gera um registro `TokenResetarSenha` com token UUID aleatório e expiração definida e publica o evento pós-commit na fila `notificacoes.email` para envio do template HTML via Quarkus Mailer + Qute.
    - Na redefinição (`POST /clientes/resetar-senha`), o backend valida o token e atualiza a senha do usuário diretamente no Keycloak, marcando `usado = true`.
 7. **Alteração de Senha**:
    - O usuário autenticado pode alterar sua própria senha fornecendo a senha atual e a nova senha. O backend valida a senha atual contra o Keycloak e atualiza a nova senha via Keycloak Admin REST API.
@@ -173,45 +184,42 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
    - O checkout recebe o identificador de um endereço cadastrado e valida que pertence ao cliente autenticado. O fluxo legado de criação de pedido sem endereço selecionado utiliza o endereço principal.
    - Os dados (`rua`, `bairro`, `cidade`, `estado`, `cep`) são copiados para as colunas de entrega da entidade `Pedido`.
    - Desta forma, mesmo que o cliente mude de residência no futuro, o endereço para onde o pedido foi despachado permanece fiel e auditável.
-6. **Status Inicial**:
-   - O pedido é gravado com status inicial `StatusPedido.PENDENTE`.
-   - A data/hora da compra é registrada (`dataPedido = LocalDateTime.now()`).
+6. **Status Inicial e Janela de Pagamento**:
+   - O pedido é gravado com status inicial `StatusPedido.PENDENTE`, data/hora `dataPedido = LocalDateTime.now()` e prazo de pagamento `expiraEm = dataPedido.plusHours(24)`.
 
-### 2.7 Fluxo de Pagamento e Liquidação
-1. **Exclusividade de Pagamento**:
-   - Cada pedido só pode possuir uma tentativa de pagamento ativa (ou PIX ou Cartão). Não é permitida a duplicação de pagamentos para o mesmo pedido.
+### 2.7 Fluxo de Pagamento Real (Asaas Sandbox), Webhooks e Ciclo Logístico
+1. **Múltiplas Tentativas (`1:N`) e Exclusividade de Tentativa Ativa**:
+   - Um pedido pode possuir múltiplas tentativas de pagamento (`1:N`) enquanto permanecer `PENDENTE` dentro da janela de 24h, mas apenas uma tentativa ativa (`PROCESSANDO` ou `PENDENTE`) por vez.
+   - Em retentativas (`POST /pedidos/{id}/pagamentos/retentar`), eventuais cobranças `PENDENTE` anteriores são canceladas no Asaas antes de gerar a nova tentativa.
 2. **Validação de Valor**:
-   - O valor do pagamento gerado deve ser estritamente idêntico ao `valorTotal` calculado do pedido.
-3. **Pagamento via PIX**:
-   - Gera uma instância de `PagamentoPix` com status inicial `StatusPagamento.PENDENTE`.
-   - No checkout da loja, o código Pix UUID é apenas demonstrativo; não representa uma cobrança ou transferência real.
-   - Quando a confirmação de recebimento é disparada (`PATCH /pedidos/pagamentos/pix/{id}/pagar`):
-     - `pagamentoPix.statusPagamento` passa para `StatusPagamento.APROVADO`.
-     - `pedido.statusPedido` passa automaticamente para `StatusPedido.PAGO`.
-4. **Pagamento via Cartão de Crédito**:
-   - No checkout da loja, a opção de cartão é inteiramente simulada: nenhum número, titular, validade ou CVV é solicitado, transmitido ou persistido.
-   - O backend cria `PagamentoCartao` sem dados financeiros e com status `PENDENTE`.
-   - Ao processar a autorização (`PATCH /pedidos/pagamentos/cartao/{id}/pagar`):
-     - `pagamentoCartao.statusPagamento` passa para `StatusPagamento.APROVADO`.
-     - `pedido.statusPedido` passa para `StatusPedido.PAGO`.
-5. **Atomicidade do Checkout**:
-   - `POST /pedidos/checkout` valida o endereço do próprio cliente, revalida os itens e o estoque, cria o pedido e o pagamento escolhido na mesma transação.
-   - A aprovação simulada é explícita pelo cliente e usa os endpoints de liquidação existentes; falhas não devem ser apresentadas como pagamento concluído.
-6. **Impedimentos de Pagamento**:
-   - Não é permitido pagar um pedido cujo status já seja `PAGO`.
-   - Não é permitido pagar um pedido cujo status seja `CANCELADO`.
+   - O valor da cobrança gerada deve ser estritamente idêntico ao `valorTotal` calculado do pedido.
+3. **Criação 100% Assíncrona no Asaas (`pagamentos.processamento`)**:
+   - `POST /pedidos/checkout` valida endereço, debita o estoque sincronamente (`FOR UPDATE`), grava o pedido e registra a tentativa com status `StatusPagamento.PROCESSANDO`, disparando o evento pós-commit para a fila `pagamentos.processamento`.
+   - O consumer `ProcessarPagamentoConsumer` garante o cliente no Asaas (`asaasCustomerId`), cria a cobrança (`PIX` com QR Code + copia-e-cola, ou `CREDIT_CARD` com `invoiceUrl` hospedado — sem coletar dados sensíveis de cartão) e atualiza o pagamento para `PENDENTE`.
+   - O cliente acompanha o status por `GET /pedidos/{id}/pagamento-atual`.
+4. **Webhooks, Recusa, Janela de 24h e Sincronização (`pagamentos.webhooks`)**:
+   - `POST /webhooks/asaas` valida o header `asaas-access-token` em tempo constante, enfileira na fila `pagamentos.webhooks` e responde `200 OK`.
+   - Eventos de confirmação (`PAYMENT_RECEIVED` / `PAYMENT_CONFIRMED`) marcam o pagamento como `APROVADO`, o pedido como `PAGO` e disparam e-mail `PEDIDO_CONFIRMADO`.
+   - Eventos de recusa/vencimento marcam a tentativa como `RECUSADO`, mantêm o pedido `PENDENTE` com janela de 24h (`expiraEm`), e disparam e-mail `PAGAMENTO_RECUSADO` com link para retentativa.
+   - `POST /pedidos/{id}/pagamentos/sincronizar` consulta o status diretamente no Asaas para ambientes locais sem túnel de webhook.
+5. **Expiração Automática (24h)**:
+   - A rotina agendada `PedidoExpiracaoScheduler` cancela pedidos `PENDENTE` com `expiraEm` vencido, cancela cobranças abertas no Asaas (`EXPIRADO`), muda o pedido para `CANCELADO` e publica em `estoque.estorno` + `notificacoes.email`.
+6. **Ciclo Logístico (Admin)**:
+   - Administradores avançam o pedido via `PATCH /pedidos/admin/{id}/status`: `PAGO` → `EM_SEPARACAO` → `ENVIADO` (com `codigoRastreio` opcional e e-mail `PEDIDO_ENVIADO`) → `ENTREGUE` (com e-mail `PEDIDO_ENTREGUE`).
+7. **Impedimentos de Pagamento**:
+   - Não é permitido pagar ou retentar um pedido cujo status não seja `PENDENTE` ou cujo prazo de 24h já tenha expirado.
 
-### 2.8 Fluxo de Cancelamento e Estorno de Estoque
+### 2.8 Fluxo de Cancelamento, Estorno Financeiro e Estorno de Estoque
 1. **Regras de Cancelamento**:
-   - O cliente só pode solicitar cancelamento de seus próprios pedidos.
-   - O administrador pode cancelar pedidos de qualquer cliente.
-   - Um pedido já cancelado não pode ser cancelado novamente.
+   - O cliente só pode solicitar cancelamento de seus próprios pedidos; administradores podem cancelar pedidos de qualquer cliente.
+   - Pedidos já `CANCELADO`, `ENVIADO` ou `ENTREGUE` não podem ser cancelados.
 2. **Ações Executadas no Cancelamento**:
+   - Se o pedido estiver `PENDENTE`: cobranças ativas (`PROCESSANDO`/`PENDENTE`) são canceladas no Asaas e marcadas como `CANCELADO`.
+   - Se o pedido estiver `PAGO` ou `EM_SEPARACAO`: se houver cobrança `APROVADO` vinculada ao Asaas (`asaasPaymentId`), o backend aciona o estorno financeiro real (`POST /payments/{id}/refund`) e marca o pagamento como `ESTORNADO`.
    - O status do pedido é alterado para `StatusPedido.CANCELADO`.
-   - O pagamento associado (seja PIX ou Cartão) tem seu status alterado para `StatusPagamento.CANCELADO`.
-   - **Estorno Automático de Estoque**: Todas as unidades de cada item do pedido são devolvidas ao estoque do produto no banco de dados:
+   - **Estorno Assíncrono e Idempotente de Estoque**: após o commit da transação (`AFTER_SUCCESS`), o sistema publica na fila `estoque.estorno` do RabbitMQ; o consumer verifica `EventoProcessado`, executa trava atômica condicional (`estoqueEstornado = true` onde `estoqueEstornado = false`), bloqueia os drones em ordem crescente de ID (`FOR UPDATE`) e devolve as unidades ao estoque:
      $$\text{drone.quantidadeDisponivel}_{\text{novo}} = \text{drone.quantidadeDisponivel} + \text{item.quantidade}$$
-   - A operação é executada sob `@Transactional`, garantindo atomicidade total.
+   - **Notificações por E-mail em HTML (Qute)**: criação de pedido, aprovação de pagamento, recusa de pagamento, envio, entrega, cancelamento/expiração e recuperação de senha publicam eventos pós-commit na fila `notificacoes.email`, com retry e encaminhamento para DLQ em falhas persistentes.
 
 ### 2.9 Fluxo de Avaliações e Favoritos
 1. **Avaliações**:

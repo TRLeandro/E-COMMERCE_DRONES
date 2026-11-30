@@ -25,6 +25,7 @@ package "drones.model.usuario" {
         - enderecoPrincipalId: Long
         - telefone: String
         - ativo: boolean
+        - asaasCustomerId: String
     }
 
     class TokenResetarSenha {
@@ -160,13 +161,20 @@ package "drones.model.pedido" {
     enum StatusPedido {
         PENDENTE
         PAGO
+        EM_SEPARACAO
+        ENVIADO
+        ENTREGUE
         CANCELADO
     }
 
     enum StatusPagamento {
-        APROVADO
+        PROCESSANDO
         PENDENTE
+        APROVADO
+        RECUSADO
+        EXPIRADO
         CANCELADO
+        ESTORNADO
     }
 
     class Pedido {
@@ -180,7 +188,13 @@ package "drones.model.pedido" {
         - cidadeEntrega: String
         - estadoEntrega: String
         - cepEntrega: String
+        - estoqueEstornado: boolean
+        - expiraEm: LocalDateTime
+        - codigoRastreio: String
+        - enviadoEm: LocalDateTime
+        - entregueEm: LocalDateTime
         + calcularValorTotal(): void
+        + getUltimoPagamento(): Pagamento
     }
 
     class ItemPedido {
@@ -197,13 +211,31 @@ package "drones.model.pedido" {
         - valor: Double
         - statusPagamento: StatusPagamento
         - pedido: Pedido
+        - asaasPaymentId: String
+        - invoiceUrl: String
+        - motivoRecusa: String
+        - criadoEm: LocalDateTime
+        - atualizadoEm: LocalDateTime
+        - pagoEm: LocalDateTime
+        + {abstract} getMetodo(): String
     }
 
     class PagamentoPix {
         - chavePix: String
+        - pixQrCodeBase64: String
+        - pixCopiaECola: String
+        - pixExpiracao: LocalDateTime
     }
 
     class PagamentoCartao {
+    }
+}
+
+package "drones.model.messaging" {
+    class EventoProcessado {
+        - eventoId: String
+        - fila: String
+        - processadoEm: LocalDateTime
     }
 }
 
@@ -237,7 +269,7 @@ Drone "1" <-- "0..*" Favorito : favoritados
 ' Relacionamentos - Pedidos e Pagamentos
 Pedido "1" *-- "1..*" ItemPedido : itens
 Drone "1" <-- "0..*" ItemPedido : produto
-Pedido "1" *-- "0..1" Pagamento : pagamento
+Pedido "1" *-- "0..*" Pagamento : pagamentos
 Pagamento <|-- PagamentoPix
 Pagamento <|-- PagamentoCartao
 Pedido --> StatusPedido
