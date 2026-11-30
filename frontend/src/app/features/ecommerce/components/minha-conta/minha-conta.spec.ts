@@ -29,7 +29,13 @@ describe('MinhaConta', () => {
     const pagina = await criar(['CLIENTE']);
     const links = Array.from(pagina.querySelectorAll('.account-link')).map((a) => a.getAttribute('href'));
 
-    expect(links).toEqual(['/minha-conta/dados', '/minha-conta/enderecos', '/minha-conta/seguranca', '/favoritos']);
+    expect(links).toEqual([
+      '/minha-conta/dados',
+      '/minha-conta/pedidos',
+      '/minha-conta/enderecos',
+      '/minha-conta/seguranca',
+      '/favoritos',
+    ]);
     expect(pagina.querySelector('.admin-shortcut')).toBeNull();
   });
 
