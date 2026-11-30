@@ -45,7 +45,7 @@ class CheckoutServiceTest {
         CheckoutResponseDTO resposta = checkoutService.finalizar(requisicao, "cliente");
 
         assertEquals("CARTAO", resposta.metodoPagamento());
-        assertEquals("PENDENTE", resposta.statusPagamento());
+        assertEquals("PROCESSANDO", resposta.statusPagamento());
         assertEquals("PENDENTE", resposta.pedido().statusPedido());
         assertNull(resposta.codigoPixDemonstracao());
         assertEquals(1, resposta.pedido().itens().size());
