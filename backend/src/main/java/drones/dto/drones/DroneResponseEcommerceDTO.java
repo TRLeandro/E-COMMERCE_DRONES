@@ -1,5 +1,6 @@
 package drones.dto.drones;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record DroneResponseEcommerceDTO(
@@ -25,7 +26,10 @@ public record DroneResponseEcommerceDTO(
     String frequenciaWifi,
     boolean possuiGPS,
     CameraResponseDTO camera,
-    List<DroneImageResponseDTO> imagens
+    List<DroneImageResponseDTO> imagens,
+    Double precoPromocional,
+    BigDecimal percentualDesconto,
+    String nomePromocao
 
 ) {
 

@@ -78,6 +78,11 @@ public class DroneRepository implements PanacheRepository<Drone> {
         adicionarFiltroTexto(query, params, "marca.nome", filtros.marca(), "marca");
         adicionarFiltroTexto(query, params, "modelo.nome", filtros.modelo(), "modelo");
 
+        if (filtros.termo() != null && !filtros.termo().isBlank()) {
+            query.append(" AND (nome ILIKE :termo OR modelo.nome ILIKE :termo OR marca.nome ILIKE :termo)");
+            params.put("termo", "%" + filtros.termo().trim() + "%");
+        }
+
         if (filtros.min() != null) {
             query.append(" AND preco >= :precoMin");
             params.put("precoMin", filtros.min());

@@ -104,9 +104,10 @@ public class PedidoController {
     @Transactional
     public PageResponse<PedidoResponseDTO> listarTodos(
             @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("10") int pageSize) {
-        List<Pedido> pedidos = pedidoService.buscarTodos(page, pageSize);
-        long totalItems = pedidoService.count();
+            @QueryParam("pageSize") @DefaultValue("10") int pageSize,
+            @QueryParam("status") String status) {
+        List<Pedido> pedidos = pedidoService.buscarTodos(page, pageSize, status);
+        long totalItems = pedidoService.count(status);
         return PageResponse.of(pedidos, page, pageSize, totalItems, PedidoMapper::toResponseDTO);
     }
 

@@ -150,6 +150,7 @@ public class DroneController {
             @QueryParam("nome") String nome,
             @QueryParam("marca") String marca,
             @QueryParam("modelo") String modelo,
+            @QueryParam("termo") String termo,
             @QueryParam("min") Double precoMin,
             @QueryParam("max") Double precoMax,
             @QueryParam("alcance") List<String> alcances,
@@ -160,7 +161,7 @@ public class DroneController {
             @QueryParam("controladoPorAplicativo") Boolean controladoPorAplicativo){
         DroneCatalogFilters filtros = new DroneCatalogFilters(
                 nome, marca, modelo, precoMin, precoMax, alcances, autonomias, cameras,
-                possuiGPS, comControleRemoto, controladoPorAplicativo);
+                possuiGPS, comControleRemoto, controladoPorAplicativo, termo);
         List<Drone> drones = droneService.buscarCatalogo(page, pageSize, filtros);
         long totalItems = droneService.countCatalogo(filtros);
         return PageResponse.of(drones, page, pageSize, totalItems, DroneMapper::toResponseEcommerceDTO);

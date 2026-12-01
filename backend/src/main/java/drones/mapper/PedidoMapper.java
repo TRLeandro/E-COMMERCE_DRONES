@@ -102,6 +102,7 @@ public class PedidoMapper {
         return new ItemPedidoResponseDTO(
                 item.getId(),
                 item.getDrone() != null ? item.getDrone().getId() : null,
+                item.getDrone() != null ? item.getDrone().getNome() : null,
                 item.getQuantidade(),
                 item.getPrecoUnitario(),
                 item.getSubtotal());

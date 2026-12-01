@@ -1,5 +1,8 @@
 package drones.mapper;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 import drones.dto.drones.DroneRequestDTO;
 import drones.dto.drones.DroneImageResponseDTO;
 import drones.dto.drones.DroneResponseDTO;
@@ -8,6 +11,7 @@ import drones.model.drones.Drone;
 import drones.model.drones.DroneImage;
 import drones.model.drones.Marca;
 import drones.model.drones.Modelo;
+import drones.model.promocao.Promocao;
 import drones.repository.CameraRepository;
 import drones.repository.FornecedorRepository;
 import drones.repository.MarcaRepository;
@@ -109,31 +113,54 @@ public class DroneMapper {
                 imagem.getOrdem());
     }
 
-    public static DroneResponseEcommerceDTO toResponseEcommerceDTO(Drone drone){
-        
-    return new DroneResponseEcommerceDTO(
-        drone.getId(),
-        drone.getNome(),
-        MarcaMapper.toResponseDTO(drone.getMarca()),
-        ModeloMapper.toResponseDTO(drone.getModelo()),
-        drone.getPreco(),
-        drone.getQuantidadeDisponivel(),
-        drone.isAtiva(),
-        drone.getTempoVooPratico(),
-        drone.getPesoDecolagem(),
-        drone.getAltitudeMaxima(),
-        drone.getVelocidadeMaxima(),
-        drone.getAlcanceTransmissao(),
-        drone.isPossuiCamera(),
-        drone.getQuantidadeMotores(),
-        drone.isComControleRemoto(),
-        drone.isControladoPorAplicativo(),
-        drone.getQuantidadeBaterias(),
-        drone.getDuracaoBateria(),
-        drone.getFrequenciaWifi(),
-        drone.isPossuiGPS(),
-        CameraMapper.toResponseDTO(drone.getCamera()),
-        drone.getImagens().stream().map(DroneMapper::toImageResponseDTO).toList()
-    );
+    public static DroneResponseEcommerceDTO toResponseEcommerceDTO(Drone drone) {
+        return toResponseEcommerceDTO(drone, LocalDateTime.now());
+    }
+
+    public static DroneResponseEcommerceDTO toResponseEcommerceDTO(Drone drone, LocalDateTime agora) {
+        Double precoPromocional = null;
+        BigDecimal percentualDesconto = null;
+        String nomePromocao = null;
+
+        Promocao promocao = drone.getPromocao();
+        if (promocao != null
+                && promocao.getDataInicio() != null
+                && promocao.getDataFim() != null
+                && promocao.getPercentualDesconto() != null
+                && promocao.getPercentualDesconto().compareTo(BigDecimal.ZERO) > 0
+                && !agora.isBefore(promocao.getDataInicio())
+                && !agora.isAfter(promocao.getDataFim())) {
+            double percentual = promocao.getPercentualDesconto().doubleValue();
+            precoPromocional = Math.round(drone.getPreco() * (1 - percentual / 100.0) * 100.0) / 100.0;
+            percentualDesconto = promocao.getPercentualDesconto();
+            nomePromocao = promocao.getNome();
+        }
+
+        return new DroneResponseEcommerceDTO(
+                drone.getId(),
+                drone.getNome(),
+                MarcaMapper.toResponseDTO(drone.getMarca()),
+                ModeloMapper.toResponseDTO(drone.getModelo()),
+                drone.getPreco(),
+                drone.getQuantidadeDisponivel(),
+                drone.isAtiva(),
+                drone.getTempoVooPratico(),
+                drone.getPesoDecolagem(),
+                drone.getAltitudeMaxima(),
+                drone.getVelocidadeMaxima(),
+                drone.getAlcanceTransmissao(),
+                drone.isPossuiCamera(),
+                drone.getQuantidadeMotores(),
+                drone.isComControleRemoto(),
+                drone.isControladoPorAplicativo(),
+                drone.getQuantidadeBaterias(),
+                drone.getDuracaoBateria(),
+                drone.getFrequenciaWifi(),
+                drone.isPossuiGPS(),
+                CameraMapper.toResponseDTO(drone.getCamera()),
+                drone.getImagens().stream().map(DroneMapper::toImageResponseDTO).toList(),
+                precoPromocional,
+                percentualDesconto,
+                nomePromocao);
     }
 }

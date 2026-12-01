@@ -54,6 +54,10 @@ public class PedidoRepository implements PanacheRepository<Pedido> {
         return find("order by dataPedido desc, id desc");
     }
 
+    public PanacheQuery<Pedido> findByStatusOrdenadoPorDataDesc(StatusPedido status) {
+        return find("statusPedido = ?1 order by dataPedido desc, id desc", status);
+    }
+
     public PanacheQuery<Pedido> findByUsuarioIdOrdenadoPorDataDesc(Long usuarioId) {
         return find("usuario.id = ?1 order by dataPedido desc, id desc", usuarioId);
     }

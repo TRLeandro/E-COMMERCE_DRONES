@@ -12,7 +12,9 @@ public interface PedidoServiceInterface {
     Pedido buscarPorId(Long id);
     List<Pedido> buscarTodos();
     List<Pedido> buscarTodos(int page, int pageSize);
+    List<Pedido> buscarTodos(int page, int pageSize, String status);
     long count();
+    long count(String status);
     boolean deletar(Long id, String login);
     List<Pedido> buscarPorUsuarioId(Long usuarioId);
     List<Pedido> buscarPorUsuarioId(Long usuarioId, int page, int pageSize);

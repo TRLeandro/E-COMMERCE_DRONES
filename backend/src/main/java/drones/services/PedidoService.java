@@ -215,8 +215,29 @@ public class PedidoService implements PedidoServiceInterface {
     }
 
     @Override
+    @Transactional
+    public List<Pedido> buscarTodos(int page, int pageSize, String status) {
+        if (status == null || status.isBlank()) {
+            return buscarTodos(page, pageSize);
+        }
+        StatusPedido statusPedido = validarStatus(status);
+        List<Pedido> pedidos = pedidoRepository.findByStatusOrdenadoPorDataDesc(statusPedido).page(page, pageSize).list();
+        pedidos.forEach(this::inicializarAssociacoes);
+        return pedidos;
+    }
+
+    @Override
     public long count() {
         return pedidoRepository.count();
+    }
+
+    @Override
+    public long count(String status) {
+        if (status == null || status.isBlank()) {
+            return count();
+        }
+        StatusPedido statusPedido = validarStatus(status);
+        return pedidoRepository.findByStatusOrdenadoPorDataDesc(statusPedido).count();
     }
 
     @Override
@@ -497,7 +518,11 @@ public class PedidoService implements PedidoServiceInterface {
 
     private void inicializarAssociacoes(Pedido pedido) {
         if (pedido.getItens() != null) {
-            pedido.getItens().size();
+            pedido.getItens().forEach(item -> {
+                if (item.getDrone() != null) {
+                    item.getDrone().getNome();
+                }
+            });
         }
         if (pedido.getPagamentos() != null) {
             pedido.getPagamentos().size();
