@@ -16,6 +16,8 @@
   --color-mist: #eef3ea;
   --color-mist-green: #eef5e6;
   --color-line: #e3e9e3;
+  --color-line-soft: #edf0ed;
+  --color-line-input: #dce4dc;
   --color-line-strong: #c9d3c8;
   --color-muted: #4a574e;
   --color-subtle: #5e6b62;
@@ -25,11 +27,15 @@
   --color-lime-glow: #b7ee75;
   --color-leaf: #3f6a1e;
   --color-leaf-deep: #2e5114;
+  --color-leaf-border: #cfe3bd;
   --color-amber: #e0a526;
   --color-amber-soft: #fff6e0;
   --color-amber-ink: #7a5300;
   --color-danger: #9b2c20;
   --color-danger-soft: #fdf0ee;
+  --color-danger-soft-hover: #f9e1de;
+  --color-danger-border: #f3c4bf;
+  --color-danger-border-soft: #f1c9c2;
 
   --font-display: 'Archivo', 'Roboto Flex', system-ui, sans-serif;
   --font-body: 'Roboto Flex', 'Segoe UI', system-ui, sans-serif;
@@ -94,7 +100,7 @@ li {
 }
 
 @media (pointer: coarse) {
-  :where(button, [role='button'], nav a) {
+  :where(button, [role='button'], nav a):not([matChipRemove]):not(.compact-touch-target) {
     min-block-size: 44px;
   }
 }
@@ -139,7 +145,7 @@ li {
   color: var(--color-ink);
 }
 
-::placeholder {
+:where(input, textarea):not(.mat-mdc-input-element)::placeholder {
   color: var(--color-placeholder);
   opacity: 1;
 }

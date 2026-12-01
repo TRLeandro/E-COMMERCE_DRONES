@@ -1,6 +1,7 @@
 export interface DroneCatalogFilters {
   nome?: string;
   modelo?: string;
+  termo?: string;
   min?: number;
   max?: number;
   alcance?: string[];

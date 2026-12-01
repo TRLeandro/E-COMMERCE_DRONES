@@ -24,12 +24,12 @@
 
         <div id="filtros-corpo" class="lg:!block" [class.hidden]="!filtrosAbertos()">
 
-        <section class="filter-group border-b border-[#edf0ed] py-5" aria-labelledby="price-filter-title">
+        <section class="filter-group border-b border-line-soft py-5" aria-labelledby="price-filter-title">
           <h3 id="price-filter-title" class="m-0 mb-3 text-sm font-bold text-ink-soft">Preço</h3>
           <div class="grid grid-cols-2 gap-2">
             <label class="grid gap-1.5 text-[13px] text-subtle">
               <span>Mínimo</span>
-              <span class="price-input flex h-10 items-center gap-1.5 rounded-lg border border-[#dce4dc] bg-white px-2.5 text-[13px] focus-within:border-lime focus-within:ring-2 focus-within:ring-lime/20">
+              <span class="price-input flex h-10 items-center gap-1.5 rounded-lg border border-line-input bg-white px-2.5 text-[13px] focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/20">
                 <span aria-hidden="true">R$</span>
                 <input
                   class="w-full min-w-0 border-0 bg-transparent p-0 font-data text-[13px] text-ink outline-none"
@@ -45,7 +45,7 @@
             </label>
             <label class="grid gap-1.5 text-[13px] text-subtle">
               <span>Máximo</span>
-              <span class="price-input flex h-10 items-center gap-1.5 rounded-lg border border-[#dce4dc] bg-white px-2.5 text-[13px] focus-within:border-lime focus-within:ring-2 focus-within:ring-lime/20">
+              <span class="price-input flex h-10 items-center gap-1.5 rounded-lg border border-line-input bg-white px-2.5 text-[13px] focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/20">
                 <span aria-hidden="true">R$</span>
                 <input
                   class="w-full min-w-0 border-0 bg-transparent p-0 font-data text-[13px] text-ink outline-none"
@@ -63,7 +63,7 @@
         </section>
 
         @for (group of filterGroups; track group.title; let index = $index) {
-          <section class="filter-group border-b border-[#edf0ed] py-5" [attr.aria-labelledby]="'home-filter-' + index">
+          <section class="filter-group border-b border-line-soft py-5" [attr.aria-labelledby]="'home-filter-' + index">
             <h3 class="m-0 mb-2 text-sm font-bold text-ink-soft" [id]="'home-filter-' + index">{{ group.title }}</h3>
             <div class="grid gap-0.5">
               @for (option of group.options; track option.value) {
@@ -84,7 +84,7 @@
                     [class.text-lime-glow]="selectedFilters.has(group.key + ':' + option.value)"
                     aria-hidden="true">
                     @if (selectedFilters.has(group.key + ':' + option.value)) {
-                      <mat-icon>check</mat-icon>
+                      <mat-icon aria-hidden="true">check</mat-icon>
                     }
                   </span>
                   {{ option.label }}
@@ -116,7 +116,7 @@
                   [class.text-lime-glow]="selectedFeatures.has(feature.value)"
                   aria-hidden="true">
                   @if (selectedFeatures.has(feature.value)) {
-                    <mat-icon>check</mat-icon>
+                    <mat-icon aria-hidden="true">check</mat-icon>
                   }
                 </span>
                 <span>{{ feature.label }}</span>
@@ -182,9 +182,9 @@
         </app-titulo-pagina>
 
         @if (mensagemErroFavoritos()) {
-          <p class="catalog-state catalog-error mb-5 rounded-xl border border-[#f3c4bf] bg-[#fdf0ee] px-4 py-3 text-sm text-[#9b2c20]" role="alert">{{ mensagemErroFavoritos() }}</p>
+          <p class="catalog-state catalog-error mb-5 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{{ mensagemErroFavoritos() }}</p>
         } @else if (mensagemSucessoFavoritos()) {
-          <p class="catalog-notice mb-5 rounded-xl border border-[#cfe3bd] bg-mist-green px-4 py-3 text-sm text-leaf-deep" role="status">{{ mensagemSucessoFavoritos() }}</p>
+          <p class="catalog-notice mb-5 rounded-xl border border-leaf-border bg-mist-green px-4 py-3 text-sm text-leaf-deep" role="status">{{ mensagemSucessoFavoritos() }}</p>
         }
 
         @if (carregandoDrones()) {
@@ -194,9 +194,9 @@
             }
           </div>
         } @else if (mensagemErroDrones()) {
-          <div class="catalog-state catalog-error flex flex-col items-start gap-3 rounded-[20px] border border-[#f3c4bf] bg-[#fdf0ee] p-6 text-[#9b2c20]" role="alert">
+          <div class="catalog-state catalog-error flex flex-col items-start gap-3 rounded-[20px] border border-danger-border bg-danger-soft p-6 text-danger" role="alert">
             <p class="m-0 font-semibold">{{ mensagemErroDrones() }}</p>
-            <button class="h-11 cursor-pointer rounded-xl border border-[#9b2c20] bg-white px-4 text-sm font-semibold text-[#9b2c20]" type="button" (click)="aplicarFiltros()">Tentar novamente</button>
+            <button class="h-11 cursor-pointer rounded-xl border border-danger bg-white px-4 text-sm font-semibold text-danger" type="button" (click)="aplicarFiltros()">Tentar novamente</button>
           </div>
         } @else if (drones().length === 0) {
           <div class="catalog-state flex flex-col items-start gap-3 rounded-[20px] border border-line bg-white p-6">
@@ -239,7 +239,7 @@
                   }
 
                   <button
-                    class="compare-toggle absolute left-2.5 top-2.5 z-[2] inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-[13px] font-semibold shadow-sm transition-[box-shadow,background-color,color] duration-200 hover:shadow-md"
+                    class="compare-toggle absolute left-2.5 top-2.5 z-[2] inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3 text-[13px] font-semibold shadow-sm transition-[box-shadow,background-color,color] duration-200 hover:shadow-md"
                     type="button"
                     [class.bg-white]="!comparacao.contem(drone.id)"
                     [class.text-ink]="!comparacao.contem(drone.id)"
@@ -289,8 +289,22 @@
                   </dl>
 
                   <div class="product-pricing mt-auto pt-1">
-                    <p class="current-price m-0 font-data text-[22px] font-semibold tracking-[-0.4px]">{{ formatarPreco(drone.preco) }}</p>
-                    <p class="installment-price m-0 mt-0.5 text-[13px] text-muted">ou 12x de {{ formatarPreco(drone.preco / 12) }} sem juros</p>
+                    @if (possuiPromocaoVigente(drone)) {
+                      <div class="mb-1 flex flex-wrap items-center gap-2">
+                        @if (drone.percentualDesconto) {
+                          <span class="inline-flex items-center rounded-full bg-mist-green px-2.5 py-0.5 font-data text-xs font-semibold text-leaf-deep">
+                            -{{ drone.percentualDesconto }}%
+                          </span>
+                        }
+                        <span class="font-data text-xs text-subtle line-through">
+                          {{ formatarPreco(drone.preco) }}
+                        </span>
+                      </div>
+                    }
+                    <p class="current-price m-0 font-data text-[22px] font-semibold tracking-[-0.4px]">
+                      {{ formatarPreco(precoEfetivoDrone(drone)) }}
+                    </p>
+                    <p class="installment-price m-0 mt-0.5 text-[13px] text-muted">PIX instantâneo ou cartão via Asaas</p>
                   </div>
 
                     <button
@@ -358,10 +372,10 @@
         </p>
         <ul class="no-scrollbar m-0 flex min-w-0 flex-1 list-none flex-nowrap gap-2 overflow-x-auto p-0 sm:flex-wrap sm:overflow-visible">
           @for (item of comparacao.itens(); track item.id) {
-            <li class="inline-flex h-8 max-w-[180px] shrink-0 items-center gap-1 rounded-lg bg-white/10 pl-2.5 pr-1 text-[13px] sm:max-w-[220px]">
+            <li class="inline-flex min-h-11 max-w-[200px] shrink-0 items-center gap-1 rounded-lg bg-white/10 pl-3 pr-0.5 text-[13px] sm:max-w-[240px]">
               <span class="truncate">{{ item.nome }}</span>
               <button
-                class="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-white/80 hover:bg-white/15 hover:text-white"
+                class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-white/80 hover:bg-white/15 hover:text-white"
                 type="button"
                 [attr.aria-label]="'Remover ' + item.nome + ' da comparação'"
                 (click)="comparacao.remover(item.id)">

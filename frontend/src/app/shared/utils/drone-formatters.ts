@@ -19,6 +19,23 @@ export function formatarPreco(valor: number): string {
   return formatadorMoeda.format(valor);
 }
 
+/** Indica se o drone possui promoção vigente com preço promocional menor que o original. */
+export function possuiPromocaoVigente(
+  drone: Pick<Drone, 'preco' | 'precoPromocional'>,
+): boolean {
+  return typeof drone.precoPromocional === 'number'
+    && Number.isFinite(drone.precoPromocional)
+    && drone.precoPromocional > 0
+    && drone.precoPromocional < drone.preco;
+}
+
+/** Retorna o preço efetivo (promocional se vigente, ou o preço original). */
+export function precoEfetivoDrone(
+  drone: Pick<Drone, 'preco' | 'precoPromocional'>,
+): number {
+  return possuiPromocaoVigente(drone) ? (drone.precoPromocional as number) : drone.preco;
+}
+
 /** Formata números inteiros ou decimais curtos em pt-BR. */
 export function formatarNumero(valor: number | undefined): string {
   if (typeof valor !== 'number' || !Number.isFinite(valor)) {

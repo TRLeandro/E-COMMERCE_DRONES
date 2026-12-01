@@ -297,23 +297,58 @@ export class Landing implements OnInit {
     let direcaoSuave = 0;
     let quadro = 0;
     let ultimaAltitude = -1;
+    let layoutSujo = true;
+    let progPicoCache = 0;
+    let altitudeCache = 0;
+    let topoPicoCache = 0;
+    let topoPousoCache = Infinity;
+
+    const agendarQuadro = () => {
+      if (quadro !== 0) return;
+      quadro = requestAnimationFrame(passo);
+    };
+
+    const aoMover = () => {
+      layoutSujo = true;
+      agendarQuadro();
+    };
+
+    win.addEventListener('scroll', aoMover, { passive: true });
+    win.addEventListener('resize', aoMover, { passive: true });
+    this.destroyRef.onDestroy(() => {
+      win.removeEventListener('scroll', aoMover);
+      win.removeEventListener('resize', aoMover);
+      if (quadro !== 0) {
+        cancelAnimationFrame(quadro);
+        quadro = 0;
+      }
+    });
 
     const passo = (tempo: number) => {
+      quadro = 0;
       const alturaTela = win.innerHeight;
-      const altitude = this.calcularAltitude(alturaTela);
+
+      if (layoutSujo) {
+        progPicoCache = this.progressoPico();
+        altitudeCache = this.calcularAltitude(alturaTela, progPicoCache);
+        topoPicoCache = this.pico()?.nativeElement.getBoundingClientRect().top ?? 0;
+        topoPousoCache = this.pouso()?.nativeElement.getBoundingClientRect().top ?? Infinity;
+        layoutSujo = false;
+      }
 
       if (altimetro && valor && marcador) {
-        const arredondada = Math.round(altitude);
+        const arredondada = Math.round(altitudeCache);
         if (arredondada !== ultimaAltitude) {
           ultimaAltitude = arredondada;
           valor.textContent = String(arredondada).padStart(3, '0');
-          marcador.style.transform = `scaleY(${(altitude / ALTITUDE_MAXIMA).toFixed(3)})`;
+          marcador.style.transform = `scaleY(${(altitudeCache / ALTITUDE_MAXIMA).toFixed(3)})`;
         }
         // Aparece na decolagem (o chão já mostra "ALT 000 m") e some ao pousar e no rodapé.
-        const topoPico = this.pico()?.nativeElement.getBoundingClientRect().top ?? 0;
-        const topoPouso = this.pouso()?.nativeElement.getBoundingClientRect().top ?? Infinity;
-        altimetro.classList.toggle('alt-oculto', topoPico > alturaTela * 0.5 || topoPouso < alturaTela * 0.35);
+        altimetro.classList.toggle('alt-oculto', topoPicoCache > alturaTela * 0.5 || topoPousoCache < alturaTela * 0.35);
       }
+
+      const progPico = progPicoCache;
+      const emVoo = progPico > 0.02 && progPico < 1.02;
 
       if (!reduzido && droneVoo) {
         const y = win.scrollY;
@@ -322,9 +357,8 @@ export class Landing implements OnInit {
 
         velocidadeSuave = velocidadeSuave * 0.88 + Math.min(Math.abs(delta), 60) * 0.12;
         direcaoSuave = direcaoSuave * 0.86 + Math.max(-18, Math.min(18, delta)) * 0.14;
-
-        const progPico = this.progressoPico();
-        const emVoo = progPico > 0.02 && progPico < 1.02;
+        if (velocidadeSuave < 0.05 && delta === 0) velocidadeSuave = 0;
+        if (Math.abs(direcaoSuave) < 0.05 && delta === 0) direcaoSuave = 0;
 
         // Motores ligam na entrada do pico e aceleram dinamicamente conforme a velocidade da rolagem
         const potenciaMotor =
@@ -362,10 +396,12 @@ export class Landing implements OnInit {
           droneSombra.style.transform = `translate3d(0, ${sombraY.toFixed(1)}px, 0) scale(${sombraEscala.toFixed(3)})`;
         }
       }
-      quadro = requestAnimationFrame(passo);
+
+      if (!reduzido && (emVoo || velocidadeSuave >= 0.05 || Math.abs(direcaoSuave) >= 0.05)) {
+        agendarQuadro();
+      }
     };
-    quadro = requestAnimationFrame(passo);
-    this.destroyRef.onDestroy(() => cancelAnimationFrame(quadro));
+    agendarQuadro();
   }
 
   private progressoPico(): number {
@@ -378,13 +414,13 @@ export class Landing implements OnInit {
    * Altitude contada pela rolagem: 0 m no chão, sobe na decolagem até o teto de 120 m,
    * cruza a ficha, os tipos e o depoimento, e desce nos passos da compra até pousar.
    */
-  private calcularAltitude(alturaTela: number): number {
+  private calcularAltitude(alturaTela: number, progPico = this.progressoPico()): number {
     const pico = this.pico()?.nativeElement;
     const passos = this.passos()?.nativeElement;
     const pouso = this.pouso()?.nativeElement;
     if (!pico) return 0;
 
-    const subida = this.faixa(this.progressoPico(), 0.08, 0.92);
+    const subida = this.faixa(progPico, 0.08, 0.92);
     let altitude = ALTITUDE_MAXIMA * (1 - Math.pow(1 - subida, 2));
 
     if (passos) {

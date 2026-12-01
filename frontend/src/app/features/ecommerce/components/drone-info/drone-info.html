@@ -1,14 +1,24 @@
-<main class="drone-info-page">
+<div class="drone-info-page">
   <a class="back-link" routerLink="/home">
-    <mat-icon>arrow_back</mat-icon>
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
     Voltar para a loja
   </a>
 
   @if (carregando()) {
-    <p class="product-state" role="status">Carregando detalhes do drone...</p>
+    <div class="grid gap-8 md:grid-cols-[1.15fr_0.85fr]" role="status">
+      <span class="sr-only">Carregando detalhes do drone...</span>
+      <div class="h-[420px] animate-pulse rounded-[24px] border border-line bg-white"></div>
+      <div class="grid gap-4">
+        <div class="h-6 w-32 animate-pulse rounded-lg bg-mist"></div>
+        <div class="h-12 w-3/4 animate-pulse rounded-xl bg-mist"></div>
+        <div class="h-10 w-44 animate-pulse rounded-xl bg-mist"></div>
+        <div class="h-12 w-full animate-pulse rounded-xl bg-mist"></div>
+        <div class="h-12 w-full animate-pulse rounded-xl bg-mist"></div>
+      </div>
+    </div>
   } @else if (erro()) {
     <section class="product-state product-error" role="alert">
-      <mat-icon>error_outline</mat-icon>
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
       <h1>Não foi possível exibir este produto</h1>
       <p>{{ erro() }}</p>
       <button type="button" (click)="carregarDrone()">Tentar novamente</button>
@@ -28,7 +38,7 @@
                 (error)="marcarImagemComFalha(imagem.id)">
             } @else {
               <div class="image-fallback" role="img" [attr.aria-label]="'Imagem indisponível para ' + produto.nome">
-                <mat-icon>broken_image</mat-icon>
+                <mat-icon aria-hidden="true">broken_image</mat-icon>
                 <span>Imagem indisponível</span>
               </div>
             }
@@ -66,7 +76,7 @@
       <section class="product-purchase" aria-labelledby="product-name">
         <div class="product-breadcrumb">
           <a routerLink="/home">Loja</a>
-          <mat-icon>chevron_right</mat-icon>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
           <span>{{ produto.marca?.nome || 'Drone' }}</span>
         </div>
 
@@ -76,11 +86,25 @@
           <p class="product-model">{{ produto.modelo.nome }}</p>
         }
 
-        <p class="product-price">{{ formatarPreco(produto.preco) }}</p>
-        <p class="installment-info">PIX ou cartão de crédito (simulado) ao finalizar sua compra.</p>
+        @if (possuiPromocaoVigente(produto)) {
+          <div class="mt-6 flex flex-wrap items-center gap-2.5">
+            @if (produto.percentualDesconto) {
+              <span class="inline-flex items-center rounded-full bg-mist-green px-3 py-1 font-data text-xs font-semibold text-leaf-deep">
+                -{{ produto.percentualDesconto }}%{{ produto.nomePromocao ? ' · ' + produto.nomePromocao : '' }}
+              </span>
+            }
+            <span class="font-data text-base text-subtle line-through">
+              {{ formatarPreco(produto.preco) }}
+            </span>
+          </div>
+          <p class="product-price !mt-2">{{ formatarPreco(precoEfetivoDrone(produto)) }}</p>
+        } @else {
+          <p class="product-price">{{ formatarPreco(produto.preco) }}</p>
+        }
+        <p class="installment-info">Pagamento via Asaas: PIX instantâneo ou cartão de crédito ao finalizar sua compra.</p>
 
         <p class="stock-status" [class.out-of-stock]="produto.quantidadeDisponivel <= 0">
-          <mat-icon>{{ produto.quantidadeDisponivel > 0 ? 'check_circle' : 'error' }}</mat-icon>
+          <mat-icon aria-hidden="true">{{ produto.quantidadeDisponivel > 0 ? 'check_circle' : 'error' }}</mat-icon>
           @if (produto.quantidadeDisponivel > 0) {
             Em estoque: {{ produto.quantidadeDisponivel }} disponível(is)
           } @else {
@@ -97,7 +121,7 @@
             [disabled]="produto.quantidadeDisponivel <= 0"
             (click)="adicionarAoCarrinho()">
             @if (produto.quantidadeDisponivel > 0) {
-              <mat-icon>shopping_cart</mat-icon>
+              <mat-icon aria-hidden="true">shopping_cart</mat-icon>
               Adicionar ao carrinho
             } @else {
               Esgotado
@@ -109,7 +133,7 @@
             [disabled]="!favoritoPodeSerExibido() || atualizandoFavorito() || !!erroFavorito()"
             [attr.aria-pressed]="favorito()"
             (click)="alternarFavorito()">
-            <mat-icon [class.pop-confirm]="favorito()">{{ favorito() ? 'favorite' : 'favorite_border' }}</mat-icon>
+            <mat-icon [class.pop-confirm]="favorito()" aria-hidden="true">{{ favorito() ? 'favorite' : 'favorite_border' }}</mat-icon>
             @if (carregandoFavorito()) {
               Carregando favoritos...
             } @else if (atualizandoFavorito()) {
@@ -122,7 +146,7 @@
 
         <div class="compare-actions mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <button
-            class="compare-toggle inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-3 font-semibold text-ink transition-colors hover:border-ink"
+            class="compare-toggle inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-3 font-semibold text-ink transition-colors hover:border-ink"
             type="button"
             [attr.aria-pressed]="comparacao.contem(produto.id)"
             (click)="alternarComparacao(produto)">
@@ -157,7 +181,7 @@
         }
 
         <div class="delivery-note">
-          <mat-icon>local_shipping</mat-icon>
+          <mat-icon aria-hidden="true">local_shipping</mat-icon>
           <div>
             <strong>Entrega</strong>
             <p>As opções de entrega serão apresentadas durante a finalização do pedido.</p>
@@ -305,7 +329,7 @@
                   <h3>{{ avaliacao.nomeCliente }}</h3>
                   <time>{{ formatarDataAvaliacao(avaliacao.dataAvaliacao) }}</time>
                 </div>
-                <div class="review-stars" [attr.aria-label]="avaliacao.nota + ' de 5 estrelas'">
+                <div class="review-stars" role="img" [attr.aria-label]="avaliacao.nota + ' de 5 estrelas'">
                   @for (estrela of estrelas; track estrela) {
                     <mat-icon aria-hidden="true">{{ estrela <= avaliacao.nota ? 'star' : 'star_border' }}</mat-icon>
                   }
@@ -340,4 +364,4 @@
       }
     </section>
   }
-</main>
+</div>

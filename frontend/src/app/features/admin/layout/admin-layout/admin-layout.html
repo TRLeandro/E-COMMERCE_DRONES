@@ -8,6 +8,7 @@
   <!-- Barra superior (somente telas menores que lg) -->
   <header class="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
     <button
+      #mobileMenuBtn
       type="button"
       class="mobile-menu-btn grid size-11 cursor-pointer place-items-center rounded-xl border-0 bg-transparent text-ink transition-colors hover:bg-mist"
       aria-label="Abrir menu do painel"
@@ -31,7 +32,7 @@
 
   <!-- Fundo escurecido da gaveta no celular -->
   @if (menuMobileAberto()) {
-    <div class="admin-backdrop fixed inset-0 z-40 bg-night/50 backdrop-blur-[2px] lg:hidden" (click)="fecharMenuMobile()" aria-hidden="true"></div>
+    <div class="admin-backdrop fixed inset-0 z-40 bg-night/50 backdrop-blur-[2px] lg:hidden" (click)="fecharMenuMobile(true)" aria-hidden="true"></div>
   }
 
   <!-- Barra lateral -->
@@ -40,6 +41,8 @@
     class="admin-sidenav fixed inset-y-0 left-0 z-50 flex flex-col bg-night text-[#c3cfc6]"
     [class.collapsed]="isCollapsed()"
     [class.open]="menuMobileAberto()"
+    [cdkTrapFocus]="menuMobileAberto()"
+    [cdkTrapFocusAutoCapture]="menuMobileAberto()"
     aria-label="Navegação do painel">
 
     <!-- Marca + recolher -->
@@ -69,9 +72,9 @@
 
       <button
         type="button"
-        class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent text-[#c3cfc6] transition-colors hover:bg-white/8 hover:text-white lg:hidden"
+        class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent text-[#c3cfc6] transition-colors hover:bg-white/8 hover:text-white lg:hidden"
         aria-label="Fechar menu do painel"
-        (click)="fecharMenuMobile()">
+        (click)="fecharMenuMobile(true)">
         <mat-icon aria-hidden="true">close</mat-icon>
       </button>
     </div>

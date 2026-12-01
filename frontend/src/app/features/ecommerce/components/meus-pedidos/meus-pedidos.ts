@@ -27,6 +27,7 @@ import {
   standalone: true,
   imports: [DatePipe, MatDialogModule, MatIconModule, MatSnackBarModule, RouterLink],
   templateUrl: './meus-pedidos.html',
+  host: { class: 'block min-w-0' },
 })
 export class MeusPedidos implements OnInit {
   private readonly pedidoApi = inject(PedidoApiService);
@@ -44,7 +45,10 @@ export class MeusPedidos implements OnInit {
   readonly totalPages = signal(0);
   readonly acaoEmAndamentoId = signal<number | null>(null);
   readonly pixCopiadoPedidoId = signal<number | null>(null);
+  readonly pixStatusCopia = signal<{ pedidoId: number; tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
   readonly pedidoDestaqueId = signal<number | null>(null);
+
+  private copiaTimerId: ReturnType<typeof setTimeout> | null = null;
 
   readonly formatarPreco = formatarPreco;
   readonly urlExternaSegura = urlExternaSegura;
@@ -52,6 +56,15 @@ export class MeusPedidos implements OnInit {
   readonly rotuloStatusPagamento = rotuloStatusPagamento;
   readonly classeBadgeStatusPedido = classeBadgeStatusPedido;
   readonly classeBadgeStatusPagamento = classeBadgeStatusPagamento;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.copiaTimerId !== null) {
+        clearTimeout(this.copiaTimerId);
+        this.copiaTimerId = null;
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.route.paramMap
@@ -95,7 +108,9 @@ export class MeusPedidos implements OnInit {
 
     this.erro.set('');
     this.acaoEmAndamentoId.set(pedido.id);
-    this.pedidoApi.obterPagamentoAtual(pedido.id).subscribe({
+    this.pedidoApi.obterPagamentoAtual(pedido.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (pagamento) => {
         this.atualizarPagamentoNoPedido(pedido.id, pagamento);
         this.acaoEmAndamentoId.set(null);
@@ -117,7 +132,9 @@ export class MeusPedidos implements OnInit {
 
     this.erro.set('');
     this.acaoEmAndamentoId.set(pedido.id);
-    this.pedidoApi.sincronizarPagamento(pedido.id).subscribe({
+    this.pedidoApi.sincronizarPagamento(pedido.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (atualizado) => {
         this.substituirPedido(atualizado);
         this.acaoEmAndamentoId.set(null);
@@ -139,7 +156,9 @@ export class MeusPedidos implements OnInit {
 
     this.erro.set('');
     this.acaoEmAndamentoId.set(pedido.id);
-    this.pedidoApi.retentarPagamento(pedido.id, metodo).subscribe({
+    this.pedidoApi.retentarPagamento(pedido.id, metodo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (novoPagamento) => {
         this.atualizarPagamentoNoPedido(pedido.id, novoPagamento);
         this.acaoEmAndamentoId.set(null);
@@ -174,13 +193,16 @@ export class MeusPedidos implements OnInit {
         },
       })
       .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmado: boolean) => {
         if (!confirmado) {
           return;
         }
         this.erro.set('');
         this.acaoEmAndamentoId.set(pedido.id);
-        this.pedidoApi.cancelarPedido(pedido.id).subscribe({
+        this.pedidoApi.cancelarPedido(pedido.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
           next: (cancelado) => {
             this.substituirPedido(cancelado);
             this.acaoEmAndamentoId.set(null);
@@ -195,11 +217,43 @@ export class MeusPedidos implements OnInit {
   }
 
   async copiarPix(pedidoId: number, codigo: string): Promise<void> {
+    if (this.copiaTimerId !== null) {
+      clearTimeout(this.copiaTimerId);
+      this.copiaTimerId = null;
+    }
+
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!clipboard?.writeText) {
+      this.pixCopiadoPedidoId.set(null);
+      this.pixStatusCopia.set({
+        pedidoId,
+        tipo: 'erro',
+        texto: 'Não foi possível copiar automaticamente. Copie o código PIX manualmente.',
+      });
+      return;
+    }
+
     try {
-      await navigator.clipboard?.writeText(codigo);
+      await clipboard.writeText(codigo);
       this.pixCopiadoPedidoId.set(pedidoId);
+      this.pixStatusCopia.set({
+        pedidoId,
+        tipo: 'sucesso',
+        texto: 'Código PIX copiado para a área de transferência.',
+      });
+      this.copiaTimerId = setTimeout(() => {
+        if (this.pixCopiadoPedidoId() === pedidoId) {
+          this.pixCopiadoPedidoId.set(null);
+        }
+        this.copiaTimerId = null;
+      }, 3000);
     } catch {
       this.pixCopiadoPedidoId.set(null);
+      this.pixStatusCopia.set({
+        pedidoId,
+        tipo: 'erro',
+        texto: 'Falha ao acessar a área de transferência. Copie o código PIX manualmente.',
+      });
     }
   }
 

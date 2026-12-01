@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin, switchMap, take, takeWhile, timer } from 'rxjs';
@@ -41,7 +42,10 @@ export class Carrinho implements OnInit {
   readonly pagamentoAtual = signal<PagamentoResumo | null>(null);
   readonly consultandoCobranca = signal(false);
   readonly verificandoPagamento = signal(false);
+  readonly retentandoPagamento = signal(false);
   readonly pixCopiado = signal(false);
+  readonly mensagemCopiaPix = signal<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
+  readonly imagensComFalha = signal<ReadonlySet<number>>(new Set());
   readonly carregando = signal(false);
   readonly erro = signal('');
 
@@ -56,12 +60,19 @@ export class Carrinho implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   private pollingSub?: Subscription;
+  private copiaTimerId: ReturnType<typeof setTimeout> | null = null;
 
   readonly formatarPreco = formatarPreco;
   readonly urlExternaSegura = urlExternaSegura;
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.pararPolling());
+    this.destroyRef.onDestroy(() => {
+      this.pararPolling();
+      if (this.copiaTimerId !== null) {
+        clearTimeout(this.copiaTimerId);
+        this.copiaTimerId = null;
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -74,6 +85,14 @@ export class Carrinho implements OnInit {
 
   obterUrlImagem(imagem: DroneImagem): string {
     return this.droneService.obterUrlImagem(imagem);
+  }
+
+  marcarImagemComFalha(droneId: number): void {
+    this.imagensComFalha.update((atual) => {
+      const proximo = new Set(atual);
+      proximo.add(droneId);
+      return proximo;
+    });
   }
 
   alterarQuantidade(droneId: number, quantidade: number): void {
@@ -104,7 +123,9 @@ export class Carrinho implements OnInit {
     forkJoin({
       perfil: this.perfilService.obterPerfil(),
       enderecos: this.enderecoApi.listar(0, 100),
-    }).subscribe({
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: ({ perfil, enderecos }) => {
         if (!perfil.nomeCompleto?.trim() || !perfil.cpf?.trim()) {
           this.erro.set('Complete seu nome e CPF em Minha conta antes de finalizar o pedido.');
@@ -150,12 +171,15 @@ export class Carrinho implements OnInit {
 
     this.erro.set('');
     this.pixCopiado.set(false);
+    this.mensagemCopiaPix.set(null);
     this.carregando.set(true);
     this.checkoutApi.finalizar({
       enderecoId,
       itens: this.carrinho.itens().map(({ droneId, quantidade }) => ({ droneId, quantidade })),
       metodoPagamento: this.metodoPagamento(),
-    }).subscribe({
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (resposta) => {
         this.carrinho.limpar();
         this.pedidoFinalizado.set(resposta);
@@ -195,7 +219,9 @@ export class Carrinho implements OnInit {
 
     this.erro.set('');
     this.verificandoPagamento.set(true);
-    this.pedidoApi.sincronizarPagamento(pedido.pedido.id).subscribe({
+    this.pedidoApi.sincronizarPagamento(pedido.pedido.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (atualizado) => {
         if (atualizado.ultimoPagamento) {
           this.pagamentoAtual.set(atualizado.ultimoPagamento);
@@ -213,16 +239,72 @@ export class Carrinho implements OnInit {
     });
   }
 
+  retentarPagamento(metodo: MetodoPagamentoCheckout): void {
+    const pedido = this.pedidoFinalizado();
+    if (!pedido || this.retentandoPagamento() || this.consultandoCobranca()) {
+      return;
+    }
+
+    this.erro.set('');
+    this.pixCopiado.set(false);
+    this.mensagemCopiaPix.set(null);
+    this.retentandoPagamento.set(true);
+    this.pedidoApi.retentarPagamento(pedido.pedido.id, metodo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (novoPagamento) => {
+          this.pagamentoAtual.set(novoPagamento);
+          this.retentandoPagamento.set(false);
+          if (novoPagamento.statusPagamento === 'PROCESSANDO') {
+            this.iniciarPollingPagamento(pedido.pedido.id);
+          } else if (novoPagamento.statusPagamento === 'APROVADO') {
+            this.etapa.set('concluido');
+          }
+        },
+        error: (error: unknown) => {
+          this.erro.set(extrairMensagemErroApi(error, 'Não foi possível iniciar uma nova tentativa de pagamento.'));
+          this.retentandoPagamento.set(false);
+        },
+      });
+  }
+
   async copiarCodigoPix(): Promise<void> {
     const codigo = this.pagamentoAtual()?.pixCopiaECola;
     if (!codigo) {
       return;
     }
+    if (this.copiaTimerId !== null) {
+      clearTimeout(this.copiaTimerId);
+      this.copiaTimerId = null;
+    }
+
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!clipboard?.writeText) {
+      this.pixCopiado.set(false);
+      this.mensagemCopiaPix.set({
+        tipo: 'erro',
+        texto: 'Não foi possível copiar automaticamente. Selecione e copie o código PIX manualmente.',
+      });
+      return;
+    }
+
     try {
-      await navigator.clipboard?.writeText(codigo);
+      await clipboard.writeText(codigo);
       this.pixCopiado.set(true);
+      this.mensagemCopiaPix.set({
+        tipo: 'sucesso',
+        texto: 'Código PIX copiado para a área de transferência.',
+      });
+      this.copiaTimerId = setTimeout(() => {
+        this.pixCopiado.set(false);
+        this.copiaTimerId = null;
+      }, 3000);
     } catch {
       this.pixCopiado.set(false);
+      this.mensagemCopiaPix.set({
+        tipo: 'erro',
+        texto: 'Falha ao acessar a área de transferência. Copie o código PIX manualmente.',
+      });
     }
   }
 
@@ -231,6 +313,7 @@ export class Carrinho implements OnInit {
     this.pedidoFinalizado.set(null);
     this.pagamentoAtual.set(null);
     this.pixCopiado.set(false);
+    this.mensagemCopiaPix.set(null);
     this.erro.set('');
     this.etapa.set('endereco');
   }
@@ -244,6 +327,7 @@ export class Carrinho implements OnInit {
         switchMap(() => this.pedidoApi.obterPagamentoAtual(pedidoId)),
         takeWhile((pag) => pag.statusPagamento === 'PROCESSANDO', true),
         take(15),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (pag) => {

@@ -70,6 +70,9 @@ export class DroneService {
       if (filtros.modelo?.trim()) {
         params = params.set('modelo', filtros.modelo.trim());
       }
+      if (filtros.termo?.trim()) {
+        params = params.set('termo', filtros.termo.trim());
+      }
       filtros.alcance?.forEach((alcance) => {
         params = params.append('alcance', alcance);
       });

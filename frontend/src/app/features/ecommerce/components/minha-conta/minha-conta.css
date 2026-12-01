@@ -3,9 +3,3 @@
 :host {
   display: block;
 }
-
-a:focus-visible,
-button:focus-visible {
-  outline: 3px solid #8cc63f;
-  outline-offset: 3px;
-}

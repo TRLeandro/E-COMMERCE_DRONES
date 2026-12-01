@@ -15,7 +15,7 @@ export interface ConfirmDialogData {
     <div class="max-w-[440px] p-6 font-body text-ink">
       <div class="flex items-start gap-4">
         <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger" aria-hidden="true">
-          <mat-icon>warning_amber</mat-icon>
+          <mat-icon aria-hidden="true">warning_amber</mat-icon>
         </span>
         <div class="min-w-0">
           <h2 mat-dialog-title class="confirm-title !m-0 !p-0 font-display !text-lg !font-extrabold !leading-snug !text-ink">

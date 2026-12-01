@@ -1,4 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
+import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
 import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -25,7 +26,7 @@ import { Camera } from '../../../../core/models/camera/Camera';
 import { Fornecedor } from '../../../../core/models/fornecedor/FornecedorRequest';
 import { Marca } from '../../../../core/models/marca/Marca';
 import { Modelo } from '../../../../core/models/modelo/Modelo';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStep, MatStepper, MatStepperModule } from '@angular/material/stepper';
 
 
 @Component({
@@ -44,6 +45,7 @@ import { MatStepperModule } from '@angular/material/stepper';
     MatDialogModule,
     MatStepperModule,
   ],
+  providers: [{ provide: STEPPER_GLOBAL_OPTIONS, useValue: { showError: true } }],
   selector: 'app-drone-form',
   styleUrl: './drone-form.css',
   templateUrl: './drone-form.html',
@@ -53,6 +55,29 @@ export class DroneForm implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   readonly form: FormGroup;
+  readonly etapasMeta: readonly { indice: number; titulo: string; campos: readonly string[] }[] = [
+    {
+      indice: 0,
+      titulo: 'Informações básicas',
+      campos: ['nome', 'marcaId', 'modeloId', 'preco', 'quantidadeDisponivel', 'fornecedorId'],
+    },
+    {
+      indice: 1,
+      titulo: 'Desempenho de voo',
+      campos: ['tempoVooPratico', 'pesoDecolagem', 'altitudeMaxima', 'velocidadeMaxima', 'alcanceTransmissao'],
+    },
+    {
+      indice: 2,
+      titulo: 'Componentes',
+      campos: ['possuiCamera', 'cameraId', 'quantidadeMotores', 'quantidadeBaterias', 'duracaoBateria', 'frequenciaWifi'],
+    },
+    {
+      indice: 3,
+      titulo: 'Recursos e revisão',
+      campos: ['possuiGPS', 'comControleRemoto', 'controladoPorAplicativo', 'ativa'],
+    },
+  ];
+  readonly stepControls: NonNullable<MatStep['stepControl']>[];
   cameras: Camera[] = [];
   fornecedores: Fornecedor[] = [];
   marcas: Marca[] = [];
@@ -103,6 +128,8 @@ export class DroneForm implements OnInit {
 
     });
 
+    this.stepControls = this.etapasMeta.map((etapa) => this.criarStepControl(etapa.campos));
+
   }
 
 
@@ -110,7 +137,11 @@ export class DroneForm implements OnInit {
     const possuiCameraControl = this.form.controls['possuiCamera'];
     const cameraIdControl = this.form.controls['cameraId'];
     const atualizarValidacaoCamera = (possuiCamera: boolean | null) => {
-      cameraIdControl.setValidators(possuiCamera ? Validators.required : null);
+      const ativo = Boolean(possuiCamera);
+      cameraIdControl.setValidators(ativo ? Validators.required : null);
+      if (!ativo && cameraIdControl.value !== null) {
+        cameraIdControl.setValue(null, { emitEvent: false });
+      }
       cameraIdControl.updateValueAndValidity({ emitEvent: false });
     };
 
@@ -341,6 +372,60 @@ export class DroneForm implements OnInit {
 
     this.location.back();
 
+  }
+
+  etapaCompleta(indice: number): boolean {
+    const etapa = this.etapasMeta[indice];
+    if (!etapa) return false;
+    return etapa.campos.every((campo) => !this.form.controls[campo]?.invalid);
+  }
+
+  etapaTemErro(indice: number): boolean {
+    const etapa = this.etapasMeta[indice];
+    if (!etapa) return false;
+    return etapa.campos.some((campo) => {
+      const ctrl = this.form.controls[campo];
+      return Boolean(ctrl && ctrl.invalid && ctrl.touched);
+    });
+  }
+
+  etapasInvalidas(): readonly { indice: number; titulo: string }[] {
+    return this.etapasMeta
+      .filter((etapa) => etapa.campos.some((campo) => Boolean(this.form.controls[campo]?.invalid)))
+      .map(({ indice, titulo }) => ({ indice, titulo }));
+  }
+
+  avancarEtapa(stepper: MatStepper, indice: number): void {
+    const etapa = this.etapasMeta[indice];
+    if (etapa) {
+      for (const campo of etapa.campos) {
+        this.form.controls[campo]?.markAsTouched();
+      }
+      this.cdr.markForCheck();
+      if (!this.etapaCompleta(indice)) {
+        this.exibirMensagem('Revise os campos destacados desta etapa antes de continuar.');
+      }
+    }
+    stepper.next();
+  }
+
+  irParaEtapa(stepper: MatStepper, indice: number): void {
+    stepper.selectedIndex = indice;
+    this.cdr.markForCheck();
+  }
+
+  private criarStepControl(campos: readonly string[]): NonNullable<MatStep['stepControl']> {
+    const form = this.form;
+    return (() => ({
+      valid: () => campos.every((nome) => !form.controls[nome]?.invalid),
+      invalid: () => campos.some((nome) => Boolean(form.controls[nome]?.invalid)),
+      pending: () => campos.some((nome) => Boolean(form.controls[nome]?.pending)),
+      reset: () => {
+        for (const nome of campos) {
+          form.controls[nome]?.reset();
+        }
+      },
+    })) as unknown as NonNullable<MatStep['stepControl']>;
   }
 
 }

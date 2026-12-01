@@ -15,7 +15,7 @@
       <label class="text-sm font-semibold" for="login">Login</label>
       <input
         id="login"
-        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-lime focus:ring-4 focus:ring-lime/20 aria-[invalid=true]:border-danger"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
         type="text"
         autocomplete="username"
         formControlName="login"
@@ -41,7 +41,7 @@
       <label class="text-sm font-semibold" for="email">E-mail</label>
       <input
         id="email"
-        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-lime focus:ring-4 focus:ring-lime/20 aria-[invalid=true]:border-danger"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
         type="email"
         autocomplete="email"
         formControlName="email"
@@ -65,15 +65,25 @@
 
     <div class="flex flex-col gap-2">
       <label class="text-sm font-semibold" for="senha">Senha</label>
-      <input
-        id="senha"
-        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-lime focus:ring-4 focus:ring-lime/20 aria-[invalid=true]:border-danger"
-        type="password"
-        autocomplete="new-password"
-        formControlName="senha"
-        placeholder="Pelo menos 6 caracteres"
-        [attr.aria-invalid]="form.controls.senha.invalid && form.controls.senha.touched"
-        aria-describedby="senha-erro">
+      <div class="relative flex items-center">
+        <input
+          id="senha"
+          class="h-12 w-full rounded-xl border border-line-strong bg-white pl-4 pr-12 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+          [type]="mostrarSenha() ? 'text' : 'password'"
+          autocomplete="new-password"
+          formControlName="senha"
+          placeholder="Pelo menos 6 caracteres"
+          [attr.aria-invalid]="form.controls.senha.invalid && form.controls.senha.touched"
+          aria-describedby="senha-erro">
+        <button
+          type="button"
+          class="absolute right-1 grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+          [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-pressed]="mostrarSenha()"
+          (click)="mostrarSenha.set(!mostrarSenha())">
+          <mat-icon aria-hidden="true">{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </div>
       <p id="senha-erro" class="m-0 text-sm text-danger" aria-live="polite">
         @if (form.controls.senha.touched) {
           @if (form.controls.senha.hasError('serverError')) {

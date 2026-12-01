@@ -85,13 +85,13 @@
 }
 
 .mensagem-sucesso {
-  border: 1px solid #cfe3bd;
+  border: 1px solid var(--color-leaf-border);
   background: var(--color-mist-green);
   color: var(--color-leaf-deep);
 }
 
 .mensagem-erro {
-  border: 1px solid #f3c4bf;
+  border: 1px solid var(--color-danger-border);
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }

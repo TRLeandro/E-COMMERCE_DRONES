@@ -1,7 +1,7 @@
 <div class="enderecos-container">
   <header class="pagina-header">
     <div>
-      <h2>Meus endereços</h2>
+      <h1>Meus endereços</h1>
       <p>Gerencie os endereços associados à sua conta.</p>
     </div>
 
@@ -12,35 +12,35 @@
       (click)="novoEndereco()"
       [disabled]="carregandoEnderecos"
     >
-      <mat-icon>add</mat-icon>
+      <mat-icon aria-hidden="true">add</mat-icon>
       Novo endereço
     </button>
   </header>
 
   @if (mensagemEndereco) {
     <div class="mensagem sucesso" role="status">
-      <mat-icon>check_circle</mat-icon>
+      <mat-icon aria-hidden="true">check_circle</mat-icon>
       <span>{{ mensagemEndereco }}</span>
     </div>
   }
 
   @if (erroEndereco) {
     <div class="mensagem erro" role="alert">
-      <mat-icon>error</mat-icon>
+      <mat-icon aria-hidden="true">error</mat-icon>
       <span>{{ erroEndereco }}</span>
     </div>
   }
 
   @if (carregandoEnderecos) {
-    <div class="estado-carregamento">
-      <mat-spinner diameter="36"></mat-spinner>
+    <div class="estado-carregamento" role="status">
+      <mat-spinner diameter="36" aria-hidden="true"></mat-spinner>
       <p>Carregando seus endereços...</p>
     </div>
   } @else {
     @if (enderecos.length === 0) {
       <section class="estado-vazio">
-        <div class="vazio-icone">
-          <mat-icon>location_on</mat-icon>
+        <div class="vazio-icone" aria-hidden="true">
+          <mat-icon aria-hidden="true">location_on</mat-icon>
         </div>
 
         <h2>Nenhum endereço cadastrado</h2>
@@ -54,7 +54,7 @@
           type="button"
           (click)="novoEndereco()"
         >
-          <mat-icon>add</mat-icon>
+          <mat-icon aria-hidden="true">add</mat-icon>
           Adicionar endereço
         </button>
       </section>
@@ -69,8 +69,8 @@
           <article class="endereco-card">
             <div class="endereco-conteudo">
               <div class="endereco-titulo">
-                <div class="endereco-icone">
-                  <mat-icon>location_on</mat-icon>
+                <div class="endereco-icone" aria-hidden="true">
+                  <mat-icon aria-hidden="true">location_on</mat-icon>
                 </div>
 
                 <div>
@@ -78,7 +78,7 @@
 
                   @if (endereco.principal) {
                     <span class="principal-badge">
-                      <mat-icon>check_circle</mat-icon>
+                      <mat-icon aria-hidden="true">check_circle</mat-icon>
                       Endereço principal
                     </span>
                   }
@@ -124,7 +124,7 @@
                 (click)="editarEndereco(endereco)"
                 [disabled]="processandoEndereco"
               >
-                <mat-icon>edit</mat-icon>
+                <mat-icon aria-hidden="true">edit</mat-icon>
               </button>
 
               <button
@@ -136,7 +136,7 @@
                 (click)="excluirEndereco(endereco)"
                 [disabled]="processandoEndereco"
               >
-                <mat-icon>delete_outline</mat-icon>
+                <mat-icon aria-hidden="true">delete_outline</mat-icon>
               </button>
             </div>
           </article>
@@ -164,7 +164,7 @@
           aria-label="Fechar formulário"
           (click)="cancelarEdicaoEndereco()"
         >
-          <mat-icon>close</mat-icon>
+          <mat-icon aria-hidden="true">close</mat-icon>
         </button>
       </div>
 
@@ -182,7 +182,7 @@
               maxlength="9"
               autocomplete="postal-code"
             />
-            <mat-icon matSuffix>markunread_mailbox</mat-icon>
+            <mat-icon matSuffix aria-hidden="true">markunread_mailbox</mat-icon>
 
             @if (enderecoForm.controls.cep.hasError('required')) {
               <mat-error>Informe o CEP.</mat-error>
@@ -200,7 +200,7 @@
               (click)="buscarCep()"
               [disabled]="buscandoCep"
             >
-              <mat-icon>search</mat-icon>
+              <mat-icon aria-hidden="true">search</mat-icon>
               {{ buscandoCep ? 'Buscando...' : 'Buscar CEP' }}
             </button>
           </div>
@@ -276,7 +276,7 @@
             type="submit"
             [disabled]="salvandoEndereco"
           >
-            <mat-icon>save</mat-icon>
+            <mat-icon aria-hidden="true">save</mat-icon>
             {{ salvandoEndereco ? 'Salvando...' : 'Salvar endereço' }}
           </button>
         </div>

@@ -1,20 +1,20 @@
 <header class="dialog-header">
-  <div class="dialog-icon">
-    <mat-icon>photo_library</mat-icon>
+  <div class="dialog-icon" aria-hidden="true">
+    <mat-icon aria-hidden="true">photo_library</mat-icon>
   </div>
   <div class="dialog-heading">
     <h2 mat-dialog-title>Imagens do drone</h2>
     <p>{{ drone.nome }} · {{ imagens.length }}/5 imagens</p>
   </div>
   <button mat-icon-button type="button" aria-label="Fechar gerenciamento de imagens" (click)="fechar()">
-    <mat-icon>close</mat-icon>
+    <mat-icon aria-hidden="true">close</mat-icon>
   </button>
 </header>
 
 <mat-dialog-content>
   @if (carregando) {
     <div class="dialog-status">
-      <mat-spinner diameter="32"></mat-spinner>
+      <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
       <span>Carregando imagens...</span>
     </div>
   } @else {
@@ -24,7 +24,7 @@
 
       <div class="upload-controls">
         <label class="file-picker">
-          <mat-icon>attach_file</mat-icon>
+          <mat-icon aria-hidden="true">attach_file</mat-icon>
           <span>{{ arquivoSelecionado?.name || 'Selecionar imagem' }}</span>
           <input
             type="file"
@@ -56,7 +56,7 @@
 
     @if (mensagemErro) {
       <div class="dialog-error" role="alert">
-        <mat-icon>error_outline</mat-icon>
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
         <span>{{ mensagemErro }}</span>
       </div>
     }
@@ -80,9 +80,9 @@
                   (click)="excluirImagem(imagem)"
                 >
                   @if (imagemExcluindoId === imagem.id) {
-                    <mat-spinner diameter="20"></mat-spinner>
+                    <mat-spinner diameter="20" aria-hidden="true"></mat-spinner>
                   } @else {
-                    <mat-icon>delete</mat-icon>
+                    <mat-icon aria-hidden="true">delete</mat-icon>
                   }
                 </button>
               </div>

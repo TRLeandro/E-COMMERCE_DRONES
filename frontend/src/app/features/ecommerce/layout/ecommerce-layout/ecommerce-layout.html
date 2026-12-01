@@ -10,6 +10,7 @@
       <!-- Marca + gatilho do menu mobile (mantém o cabeçalho em 1 linha limpa no celular) -->
       <div class="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         <button
+          #menuToggleBtn
           class="mobile-menu-toggle inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent text-ink transition-colors hover:bg-mist xl:hidden"
           type="button"
           aria-controls="mobile-store-drawer"
@@ -47,7 +48,7 @@
         </nav>
 
         <form
-          class="search-form flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#dce4dc] bg-paper pl-3 pr-1.5 transition focus-within:border-lime focus-within:ring-4 focus-within:ring-lime/20 sm:h-12 sm:pl-3.5"
+          class="search-form flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line-input bg-paper pl-3 pr-1.5 transition focus-within:border-leaf focus-within:ring-4 focus-within:ring-leaf/20 sm:h-12 sm:pl-3.5"
           role="search"
           (submit)="$event.preventDefault(); pesquisar()">
           <label class="sr-only" for="store-search">Buscar drones</label>
@@ -71,6 +72,7 @@
       <!-- Ações principais: no celular ficam compactas (busca, conta e carrinho com alvo >= 44px) -->
       <nav class="header-actions col-start-2 row-start-1 flex items-center justify-end gap-0.5 sm:gap-1 lg:col-start-3" aria-label="Acesso à conta e ao carrinho">
         <button
+          #buscaToggleBtn
           class="header-action search-toggle inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent text-ink transition-colors hover:bg-mist lg:hidden"
           type="button"
           [attr.aria-expanded]="buscaMobileAberta()"
@@ -129,6 +131,8 @@
       <nav
         id="mobile-store-drawer"
         class="mobile-drawer border-t border-line bg-white px-4 pb-4 pt-3 shadow-[var(--shadow-lift)] xl:hidden"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
         aria-label="Navegação da loja">
         <ul class="m-0 grid list-none gap-1 p-0">
           <li>
@@ -159,6 +163,27 @@
               <mat-icon class="!size-[18px] !text-[18px] text-subtle" aria-hidden="true">chevron_right</mat-icon>
             </a>
           </li>
+          @if (auth.autenticado()) {
+            <li>
+              <a class="flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-ink no-underline transition-colors hover:bg-mist" routerLink="/minha-conta/pedidos" routerLinkActive="!bg-mist-green !text-leaf-deep" ariaCurrentWhenActive="page" (click)="fecharMenuMobile()">
+                <span class="inline-flex items-center gap-3"><mat-icon class="text-leaf" aria-hidden="true">receipt_long</mat-icon>Meus pedidos</span>
+                <mat-icon class="!size-[18px] !text-[18px] text-subtle" aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            </li>
+            <li>
+              <a class="flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-ink no-underline transition-colors hover:bg-mist" routerLink="/minha-conta/dados" routerLinkActive="!bg-mist-green !text-leaf-deep" ariaCurrentWhenActive="page" (click)="fecharMenuMobile()">
+                <span class="inline-flex items-center gap-3"><mat-icon class="text-leaf" aria-hidden="true">account_circle</mat-icon>Minha conta</span>
+                <mat-icon class="!size-[18px] !text-[18px] text-subtle" aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            </li>
+          } @else {
+            <li>
+              <a class="flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-ink no-underline transition-colors hover:bg-mist" routerLink="/login" [queryParams]="{ returnUrl: urlAtual() }" (click)="fecharMenuMobile()">
+                <span class="inline-flex items-center gap-3"><mat-icon class="text-leaf" aria-hidden="true">login</mat-icon>Entrar na conta</span>
+                <mat-icon class="!size-[18px] !text-[18px] text-subtle" aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            </li>
+          }
           @if (auth.administrador()) {
             <li class="sm:hidden">
               <a class="flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-ink no-underline transition-colors hover:bg-mist" routerLink="/admin" (click)="fecharMenuMobile()">
@@ -190,8 +215,8 @@
       <li class="benefit flex items-start gap-3.5">
         <span class="benefit-icon grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-lime-glow"><mat-icon aria-hidden="true">credit_card</mat-icon></span>
         <div>
-          <h2 class="m-0 text-base font-bold">Pagamento facilitado</h2>
-          <p class="m-0 mt-0.5 text-sm text-muted">Parcele em até 12x</p>
+          <h2 class="m-0 text-base font-bold">Pagamento via Asaas</h2>
+          <p class="m-0 mt-0.5 text-sm text-muted">PIX instantâneo ou cartão de crédito</p>
         </div>
       </li>
       <li class="benefit flex items-start gap-3.5">
@@ -228,17 +253,17 @@
         </div>
 
         <nav class="flex flex-col gap-2 text-[15px]" aria-labelledby="footer-institucional">
-          <h2 id="footer-institucional" class="m-0 mb-1 text-base font-bold text-white">Institucional</h2>
-          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:contato@skylinedrones.com.br">Sobre a Skyline</a>
-          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:contato@skylinedrones.com.br">Fale conosco</a>
-          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:contato@skylinedrones.com.br">Trabalhe conosco</a>
+          <h2 id="footer-institucional" class="m-0 mb-1 text-base font-bold text-white">Loja</h2>
+          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" routerLink="/home">Catálogo de drones</a>
+          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" routerLink="/comparar">Comparar modelos</a>
+          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" routerLink="/carrinho">Carrinho de compras</a>
         </nav>
 
         <nav class="flex flex-col gap-2 text-[15px]" aria-labelledby="footer-suporte">
-          <h2 id="footer-suporte" class="m-0 mb-1 text-base font-bold text-white">Ajuda e suporte</h2>
-          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:suporte@skylinedrones.com.br">Dúvidas frequentes</a>
-          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:suporte@skylinedrones.com.br">Trocas e devoluções</a>
-          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:suporte@skylinedrones.com.br">Acompanhe seu pedido</a>
+          <h2 id="footer-suporte" class="m-0 mb-1 text-base font-bold text-white">Sua conta</h2>
+          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" routerLink="/minha-conta/pedidos">Acompanhe seu pedido</a>
+          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" routerLink="/favoritos">Meus favoritos</a>
+          <a class="inline-flex w-fit items-center py-1 text-[#c3cfc6] no-underline hover:text-white" href="mailto:suporte@skylinedrones.com.br">Fale com o suporte</a>
         </nav>
 
         <div class="flex flex-col gap-2 text-[15px]">
@@ -265,15 +290,16 @@
     <p class="m-0 px-4 pb-2 pt-1 text-[13px] text-subtle">
       Conectado como <strong class="text-ink">{{ auth.usuario() || 'usuário' }}</strong>
     </p>
-    <a mat-menu-item routerLink="/minha-conta/dados"><mat-icon>person_outline</mat-icon><span>Meus dados</span></a>
-    <a mat-menu-item routerLink="/minha-conta/enderecos"><mat-icon>location_on</mat-icon><span>Endereços</span></a>
-    <a mat-menu-item routerLink="/minha-conta/seguranca"><mat-icon>lock_outline</mat-icon><span>Segurança</span></a>
-    <a mat-menu-item routerLink="/favoritos"><mat-icon>favorite_border</mat-icon><span>Favoritos</span></a>
+    <a mat-menu-item routerLink="/minha-conta/dados"><mat-icon aria-hidden="true">person_outline</mat-icon><span>Meus dados</span></a>
+    <a mat-menu-item routerLink="/minha-conta/pedidos"><mat-icon aria-hidden="true">receipt_long</mat-icon><span>Meus pedidos</span></a>
+    <a mat-menu-item routerLink="/minha-conta/enderecos"><mat-icon aria-hidden="true">location_on</mat-icon><span>Endereços</span></a>
+    <a mat-menu-item routerLink="/minha-conta/seguranca"><mat-icon aria-hidden="true">lock_outline</mat-icon><span>Segurança</span></a>
+    <a mat-menu-item routerLink="/favoritos"><mat-icon aria-hidden="true">favorite_border</mat-icon><span>Favoritos</span></a>
     @if (auth.administrador()) {
       <mat-divider></mat-divider>
-      <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon><span>Painel administrativo</span></a>
+      <a mat-menu-item routerLink="/admin"><mat-icon aria-hidden="true">admin_panel_settings</mat-icon><span>Painel administrativo</span></a>
     }
     <mat-divider></mat-divider>
-    <button mat-menu-item type="button" (click)="sair()"><mat-icon>logout</mat-icon><span>Sair</span></button>
+    <button mat-menu-item type="button" (click)="sair()"><mat-icon aria-hidden="true">logout</mat-icon><span>Sair</span></button>
   </mat-menu>
 </div>

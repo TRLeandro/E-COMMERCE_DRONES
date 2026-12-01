@@ -8,13 +8,6 @@
   outline: none;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #8cc63f;
-  outline-offset: 3px;
-}
-
 .search-form input:focus-visible {
   outline: none;
 }

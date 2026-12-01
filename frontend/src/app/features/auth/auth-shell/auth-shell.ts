@@ -71,11 +71,6 @@ import { DroneMarkComponent } from '../../../shared/components/drone-mark/drone-
     .auth-sombra {
       text-shadow: 0 1px 12px rgb(18 26 21 / 0.72);
     }
-
-    a:focus-visible {
-      outline: 3px solid var(--color-lime);
-      outline-offset: 3px;
-    }
   `,
 })
 export class AuthShell {

@@ -28,6 +28,7 @@ export interface CheckoutRequest {
 export interface ItemPedidoDetalhe {
   id: number;
   droneId: number | null;
+  droneNome?: string | null;
   quantidade: number;
   precoUnitario: number;
   subtotal: number;

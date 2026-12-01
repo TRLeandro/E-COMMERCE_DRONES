@@ -15,7 +15,7 @@
       <mat-stepper [linear]="!form.value.id" #stepper class="admin-stepper">
 
         <!-- ETAPA 1: INFORMAÇÕES BÁSICAS -->
-        <mat-step>
+        <mat-step [stepControl]="stepControls[0]" [completed]="etapaCompleta(0)" [hasError]="etapaTemErro(0)">
           <ng-template matStepLabel>
             Informações básicas
           </ng-template>
@@ -126,7 +126,7 @@
 
             <div class="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
               <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle"
-                type="button" matStepperNext>
+                type="button" (click)="avancarEtapa(stepper, 0)">
                 Próximo
                 <mat-icon aria-hidden="true">arrow_forward</mat-icon>
               </button>
@@ -135,7 +135,7 @@
         </mat-step>
 
         <!-- ETAPA 2: DESEMPENHO DE VOO -->
-        <mat-step>
+        <mat-step [stepControl]="stepControls[1]" [completed]="etapaCompleta(1)" [hasError]="etapaTemErro(1)">
           <ng-template matStepLabel>
             Desempenho de voo
           </ng-template>
@@ -229,7 +229,7 @@
                 Voltar
               </button>
               <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle"
-                type="button" matStepperNext>
+                type="button" (click)="avancarEtapa(stepper, 1)">
                 Próximo
                 <mat-icon aria-hidden="true">arrow_forward</mat-icon>
               </button>
@@ -238,7 +238,7 @@
         </mat-step>
 
         <!-- ETAPA 3: COMPONENTES -->
-        <mat-step>
+        <mat-step [stepControl]="stepControls[2]" [completed]="etapaCompleta(2)" [hasError]="etapaTemErro(2)">
           <ng-template matStepLabel>
             Componentes
           </ng-template>
@@ -249,21 +249,29 @@
               Configure os componentes instalados e a conectividade.
             </p>
 
+            <div class="mb-5 rounded-xl border border-line bg-paper py-1.5 pl-1 pr-3">
+              <mat-checkbox formControlName="possuiCamera">
+                Possui câmera
+              </mat-checkbox>
+            </div>
+
             <div class="grid grid-cols-1 gap-x-5 md:grid-cols-2 *:w-full *:min-w-0">
-              <mat-form-field appearance="outline">
-                <mat-label>Câmera</mat-label>
-                <mat-select formControlName="cameraId">
-                  @for (camera of cameras; track camera.id) {
-                    <mat-option [value]="camera.id">
-                      {{ camera.marca?.nome }} - {{ camera.modelo?.nome }}
-                    </mat-option>
+              @if (form.controls['possuiCamera'].value) {
+                <mat-form-field appearance="outline">
+                  <mat-label>Câmera</mat-label>
+                  <mat-select formControlName="cameraId">
+                    @for (camera of cameras; track camera.id) {
+                      <mat-option [value]="camera.id">
+                        {{ camera.marca?.nome }} - {{ camera.modelo?.nome }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                  @if (form.controls['cameraId'].hasError('required')
+                    && form.controls['cameraId'].touched) {
+                    <mat-error>Selecione uma câmera.</mat-error>
                   }
-                </mat-select>
-                @if (form.controls['cameraId'].hasError('required')
-                  && form.controls['cameraId'].touched) {
-                  <mat-error>Selecione uma câmera.</mat-error>
-                }
-              </mat-form-field>
+                </mat-form-field>
+              }
 
               <mat-form-field appearance="outline">
                 <mat-label>Quantidade de motores</mat-label>
@@ -336,7 +344,7 @@
                 Voltar
               </button>
               <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle"
-                type="button" matStepperNext>
+                type="button" (click)="avancarEtapa(stepper, 2)">
                 Próximo
                 <mat-icon aria-hidden="true">arrow_forward</mat-icon>
               </button>
@@ -345,7 +353,7 @@
         </mat-step>
 
         <!-- ETAPA 4: RECURSOS E REVISÃO -->
-        <mat-step>
+        <mat-step [stepControl]="stepControls[3]" [completed]="etapaCompleta(3)" [hasError]="etapaTemErro(3)">
           <ng-template matStepLabel>
             Recursos e revisão
           </ng-template>
@@ -374,6 +382,23 @@
               </mat-checkbox>
             </div>
 
+            @if (form.invalid && etapasInvalidas().length > 0) {
+              <div class="mt-5 rounded-xl border border-amber bg-amber-soft p-4 text-sm text-amber-ink" role="status">
+                <p class="m-0 font-semibold">Há campos obrigatórios pendentes antes de salvar:</p>
+                <div class="mt-2.5 flex flex-wrap gap-2">
+                  @for (etapa of etapasInvalidas(); track etapa.indice) {
+                    <button
+                      type="button"
+                      class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-amber-ink/30 bg-white px-3 text-xs font-semibold text-amber-ink hover:bg-paper"
+                      (click)="irParaEtapa(stepper, etapa.indice)">
+                      Ir para {{ etapa.titulo }}
+                      <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">arrow_forward</mat-icon>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
             <div class="mt-6 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center">
               <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink" type="button" matStepperPrevious>
                 <mat-icon aria-hidden="true">arrow_back</mat-icon>
@@ -384,7 +409,7 @@
 
               @if (form.value.id) {
 
-                <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#f1c9c2] bg-white px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40" type="button" (click)="excluir()" [disabled]="salvando">
+                <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-danger-border-soft bg-white px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40" type="button" (click)="excluir()" [disabled]="salvando">
                 <mat-icon aria-hidden="true">delete</mat-icon>
                 Excluir
               </button>

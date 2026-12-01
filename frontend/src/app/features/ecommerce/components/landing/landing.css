@@ -16,11 +16,6 @@
   transition: background-color 0.7s ease, color 0.7s ease;
 }
 
-a:focus-visible {
-  outline: 3px solid var(--color-lime);
-  outline-offset: 3px;
-}
-
 /* Cenas fixas param logo abaixo do cabeçalho da loja */
 .fx-palco {
   top: var(--topo);

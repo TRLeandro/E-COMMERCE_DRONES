@@ -23,7 +23,7 @@
   </app-titulo-pagina>
 
   @if (aviso()) {
-    <p class="compare-notice mt-6 mb-0 rounded-xl border border-[#cfe3bd] bg-mist-green px-4 py-3 text-sm text-leaf-deep" role="status">{{ aviso() }}</p>
+    <p class="compare-notice mt-6 mb-0 rounded-xl border border-leaf-border bg-mist-green px-4 py-3 text-sm text-leaf-deep" role="status">{{ aviso() }}</p>
   }
 
   @if (comparacao.quantidade() === 0) {
@@ -39,9 +39,9 @@
     <div class="mt-8 h-[520px] animate-pulse rounded-[20px] border border-line bg-white" role="status" aria-label="Carregando comparação"></div>
   } @else {
     @if (erro()) {
-      <div class="compare-error mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f3c4bf] bg-[#fdf0ee] px-4 py-3 text-sm text-[#9b2c20]" role="alert">
+      <div class="compare-error mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
         <p class="m-0 font-semibold">{{ erro() }}</p>
-        <button class="h-10 cursor-pointer rounded-lg border border-[#9b2c20] bg-white px-3 font-semibold text-[#9b2c20]" type="button" (click)="tentarNovamente()">Tentar novamente</button>
+        <button class="min-h-11 cursor-pointer rounded-lg border border-danger bg-white px-3 font-semibold text-danger" type="button" (click)="tentarNovamente()">Tentar novamente</button>
       </div>
     }
 
@@ -73,7 +73,7 @@
                       <app-drone-mark class="w-16" variante="ilustracao"></app-drone-mark>
                     }
                     <button
-                      class="remove-compare absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-white text-ink shadow-sm transition-colors hover:text-red-700"
+                      class="remove-compare absolute right-2 top-2 grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-white text-ink shadow-sm transition-colors hover:text-danger"
                       type="button"
                       [attr.aria-label]="'Remover ' + drone.nome + ' da comparação'"
                       (click)="remover(drone.id)">
@@ -103,16 +103,16 @@
           </thead>
           <tbody>
             <tr>
-              <th class="compare-sticky-col border-t border-[#edf0ed] bg-white px-3 py-3 text-left font-medium md:px-5 md:py-4" scope="row">{{ linhaPreco().rotulo }}</th>
+              <th class="compare-sticky-col border-t border-line-soft bg-white px-3 py-3 text-left font-medium md:px-5 md:py-4" scope="row">{{ linhaPreco().rotulo }}</th>
               @for (valor of linhaPreco().valores; track $index) {
-                <td class="border-t border-[#edf0ed] px-3 py-3 font-data text-[15px] font-semibold md:px-5 md:py-4 md:text-[17px]">
+                <td class="border-t border-line-soft px-3 py-3 font-data text-[15px] font-semibold md:px-5 md:py-4 md:text-[17px]">
                   {{ valor.texto }}
                   @if (valor.melhor) {
                     <span class="best-value mt-1 block w-fit rounded-md bg-mist-green px-2 py-0.5 font-body text-xs font-medium text-leaf-deep">{{ linhaPreco().destaque }}</span>
                   }
                 </td>
               }
-              @if (podeAdicionar()) { <td class="border-t border-[#edf0ed]"></td> }
+              @if (podeAdicionar()) { <td class="border-t border-line-soft"></td> }
             </tr>
 
             @for (grupo of grupos(); track grupo.titulo) {
@@ -121,9 +121,9 @@
               </tr>
               @for (linha of grupo.linhas; track linha.rotulo) {
                 <tr>
-                  <th class="compare-sticky-col border-t border-[#edf0ed] bg-white px-3 py-3 text-left font-medium md:px-5 md:py-3.5" scope="row">{{ linha.rotulo }}</th>
+                  <th class="compare-sticky-col border-t border-line-soft bg-white px-3 py-3 text-left font-medium md:px-5 md:py-3.5" scope="row">{{ linha.rotulo }}</th>
                   @for (valor of linha.valores; track $index) {
-                    <td class="border-t border-[#edf0ed] px-3 py-3 font-data md:px-5 md:py-3.5">
+                    <td class="border-t border-line-soft px-3 py-3 font-data md:px-5 md:py-3.5">
                       @if (valor.melhor) {
                         <span class="best-value inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-mist-green px-2 py-0.5 font-semibold text-leaf-deep md:px-2.5">
                           {{ valor.texto }} <span class="font-body text-xs font-medium">{{ linha.destaque }}</span>
@@ -133,7 +133,7 @@
                       }
                     </td>
                   }
-                  @if (podeAdicionar()) { <td class="border-t border-[#edf0ed]"></td> }
+                  @if (podeAdicionar()) { <td class="border-t border-line-soft"></td> }
                 </tr>
               }
             }

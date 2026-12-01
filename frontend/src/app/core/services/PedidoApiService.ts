@@ -7,6 +7,7 @@ import {
   PagamentoResumo,
   PedidoDetalhe,
   StatusLogisticoAdmin,
+  StatusPedido,
 } from '../models/checkout/Checkout';
 
 @Injectable({ providedIn: 'root' })
@@ -44,10 +45,17 @@ export class PedidoApiService {
     return this.http.patch<PedidoDetalhe>(`${this.apiUrl}/${pedidoId}/cancelar`, {});
   }
 
-  listarTodosAdmin(page = 0, pageSize = 10): Observable<PagedResponse<PedidoDetalhe>> {
-    const params = new HttpParams()
+  listarTodosAdmin(
+    page = 0,
+    pageSize = 10,
+    status?: StatusPedido | null,
+  ): Observable<PagedResponse<PedidoDetalhe>> {
+    let params = new HttpParams()
       .set('page', page)
       .set('pageSize', pageSize);
+    if (status) {
+      params = params.set('status', status);
+    }
     return this.http.get<PagedResponse<PedidoDetalhe>>(`${this.apiUrl}/admin`, { params });
   }
 

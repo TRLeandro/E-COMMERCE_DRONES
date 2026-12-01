@@ -110,10 +110,10 @@ html {
     )
   );
 
-  input.mat-mdc-input-element::placeholder,
-  textarea.mat-mdc-input-element::placeholder {
-    color: #627067;
-    opacity: 1;
+  .mat-mdc-form-field-hide-placeholder .mat-mdc-input-element::placeholder {
+    color: transparent;
+    opacity: 0;
+    -webkit-text-fill-color: transparent;
   }
 
   @include mat.button-overrides(

@@ -1,4 +1,5 @@
-import { Component, HostListener, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { Component, ElementRef, HostListener, OnInit, ChangeDetectorRef, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Drone } from '../../../../core/models/drone/Drone';
@@ -26,6 +27,7 @@ type CampoFiltroDrone = 'nome' | 'marca' | 'modelo' | 'min' | 'max';
 
 @Component({
   imports: [
+    A11yModule,
     FormsModule,
     MatTableModule,
     MatInputModule,
@@ -51,6 +53,7 @@ export class DroneList implements OnInit {
   /** O app roda sem Zone.js: avisa o Angular quando uma resposta assíncrona muda o estado. */
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly filterTriggerBtn = viewChild<ElementRef<HTMLButtonElement>>('filterTriggerBtn');
 
   displayedColumns: string[] = [
     'id',
@@ -120,7 +123,7 @@ export class DroneList implements OnInit {
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     if (this.menuFiltrosAberto) {
-      this.fecharMenuFiltros();
+      this.fecharMenuFiltros(true);
     }
   }
 
@@ -148,9 +151,13 @@ export class DroneList implements OnInit {
     this.menuFiltrosAberto = !this.menuFiltrosAberto;
   }
 
-  fecharMenuFiltros(): void {
+  fecharMenuFiltros(restaurarFoco = false): void {
+    const estavaAberto = this.menuFiltrosAberto;
     this.menuFiltrosAberto = false;
     this.cdr.markForCheck();
+    if (restaurarFoco && estavaAberto) {
+      queueMicrotask(() => this.filterTriggerBtn()?.nativeElement.focus());
+    }
   }
 
   aplicarFiltro(): void {

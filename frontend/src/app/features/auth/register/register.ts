@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth/AuthService';
 import { AuthShell } from '../auth-shell/auth-shell';
@@ -8,7 +10,7 @@ import { AuthShell } from '../auth-shell/auth-shell';
 type CampoCadastro = 'login' | 'email' | 'senha';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, AuthShell],
+  imports: [MatIconModule, ReactiveFormsModule, RouterLink, AuthShell],
   selector: 'app-register',
   styleUrl: './register.css',
   templateUrl: './register.html',
@@ -17,8 +19,10 @@ export class Register {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   readonly enviando = signal(false);
+  readonly mostrarSenha = signal(false);
   readonly erro = signal<string | null>(null);
 
   form = this.fb.group({
@@ -38,10 +42,14 @@ export class Register {
     this.enviando.set(true);
     this.erro.set(null);
 
-    this.authService.register({ login: login!, senha: senha!, email: email! }).subscribe({
+    this.authService.register({ login: login!, senha: senha!, email: email! })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: () => {
         // Conta criada: entra direto, sem pedir os dados de novo.
-        this.authService.login({ login: login!, senha: senha! }).subscribe({
+        this.authService.login({ login: login!, senha: senha! })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
           next: () => {
             this.enviando.set(false);
             this.router.navigateByUrl(this.authService.destinoPadrao());

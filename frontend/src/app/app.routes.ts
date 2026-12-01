@@ -20,6 +20,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
     title: 'Cadastro',
   },
+  {
+    path: 'esqueci-senha',
+    loadComponent: () => import('./features/auth/esqueci-senha/esqueci-senha').then((m) => m.EsqueciSenha),
+    title: 'Esqueci minha senha',
+  },
+  {
+    path: 'resetar-senha',
+    loadComponent: () => import('./features/auth/resetar-senha/resetar-senha').then((m) => m.ResetarSenha),
+    title: 'Redefinir senha',
+  },
 
   // Loja (vitrine e área do cliente)
   {
@@ -43,8 +53,15 @@ export const routes: Routes = [
       },
       {
         path: 'favoritos',
-        loadComponent: () => import('./features/ecommerce/components/favoritos/favoritos').then((m) => m.Favoritos),
-        title: 'Meus Favoritos',
+        loadComponent: () => import('./features/ecommerce/components/minha-conta/minha-conta').then((m) => m.MinhaConta),
+        canActivate: [authGuard],
+        children: [
+          {
+            path: '',
+            loadComponent: () => import('./features/ecommerce/components/favoritos/favoritos').then((m) => m.Favoritos),
+            title: 'Meus Favoritos',
+          },
+        ],
       },
       {
         path: 'carrinho',
@@ -92,6 +109,7 @@ export const routes: Routes = [
               import('./features/admin/components/alterar-senha-page/alterar-senha-page').then((m) => m.AlterarSenhaPage),
             title: 'Segurança da conta',
           },
+          { path: 'favoritos', redirectTo: '/favoritos', pathMatch: 'full' },
         ],
       },
     ],

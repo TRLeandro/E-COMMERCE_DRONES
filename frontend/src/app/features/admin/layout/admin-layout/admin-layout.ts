@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, computed, DestroyRef, HostListener, inject, OnInit, signal } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, HostListener, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -22,7 +23,7 @@ interface NavGroup {
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [DroneMarkComponent, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule, MatTooltipModule],
+  imports: [A11yModule, DroneMarkComponent, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule, MatTooltipModule],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css',
 })
@@ -32,6 +33,7 @@ export class AdminLayoutComponent implements OnInit {
   private perfilService = inject(PerfilService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+  private readonly mobileMenuBtn = viewChild<ElementRef<HTMLButtonElement>>('mobileMenuBtn');
 
   emailUsuario = '';
   erroCarregamentoEmail = false;
@@ -73,7 +75,10 @@ export class AdminLayoutComponent implements OnInit {
   readonly navItems: NavItem[] = this.navGroups.flatMap((grupo) => grupo.itens);
 
   ngOnInit(): void {
-    this.perfilService.obterPerfil().subscribe({
+    this.perfilService
+      .obterPerfil()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (perfil) => {
         this.emailUsuario = perfil.email;
         this.cdr.markForCheck();
@@ -106,13 +111,17 @@ export class AdminLayoutComponent implements OnInit {
     this.menuMobileAberto.set(true);
   }
 
-  fecharMenuMobile(): void {
+  fecharMenuMobile(restaurarFoco = false): void {
+    const estavaAberto = this.menuMobileAberto();
     this.menuMobileAberto.set(false);
+    if (restaurarFoco && estavaAberto) {
+      queueMicrotask(() => this.mobileMenuBtn()?.nativeElement.focus());
+    }
   }
 
   @HostListener('document:keydown.escape')
   aoPressionarEsc(): void {
-    this.fecharMenuMobile();
+    this.fecharMenuMobile(true);
   }
 
   logout() {

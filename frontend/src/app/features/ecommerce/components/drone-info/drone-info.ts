@@ -26,6 +26,8 @@ import {
   formatarPreco,
   formatarResolucao,
   formatarZoom,
+  possuiPromocaoVigente,
+  precoEfetivoDrone,
 } from '../../../../shared/utils/drone-formatters';
 
 @Component({
@@ -46,6 +48,8 @@ export class DroneInfo implements OnInit {
   readonly formatarFrequencia = formatarFrequencia;
   readonly formatarDuracaoBateria = formatarDuracaoBateria;
   readonly formatarZoom = formatarZoom;
+  readonly possuiPromocaoVigente = possuiPromocaoVigente;
+  readonly precoEfetivoDrone = precoEfetivoDrone;
   private readonly paginaFavoritos = 100;
   readonly tamanhoPaginaAvaliacoes = 5;
   readonly estrelas = [1, 2, 3, 4, 5];

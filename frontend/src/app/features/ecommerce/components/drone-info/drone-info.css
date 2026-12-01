@@ -382,13 +382,13 @@
 .review-stars {
   display: flex;
   align-items: center;
-  color: var(--color-amber);
+  color: var(--color-amber-ink);
 }
 
 .rating-option {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0;
   border-radius: 10px;

@@ -34,4 +34,7 @@ export class Drone {
   cameraId!: number;
   fornecedorId!: number;
   imagens?: DroneImagem[];
+  precoPromocional?: number | null;
+  percentualDesconto?: number | null;
+  nomePromocao?: string | null;
 }

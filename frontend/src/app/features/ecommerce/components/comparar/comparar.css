@@ -4,13 +4,6 @@
   display: block;
 }
 
-a:focus-visible,
-button:focus-visible,
-.compare-table-wrap:focus-visible {
-  outline: 3px solid #8cc63f;
-  outline-offset: 3px;
-}
-
 /* Mantém a coluna de especificações fixa à esquerda ao deslizar horizontalmente no mobile */
 .compare-sticky-col {
   position: sticky;

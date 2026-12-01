@@ -12,7 +12,7 @@
   <!-- Busca e filtro ativo -->
   <div class="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:px-5">
     <form
-      class="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-[#dce4dc] bg-paper pl-3.5 pr-1.5 transition focus-within:border-lime focus-within:ring-4 focus-within:ring-lime/20 sm:w-[420px]"
+      class="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-line-input bg-paper pl-3.5 pr-1.5 transition focus-within:border-leaf focus-within:ring-4 focus-within:ring-leaf/20 sm:w-[420px]"
       role="search"
       (submit)="$event.preventDefault(); filtrarPorNome(input.value)">
       <label class="sr-only" for="fornecedores-busca">Buscar fornecedores por nome</label>
@@ -20,7 +20,7 @@
       <input
         #input
         id="fornecedores-busca"
-        class="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-[#7c887f]"
+        class="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-placeholder"
         type="search"
         [value]="filtroNome"
         placeholder="Buscar por nome, ex.: Fly Tech" />

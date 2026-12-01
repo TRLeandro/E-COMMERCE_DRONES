@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EMPTY, Observable, Subject, catchError, expand, forkJoin, map, reduce, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, expand, reduce, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Drone, DroneImagem } from '../../../../core/models/drone/Drone';
@@ -19,7 +19,13 @@ import { FavoritoService } from '../../../../core/services/FavoritoService';
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
 import { TituloPagina } from '../../../../shared/components/titulo-pagina/titulo-pagina';
 import { MagneticDirective } from '../../../../shared/motion/magnetic.directive';
-import { formatarAlcance, formatarNumero, formatarPreco } from '../../../../shared/utils/drone-formatters';
+import {
+  formatarAlcance,
+  formatarNumero,
+  formatarPreco,
+  possuiPromocaoVigente,
+  precoEfetivoDrone,
+} from '../../../../shared/utils/drone-formatters';
 
 interface FilterGroup {
   title: string;
@@ -96,6 +102,8 @@ export class Home implements OnInit {
   readonly formatarPreco = formatarPreco;
   readonly formatarAlcance = formatarAlcance;
   readonly formatarNumero = formatarNumero;
+  readonly possuiPromocaoVigente = possuiPromocaoVigente;
+  readonly precoEfetivoDrone = precoEfetivoDrone;
 
   /** Maiores valores do catálogo carregado: base das barras de autonomia e alcance. */
   readonly maximos = computed(() => {
@@ -272,33 +280,10 @@ export class Home implements OnInit {
   }
 
   private buscarCatalogo(filtros: DroneCatalogFilters, pagina: number = 0) {
-    if (!this.termoBusca) {
-      return this.droneService.findAllEcommerce(pagina, this.dronesPorPagina, filtros);
-    }
-
-    return forkJoin([
-      this.droneService.findAllEcommerce(0, this.dronesPorPagina, {
-        ...filtros,
-        nome: this.termoBusca,
-      }),
-      this.droneService.findAllEcommerce(0, this.dronesPorPagina, {
-        ...filtros,
-        modelo: this.termoBusca,
-      }),
-    ]).pipe(
-      map(([porNome, porModelo]) => {
-        const items = [...new Map(
-          [...porNome.items, ...porModelo.items].map((drone) => [drone.id, drone]),
-        ).values()];
-        return {
-          ...porNome,
-          page: 0,
-          items,
-          totalItems: items.length,
-          totalPages: Math.ceil(items.length / this.dronesPorPagina),
-        };
-      }),
-    );
+    const filtrosComBusca = this.termoBusca
+      ? { ...filtros, termo: this.termoBusca }
+      : filtros;
+    return this.droneService.findAllEcommerce(pagina, this.dronesPorPagina, filtrosComBusca);
   }
 
   private filtrosSelecionados(key: FilterGroup['key']): string[] {

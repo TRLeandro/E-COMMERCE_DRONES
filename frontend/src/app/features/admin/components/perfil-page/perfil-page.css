@@ -17,7 +17,7 @@
   border-bottom: 1px solid var(--color-line);
 }
 
-.perfil-header h2 {
+.perfil-header h1 {
   margin: 0 0 6px;
   font-family: var(--font-display);
   font-stretch: 112%;
@@ -108,13 +108,13 @@
 }
 
 .alerta-sucesso {
-  border: 1px solid #cfe3bd;
+  border: 1px solid var(--color-leaf-border);
   background: var(--color-mist-green);
   color: var(--color-leaf-deep);
 }
 
 .alerta-erro {
-  border: 1px solid #f3c4bf;
+  border: 1px solid var(--color-danger-border);
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
@@ -140,7 +140,7 @@
     padding: 20px;
   }
 
-  .perfil-header h2 {
+  .perfil-header h1 {
     font-size: 24px;
   }
 

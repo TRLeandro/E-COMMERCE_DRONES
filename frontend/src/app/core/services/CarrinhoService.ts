@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { ItemCarrinho } from '../models/carrinho/ItemCarrinho';
 import { Drone, DroneImagem } from '../models/drone/Drone';
+import { precoEfetivoDrone } from '../../shared/utils/drone-formatters';
 
 export type ResultadoAdicaoCarrinho =
   | 'adicionado'
@@ -24,12 +25,13 @@ export class CarrinhoService {
   );
 
   adicionar(drone: Drone): ResultadoAdicaoCarrinho {
+    const precoEfetivo = precoEfetivoDrone(drone);
     if (
       !Number.isInteger(drone.id)
       || drone.id <= 0
       || !drone.nome?.trim()
-      || !Number.isFinite(drone.preco)
-      || drone.preco <= 0
+      || !Number.isFinite(precoEfetivo)
+      || precoEfetivo <= 0
       || !Number.isInteger(drone.quantidadeDisponivel)
       || drone.quantidadeDisponivel < 0
     ) {
@@ -49,7 +51,7 @@ export class CarrinhoService {
     const itemAtualizado: ItemCarrinho = {
       droneId: drone.id,
       nome: drone.nome,
-      preco: drone.preco,
+      preco: precoEfetivo,
       quantidade: (itemExistente?.quantidade ?? 0) + 1,
       estoqueDisponivel: drone.quantidadeDisponivel,
       imagem: imagem ? { ...imagem } : null,

@@ -16,13 +16,6 @@
   font-size: 14px;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #8cc63f;
-  outline-offset: 3px;
-}
-
 .price-input input:focus-visible {
   outline: none;
 }

@@ -56,11 +56,11 @@ export class PedidoList implements OnInit {
   readonly processandoId = signal<number | null>(null);
   readonly rastreios = signal<Record<number, string>>({});
 
-  readonly pedidosFiltrados = computed(() => {
-    const filtro = this.filtroStatus();
-    const lista = this.pedidos();
-    return filtro === 'TODOS' ? lista : lista.filter((p) => p.statusPedido === filtro);
-  });
+  readonly pedidosFiltrados = computed(() => this.pedidos());
+
+  readonly rotuloFiltroAtivo = computed(() =>
+    this.opcoesFiltro.find((o) => o.valor === this.filtroStatus())?.rotulo ?? 'Todos',
+  );
 
   readonly opcoesFiltro: { valor: FiltroStatusAdmin; rotulo: string }[] = [
     { valor: 'TODOS', rotulo: 'Todos' },
@@ -84,9 +84,11 @@ export class PedidoList implements OnInit {
   carregarPedidos(page = this.pageIndex(), size = this.pageSize()): void {
     this.carregando.set(true);
     this.erro.set('');
+    const filtro = this.filtroStatus();
+    const status = filtro === 'TODOS' ? null : filtro;
 
     this.pedidoApi
-      .listarTodosAdmin(page, size)
+      .listarTodosAdmin(page, size, status)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resposta) => {
@@ -104,7 +106,11 @@ export class PedidoList implements OnInit {
   }
 
   definirFiltro(filtro: FiltroStatusAdmin): void {
+    if (this.filtroStatus() === filtro) {
+      return;
+    }
     this.filtroStatus.set(filtro);
+    this.carregarPedidos(0, this.pageSize());
   }
 
   definirRastreio(pedidoId: number, codigo: string): void {
@@ -120,7 +126,10 @@ export class PedidoList implements OnInit {
     this.erro.set('');
     this.processandoId.set(pedido.id);
 
-    this.pedidoApi.atualizarStatusAdmin(pedido.id, novoStatus, codigoRastreio).subscribe({
+    this.pedidoApi
+      .atualizarStatusAdmin(pedido.id, novoStatus, codigoRastreio)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (atualizado) => {
         this.substituirPedido(atualizado);
         this.processandoId.set(null);
@@ -144,7 +153,10 @@ export class PedidoList implements OnInit {
 
     this.erro.set('');
     this.processandoId.set(pedido.id);
-    this.pedidoApi.sincronizarPagamento(pedido.id).subscribe({
+    this.pedidoApi
+      .sincronizarPagamento(pedido.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (atualizado) => {
         this.substituirPedido(atualizado);
         this.processandoId.set(null);
@@ -179,13 +191,17 @@ export class PedidoList implements OnInit {
         },
       })
       .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmado: boolean) => {
         if (!confirmado) {
           return;
         }
         this.erro.set('');
         this.processandoId.set(pedido.id);
-        this.pedidoApi.cancelarPedido(pedido.id).subscribe({
+        this.pedidoApi
+          .cancelarPedido(pedido.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
           next: (cancelado) => {
             this.substituirPedido(cancelado);
             this.processandoId.set(null);

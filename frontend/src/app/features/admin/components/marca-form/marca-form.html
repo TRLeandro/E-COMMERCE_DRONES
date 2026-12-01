@@ -11,7 +11,7 @@
 <section class="max-w-[640px] rounded-[20px] border border-line bg-white" aria-label="Dados da marca">
   <div class="flex items-center gap-3.5 border-b border-line px-5 py-5 sm:px-7">
     <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-mist text-leaf" aria-hidden="true">
-      <mat-icon>branding_watermark</mat-icon>
+      <mat-icon aria-hidden="true">branding_watermark</mat-icon>
     </span>
     <div class="min-w-0">
       <h2 class="m-0 text-[17px] font-bold text-ink">Dados da marca</h2>
@@ -36,7 +36,7 @@
 
     <div class="mt-2 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center">
       @if (form.controls['id'].value) {
-        <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#f1c9c2] bg-white px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40" (click)="excluir()">
+        <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-danger-border-soft bg-white px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40" (click)="excluir()">
           <mat-icon aria-hidden="true">delete</mat-icon>
           Excluir
         </button>

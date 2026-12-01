@@ -16,6 +16,7 @@
   <div class="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:px-5">
     <div class="relative">
       <button
+        #filterTriggerBtn
         type="button"
         class="filter-trigger-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border bg-white px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
         [class.border-line-strong]="!(menuFiltrosAberto || filtroAtivo)"
@@ -37,13 +38,15 @@
       </button>
 
       @if (menuFiltrosAberto) {
-        <div class="fixed inset-0 z-[99]" (click)="fecharMenuFiltros()" aria-hidden="true"></div>
+        <div class="fixed inset-0 z-[99]" (click)="fecharMenuFiltros(true)" aria-hidden="true"></div>
 
         <div
           id="drone-filter-popup"
           class="filter-popup absolute left-0 top-[calc(100%+8px)] z-[100] w-[480px] max-w-[calc(100vw-48px)] rounded-[20px] border border-line bg-white p-5 shadow-[0_24px_60px_rgb(23_33_27/0.16)]"
           role="dialog"
           aria-label="Filtros de drones"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
           (click)="$event.stopPropagation()">
           <div class="mb-4 flex items-center justify-between">
             <div>
@@ -52,9 +55,9 @@
             </div>
             <button
               type="button"
-              class="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
               aria-label="Fechar filtros"
-              (click)="fecharMenuFiltros()">
+              (click)="fecharMenuFiltros(true)">
               <mat-icon aria-hidden="true">close</mat-icon>
             </button>
           </div>
@@ -108,7 +111,7 @@
           <div class="mt-1 flex items-center justify-between gap-3 border-t border-line pt-4">
             <button
               type="button"
-              class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
               (click)="limparFiltro()"
               [disabled]="!filtroAtivo && !temCamposPreenchidos">
               <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">filter_alt_off</mat-icon>
@@ -116,7 +119,7 @@
             </button>
             <button
               type="button"
-              class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
               (click)="aplicarFiltro()">
               <mat-icon class="!size-[18px] !text-[18px] !text-lime-glow" aria-hidden="true">search</mat-icon>
               Aplicar filtros
@@ -163,7 +166,7 @@
 
       <button
         type="button"
-        class="inline-flex h-9 cursor-pointer items-center rounded-lg border-0 bg-transparent px-2.5 text-sm font-semibold text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border-0 bg-transparent px-2.5 text-sm font-semibold text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
         (click)="limparFiltro()">
         Limpar filtros
       </button>
@@ -252,7 +255,7 @@
         <td mat-cell *matCellDef="let drone" class="w-[1%]">
           <div class="flex items-center justify-end gap-1">
             <a
-              class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted no-underline transition-colors hover:bg-mist hover:text-ink"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg text-muted no-underline transition-colors hover:bg-mist hover:text-ink"
               [routerLink]="['/admin/drones', drone.id, 'edit']"
               [attr.aria-label]="'Editar ' + drone.nome"
               matTooltip="Editar"
@@ -262,7 +265,7 @@
             </a>
             <button
               type="button"
-              class="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
               [attr.aria-label]="'Gerenciar imagens de ' + drone.nome"
               matTooltip="Imagens"
               (click)="$event.stopPropagation(); gerenciarImagens(drone)"
@@ -271,7 +274,7 @@
             </button>
             <button
               type="button"
-              class="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-danger-soft hover:text-danger"
               [attr.aria-label]="'Excluir ' + drone.nome"
               matTooltip="Excluir"
               (click)="$event.stopPropagation(); excluirDrone(drone)"

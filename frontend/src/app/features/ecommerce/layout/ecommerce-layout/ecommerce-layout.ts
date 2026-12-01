@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { Component, DestroyRef, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,7 @@ import { EcommerceCatalogSearchService } from '../../../../core/services/Ecommer
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
 
 @Component({
-  imports: [DroneMarkComponent, FormsModule, MatDividerModule, MatIconModule, MatMenuModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [A11yModule, DroneMarkComponent, FormsModule, MatDividerModule, MatIconModule, MatMenuModule, RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-ecommerce-layout',
   styleUrl: './ecommerce-layout.css',
   templateUrl: './ecommerce-layout.html',
@@ -28,6 +29,8 @@ export class EcommerceLayout {
   termoBusca = '';
 
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
+  private readonly menuToggleBtn = viewChild<ElementRef<HTMLButtonElement>>('menuToggleBtn');
+  private readonly buscaToggleBtn = viewChild<ElementRef<HTMLButtonElement>>('buscaToggleBtn');
 
   constructor(
     private readonly router: Router,
@@ -47,9 +50,11 @@ export class EcommerceLayout {
   fecharOverlays(): void {
     if (this.menuMobileAberto()) {
       this.menuMobileAberto.set(false);
+      queueMicrotask(() => this.menuToggleBtn()?.nativeElement.focus());
     }
     if (this.buscaMobileAberta()) {
       this.buscaMobileAberta.set(false);
+      queueMicrotask(() => this.buscaToggleBtn()?.nativeElement.focus());
     }
   }
 
@@ -58,6 +63,8 @@ export class EcommerceLayout {
     this.menuMobileAberto.set(proximo);
     if (proximo) {
       this.buscaMobileAberta.set(false);
+    } else {
+      queueMicrotask(() => this.menuToggleBtn()?.nativeElement.focus());
     }
   }
 
@@ -67,11 +74,16 @@ export class EcommerceLayout {
     if (proximo) {
       this.menuMobileAberto.set(false);
       queueMicrotask(() => this.campoBusca()?.nativeElement.focus());
+    } else {
+      queueMicrotask(() => this.buscaToggleBtn()?.nativeElement.focus());
     }
   }
 
-  fecharMenuMobile(): void {
+  fecharMenuMobile(restaurarFoco = false): void {
     this.menuMobileAberto.set(false);
+    if (restaurarFoco) {
+      queueMicrotask(() => this.menuToggleBtn()?.nativeElement.focus());
+    }
   }
 
   pesquisar(): void {

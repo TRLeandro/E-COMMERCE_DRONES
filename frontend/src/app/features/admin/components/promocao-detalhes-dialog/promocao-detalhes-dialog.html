@@ -1,25 +1,25 @@
 <header class="dialog-header">
-  <div class="dialog-icon">
-    <mat-icon>local_offer</mat-icon>
+  <div class="dialog-icon" aria-hidden="true">
+    <mat-icon aria-hidden="true">local_offer</mat-icon>
   </div>
   <div class="dialog-heading">
     <h2 mat-dialog-title>{{ promocao.nome }}</h2>
     <p>{{ promocao.percentualDesconto }}% de desconto</p>
   </div>
   <button mat-icon-button type="button" aria-label="Fechar detalhes" (click)="fechar()">
-    <mat-icon>close</mat-icon>
+    <mat-icon aria-hidden="true">close</mat-icon>
   </button>
 </header>
 
 <mat-dialog-content>
   @if (carregando) {
     <div class="dialog-status">
-      <mat-spinner diameter="32"></mat-spinner>
+      <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
       <span>Carregando informações da promoção...</span>
     </div>
   } @else if (erro) {
     <div class="dialog-error" role="alert">
-      <mat-icon>error_outline</mat-icon>
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
       <span>{{ erro }}</span>
     </div>
   } @else {
