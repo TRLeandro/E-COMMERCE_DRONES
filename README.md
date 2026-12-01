@@ -18,14 +18,17 @@ Este projeto resolve esses problemas entregando:
 
 ## Funcionalidades
 
-- **Vitrine e Catálogo Especializado**: Listagem com paginação e busca por nome, marca, modelo, câmera vinculada e faixa de preço, exibindo especificações técnicas completas e galeria com até 5 imagens por produto.
-- **Gestão Administrativa Completa (Admin)**: Painéis com CRUDs protegidos e validação de integridade referencial para Drones, Câmeras, Marcas, Modelos, Fornecedores e Administradores.
-- **Campanhas Promocionais Dinâmicas**: Cadastro de promoções com percentual de desconto e período de vigência, refletindo automaticamente no cálculo de preços da vitrine e do pedido.
-- **Controle Atômico de Estoque**: Reserva e baixa imediata de estoque na criação do pedido, com estorno transacional automático em caso de cancelamento.
+- **Landing "Primeiro Voo" & Catálogo Especializado**: Página de apresentação em `/` com render 3D interativo e motor de rolagem dedicado, além de vitrine paginada em `/home` com filtros combináveis (nome, marca, modelo, câmera, autonomia, alcance, recursos e faixa de preço) e galeria de até 5 imagens em S3 por produto.
+- **Comparador de Drones (`/comparar`)**: Seleção de até 3 modelos para comparação técnica lado a lado com destaque automático do melhor valor por especificação.
+- **Gestão Administrativa Completa (`/admin`)**: CRUDs protegidos com validação de integridade referencial para Drones, Câmeras, Marcas, Modelos, Fornecedores, Promoções, Administradores e gestão logística de Pedidos (`/admin/pedidos`).
+- **Campanhas Promocionais Dinâmicas**: Cadastro de promoções com percentual de desconto e período de vigência, refletindo automaticamente no cálculo de preços do pedido.
+- **Controle Atômico e Estorno Assíncrono de Estoque**: Reserva e baixa imediata de estoque com lock pessimista ordenado na criação do pedido (`FOR UPDATE`) e estorno assíncrono idempotente via RabbitMQ (`estoque.estorno`) em cancelamentos ou expirações.
 - **Snapshot Imutável de Endereço**: Gravação estática dos dados de entrega no ato do fechamento do pedido, protegendo o histórico fiscal e logístico contra edições cadastrais posteriores do cliente.
-- **Pagamentos Polimórficos**: Suporte a PIX (com geração de chave UUID e dados de pagamento) e Cartão de Crédito via modelagem polimórfica relacional com herança JPA.
-- **Autenticação e Autorização OAuth 2.0 / OIDC (Keycloak)**: Integração com **Keycloak** (Realm `drones`, Client confidencial `drones-backend`, papéis `ADMIN` e `CLIENTE`) intermediada exclusivamente pelo backend Quarkus (`quarkus-oidc` + Keycloak Admin REST API), sem persistência de senhas no PostgreSQL.
-- **Experiência do Usuário (Cliente)**: Sistema de lista de favoritos, avaliações com nota (1 a 5 estrelas) e comentários em produtos adquiridos, gerenciador de múltiplos endereços e painel de pedidos.
+- **Pagamentos Polimórficos 1:N com Asaas Sandbox**: Cobrança 100% assíncrona via fila `pagamentos.processamento` suportando PIX (QR Code + copia-e-cola) e Cartão de Crédito (link seguro hospedado `invoiceUrl`), webhooks assinados (`pagamentos.webhooks`), janela de 24h com retentativa, expiração automática via Scheduler e estorno financeiro (`refund`).
+- **Ciclo Logístico & Área do Cliente (`/minha-conta/pedidos`)**: Acompanhamento de pedidos (`PENDENTE`, `PAGO`, `EM_SEPARACAO`, `ENVIADO` com código de rastreio, `ENTREGUE` e `CANCELADO`), sincronização com Asaas e cancelamento antes do envio.
+- **Notificações Transacionais HTML (Qute + Mailer)**: 7 fluxos de e-mail em identidade visual Skyline Drones enviados pós-commit via RabbitMQ (`notificacoes.email`), capturados pelo Mailpit em desenvolvimento.
+- **Autenticação, OIDC e Recuperação de Senha (Keycloak)**: Integração com **Keycloak 26** (Realm `drones`, Client `drones-backend`, papéis `ADMIN` e `CLIENTE`) intermediada pelo backend (`quarkus-oidc`), mais recuperação de senha pública via código de 6 dígitos (`SecureRandom`, validade de 5 min, máx. 5 tentativas).
+- **Experiência do Usuário (Cliente)**: Lista de favoritos (`/favoritos`), avaliações com nota (1 a 5 estrelas) e comentário, comparador, carrinho persistido e gerenciador de múltiplos endereços.
 
 ---
 
@@ -33,24 +36,27 @@ Este projeto resolve esses problemas entregando:
 
 ### Backend
 - **Linguagem & Runtime**: [Java 25](https://openjdk.org/)
-- **Framework Principal**: [Quarkus 3.32](https://quarkus.io/) (Supersonic Subatomic Java)
+- **Framework Principal**: [Quarkus 3.32.4](https://quarkus.io/) (Supersonic Subatomic Java)
 - **Persistência & ORM**: Hibernate ORM com Panache e PostgreSQL JDBC Driver
-- **Camada REST & Validação**: Quarkus REST (Jackson), Hibernate Validator com validações customizadas (ex: `@CNPJ`) e SmallRye OpenAPI (Swagger UI)
+- **Camada REST & Validação**: Quarkus REST (Jackson), Hibernate Validator com `@CNPJ`, RFC 7807 `ProblemDetail` e SmallRye OpenAPI (Swagger UI)
 - **Segurança & IAM**: **Keycloak 26** (OAuth 2.0 / OpenID Connect) validado com `quarkus-oidc` e integração via backend (`KeycloakHttpClient`)
-- **Comunicação & Tarefas**: Quarkus Mailer (integração Mailtrap para recuperação de senha) e Quarkus Scheduler
+- **Mensageria & Resiliência**: **RabbitMQ 4** via SmallRye Reactive Messaging (`quarkus-messaging-rabbitmq`), SmallRye Fault Tolerance (`@Retry`, Dead Letter Exchange `drones.dlx`) e idempotência (`EventoProcessado`)
+- **Gateway de Pagamento**: **Asaas API v3 Sandbox** (`AsaasHttpClient`) com webhooks assíncronos e estorno real
+- **Comunicação & Tarefas**: Quarkus Mailer + **Quarkus Qute** (templates HTML) + **Mailpit** em dev e Quarkus Scheduler (`PedidoExpiracaoScheduler`)
 - **Testes**: JUnit 5, RestAssured, Mockito e Quarkus Security Test
 
 ### Frontend
-- **Framework SPA**: [Angular 22](https://angular.dev/) (Standalone Components, Signals e novos blocos de controle de fluxo `@if`, `@for`)
+- **Framework SPA**: [Angular 22](https://angular.dev/) (Standalone Components, Signals, Zoneless e blocos `@if`, `@for`, `@switch`)
 - **Linguagem**: [TypeScript ~6.0](https://www.typescriptlang.org/)
 - **Componentes de UI**: Angular Material 22 & Angular CDK (tabelas, modais, formulários reativos e paginação)
-- **Estilização**: Tailwind CSS 4 com utilitários responsivos
+- **Estilização & Motion**: Tailwind CSS 4 + tokens `@theme` + GSAP 3.15 e Lenis 1.3 (carregados sob demanda apenas na landing `/`)
 - **Gerenciamento Assíncrono**: RxJS 7.8 e Signals reativos
-- **Testes**: Vitest com JSDOM
+- **Testes**: Vitest 4 com JSDOM
 
 ### Banco de Dados & Infraestrutura
 - **Banco de Dados**: [PostgreSQL 16](https://www.postgresql.org/)
 - **Armazenamento de Imagens (S3 Local)**: [AWS Emulator](https://github.com/aws/aws-emulator) em container via Compose (`compose.yaml`, porta `9297` HTTPS), integrado ao backend com `quarkus-amazon-s3`
+- **Orquestração Local (`compose.yaml`)**: `aws-emulator`, `keycloak`, `rabbitmq` e `mailpit`
 - **Carga Inicial**: Script SQL de semente de dados (`backend/src/main/resources/import.sql`)
 
 ---
@@ -61,23 +67,33 @@ Este projeto resolve esses problemas entregando:
 - **Java 25** (JDK) instalado e configurado no `PATH`.
 - **Node.js** (versão 20+) e **npm** instalados.
 - **PostgreSQL** instalado localmente ou via **Docker**.
-- **Podman** ou **Docker** com Compose para executar o **AWS Emulator** (serviço S3 local para imagens de drones).
+- **Podman** ou **Docker** com Compose para executar os serviços de apoio (`aws-emulator`, `keycloak`, `rabbitmq` e `mailpit`).
 
 ---
 
-### 1. Banco de Dados (PostgreSQL), AWS Emulator (S3) & Keycloak (IAM)
+### 1. Banco de Dados (PostgreSQL) e Serviços de Apoio (`compose.yaml`)
 
 Certifique-se de que o PostgreSQL esteja em execução na porta `5432` com uma base de dados chamada `dronesDb`.
 
-**Subir o AWS Emulator (S3 local na porta `9297`) e o Keycloak (porta `8180`, Realm `drones`):**
+**Subir os containers de apoio (AWS Emulator S3, Keycloak, RabbitMQ e Mailpit):**
 ```bash
-podman compose up -d --build aws-emulator keycloak
+podman compose up -d --build
 # ou, com Docker:
-docker-compose up -d --build aws-emulator keycloak
+docker compose up -d --build
 ```
 > O emulador S3 mantém buckets e objetos em memória RAM e gera o truststore TLS local em `./.aws-emulator/9297/truststore.p12`. O Keycloak importa automaticamente `docker/keycloak/realm-drones.json` com os papéis `ADMIN` e `CLIENTE`, client `drones-backend` e usuários semente (`rhuan` / `123456` e `cliente` / `123456`). Inicie os containers antes de rodar o backend em modo desenvolvimento.
 
-**Opção via Docker:**
+| Serviço | Porta / URL Local | Credenciais / Observações |
+| :--- | :--- | :--- |
+| Frontend Angular | `http://localhost:4200` | SPA principal (`npm start`) |
+| Backend Quarkus + Swagger | `http://localhost:8080` / `/q/swagger-ui/` | API REST (`./mvnw quarkus:dev`) |
+| Keycloak (IAM) | `http://localhost:8180` | Admin console: `admin` / `admin`; Realm `drones` |
+| RabbitMQ Management | `http://localhost:15672` (AMQP `5672`) | Usuário `drones` / senha `drones123` |
+| Mailpit Web UI | `http://localhost:8025` (SMTP `1025`) | Captura todos os e-mails HTML em `%dev` |
+| AWS Emulator (S3) | `https://127.0.0.1:9297` | Credenciais `emulator` / `emulator`; bucket `drones-imagens` |
+| PostgreSQL | `localhost:5432/dronesDb` | Usuário `postgres` / senha `123456` |
+
+**Opção via Docker para o PostgreSQL:**
 ```bash
 docker run --name postgres-drones \
   -e POSTGRES_DB=dronesDb \
@@ -92,6 +108,13 @@ Caso utilize PostgreSQL local, certifique-se de que o usuário seja `postgres`, 
 ---
 
 ### 2. Backend (Quarkus)
+
+Opcionalmente, exporte as variáveis do Asaas Sandbox no shell caso vá testar cobranças reais no checkout (nunca faça commit de chaves reais):
+
+```bash
+export ASAAS_API_KEY='<sua-chave-api-asaas-sandbox>'
+export ASAAS_WEBHOOK_TOKEN='dev-asaas-webhook-token'
+```
 
 No diretório raiz do projeto, navegue até a pasta `backend` e inicie o modo de desenvolvimento:
 
@@ -117,6 +140,18 @@ npm start
 ```
 
 - O frontend estará disponível em: `http://localhost:4200`
+
+---
+
+## Documentação do Projeto
+
+- [Contexto, Arquitetura e Estado Atual (`docs/CONTEXTO_PROJETO.md`)](docs/CONTEXTO_PROJETO.md)
+- [Regras de Negócio e Fluxos (`docs/REGRAS_NEGOCIO.md`)](docs/REGRAS_NEGOCIO.md)
+- [Diagrama de Classes UML (`docs/modelo.plantuml`)](docs/modelo.plantuml)
+- [Documentação do Backend (`backend/README.md`)](backend/README.md) e [Diretrizes Backend (`backend/AGENTS.md`)](backend/AGENTS.md)
+- [Documentação do Frontend (`frontend/README.md`)](frontend/README.md) e [Diretrizes Frontend (`frontend/AGENTS.md`)](frontend/AGENTS.md)
+- [Contrato de Respostas HTTP (`frontend/docs/backend-response.md`)](frontend/docs/backend-response.md)
+- [Visão de Produto (`PRODUCT.md`)](PRODUCT.md)
 
 ---
 

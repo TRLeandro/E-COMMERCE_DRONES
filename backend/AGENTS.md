@@ -23,8 +23,10 @@ A API atende a dois perfis principais de usuários:
 - **Persistência de Dados**: Hibernate ORM com Panache (`quarkus-hibernate-orm-panache`), PostgreSQL (`quarkus-jdbc-postgresql`). Banco local padrão: `dronesDb` na porta `5432` (`postgres:123456`).
 - **Validação**: Hibernate Validator (`quarkus-hibernate-validator` com Bean Validation 3.0 e `@CNPJ`).
 - **Segurança & IAM**: **Keycloak** (OAuth 2.0 / OpenID Connect, Realm `drones`, Client confidencial `drones-backend`) validado via **Quarkus OIDC** (`quarkus-oidc`) com `AuthenticatedUserResolver` sobre `SecurityIdentity`. Senhas são gerenciadas exclusivamente no Keycloak (nenhuma senha armazenada no PostgreSQL).
-- **E-mails Transacionais**: Quarkus Mailer (`quarkus-mailer`), configurado para Mailtrap em desenvolvimento.
-- **Agendamento de Tarefas**: Quarkus Scheduler (`quarkus-scheduler`).
+- **Mensageria & Resiliência**: **RabbitMQ** (`quarkus-messaging-rabbitmq`) + SmallRye Fault Tolerance (`@Retry`, Dead Letter Exchange `drones.dlx`, idempotência via `EventoProcessado`).
+- **Gateway de Pagamento**: **Asaas API v3 Sandbox** (`AsaasHttpClient`) com webhooks assíncronos e estorno real (`refund`).
+- **E-mails Transacionais**: Quarkus Mailer (`quarkus-mailer`) + **Quarkus Qute** (`quarkus-qute`) com templates HTML em `templates/emails/`, usando **Mailpit** em desenvolvimento e SMTP em produção.
+- **Agendamento de Tarefas**: Quarkus Scheduler (`quarkus-scheduler`) para expiração automática de pedidos após 24h (`PedidoExpiracaoScheduler`).
 - **Armazenamento de Imagens**: Quarkus Amazon S3 (`quarkus-amazon-s3` + AWS SDK v2 `S3Client`) apontando para o **AWS Emulator** em desenvolvimento (`https://127.0.0.1:9297`).
 - **Testes**: JUnit 5, RestAssured, Quarkus Test Security e Mockito.
 
@@ -34,32 +36,34 @@ backend/
 ├── src/main/
 │   ├── java/drones/
 │   │   ├── dto/                  # Record DTOs de entrada e saída organizados por domínio
-│   │   │   ├── auth/             # LoginRequestDTO, LoginResponseDTO
+│   │   │   ├── auth/             # AuthRequestDTO, AuthResponseDTO, AuthUserResponseDTO, RefreshTokenRequestDTO, LogoutRequestDTO
 │   │   │   ├── drones/           # DroneRequestDTO, DroneResponseDTO, DroneResponseEcommerceDTO, etc.
 │   │   │   ├── fornecedores/     # FornecedorRequestDTO, FornecedorResponseDTO, etc.
-│   │   │   ├── pedidos/          # PedidoRequestDTO, PedidoResponseDTO, PagamentoDTOs
+│   │   │   ├── pedidos/          # CheckoutRequestDTO, CheckoutResponseDTO, PedidoResponseDTO, AsaasWebhookPayloadDTO, etc.
 │   │   │   ├── promocao/         # PromocaoRequestDTO, PromocaoResponseDTO
-│   │   │   ├── usuarios/         # ClienteRequestDTO, AdminRequestDTO, EnderecoDTOs
+│   │   │   ├── usuarios/         # ClienteRequest*, UsuarioRequestDTO, EsqueceuSenhaDTO, ResetarSenhaDTO, etc.
 │   │   │   └── PageResponse.java # Encapsulador genérico de paginação da API
-│   │   ├── exception/            # Exceções customizadas e infraestrutura de erro
+│   │   ├── exception/            # Exceções customizadas e infraestrutura de erro RFC 7807
 │   │   │   ├── ProblemDetail.java
 │   │   │   ├── ValidationException.java
 │   │   │   ├── UnauthorizedException.java
-│   │   │   └── mapper/           # Mappers JAX-RS para captura global de exceções
-│   │   ├── mapper/               # Classes com mappers estáticos puros (Entidade <-> DTO)
+│   │   │   └── mapper/           # Mappers JAX-RS para captura global de exceções (401, 403, 404, 409, 422)
+│   │   ├── mapper/               # Classes com mappers estáticos puros (Entidade <-> DTO / e-mail)
+│   │   ├── messaging/            # Mensageria RabbitMQ pós-commit (consumer/, dto/, event/, publisher/)
 │   │   ├── model/                # Entidades JPA Panache (PanacheEntityBase)
 │   │   │   ├── drones/           # Drone, DroneImage, Camera, Marca, Modelo, Avaliacao, Favorito
-│   │   │   ├── fornecedor/       # Fornecedor, Endereco, Cidade, Estado
-│   │   │   ├── pedido/           # Pedido, ItemPedido, StatusPedido, Pagamento, PagamentoPix, PagamentoCartao
+│   │   │   ├── fornecedor/       # Fornecedor, Endereco, Cidade, Estado, Telefone
+│   │   │   ├── messaging/        # EventoProcessado (controle de idempotência)
+│   │   │   ├── pedido/           # Pedido, ItemPedido, StatusPedido, Pagamento, PagamentoPix, PagamentoCartao, StatusPagamento
 │   │   │   ├── promocao/         # Promocao
 │   │   │   └── usuario/          # Usuario, Perfil, TokenResetarSenha
-│   │   ├── repository/           # PanacheRepository<T> para queries customizadas
-│   │   ├── resources/            # Controllers REST JAX-RS (*Controller.java)
-│   │   └── services/             # Regras de negócio (*ServiceInterface.java e *Service.java)
+│   │   ├── repository/           # PanacheRepository<T> para queries customizadas e locks
+│   │   ├── resources/            # Controllers REST JAX-RS (*Controller.java, incl. AsaasWebhookController)
+│   │   └── services/             # Regras de negócio (*ServiceInterface.java e *Service.java) e clientes HTTP (Keycloak, Asaas)
 │   └── resources/
-│       ├── application.properties# Configuração de banco, JWT, mailer, S3 e CORS
+│       ├── application.properties# Configuração de banco, OIDC, mailer, RabbitMQ, Asaas, scheduler, S3 e CORS
 │       ├── import.sql            # Carga inicial com dados semente para testes
-│       └── META-INF/resources/   # Chaves RSA (publicKey.pem e privateKey.pem)
+│       └── templates/emails/     # base.html + 7 templates HTML Qute de notificação transacional
 ```
 
 ---
@@ -81,25 +85,27 @@ Qualquer alteração nestes comportamentos exige aprovação formal e atualizaç
    - O preço promocional é aplicado dinamicamente na consulta e congelado no `ItemPedido` no momento da compra.
 4. **Ciclo de Vida do Pedido e Controle Atômico de Estoque**:
    - **Criação do Pedido**:
-     - Status inicial é sempre `StatusPedido.PENDENTE`.
-     - Validação de estoque de cada item: se `quantidadeDisponivel < item.quantidade`, a transação é abortada com exceção.
+     - Status inicial é sempre `StatusPedido.PENDENTE`, com prazo `expiraEm = dataPedido.plusHours(24)`.
+     - Bloqueio pessimista ordenado (`FOR UPDATE`) e validação de estoque de cada item: se `quantidadeDisponivel < item.quantidade`, a transação é abortada com exceção.
      - Baixa imediata de estoque: `quantidadeDisponivel = quantidadeDisponivel - item.quantidade`.
-     - **Snapshot Imutável de Endereço**: copiar os campos do endereço principal do cliente no ato da compra (`ruaEntrega`, `bairroEntrega`, `cidadeEntrega`, `estadoEntrega`, `cepEntrega`) para a entidade `Pedido`.
+     - **Snapshot Imutável de Endereço**: copiar os campos do endereço selecionado pelo cliente (ou endereço principal no fluxo legado) no ato da compra (`ruaEntrega`, `bairroEntrega`, `cidadeEntrega`, `estadoEntrega`, `cepEntrega`) para a entidade `Pedido`.
      - **Congelamento do Preço Unitário**: `ItemPedido.precoUnitario` grava o preço praticado na data/hora do pedido (com desconto vigente), tornando-se imutável.
-   - **Cancelamento do Pedido**:
-     - Status do pedido muda para `CANCELADO` e do pagamento para `CANCELADO`.
-     - **Estorno Automático**: a quantidade de cada item é devolvida ao estoque (`quantidadeDisponivel += item.quantidade`) sob anotação `@Transactional`.
-5. **Polimorfismo de Pagamentos**:
-   - O pedido aceita apenas uma tentativa de pagamento ativa (PIX ou Cartão).
+   - **Cancelamento e Expiração do Pedido**:
+     - Pedidos antes de `ENVIADO` (`PENDENTE`, `PAGO`, `EM_SEPARACAO`) podem ser cancelados; pedidos já `ENVIADO`, `ENTREGUE` ou `CANCELADO` não podem.
+     - Se `PAGO` ou `EM_SEPARACAO`, aciona estorno financeiro (`refund`) no Asaas (`ESTORNADO`); se `PENDENTE`, cancela cobranças abertas no Asaas (`CANCELADO` / `EXPIRADO`).
+     - **Estorno Assíncrono e Idempotente de Estoque**: publicação pós-commit (`AFTER_SUCCESS`) na fila `estoque.estorno`, com controle por `EventoProcessado` e flag `Pedido.estoqueEstornado`.
+   - **Ciclo Logístico (`ADMIN`)**: `PAGO` → `EM_SEPARACAO` → `ENVIADO` (com `codigoRastreio`) → `ENTREGUE`.
+5. **Polimorfismo de Pagamentos (`1:N`) e Asaas Sandbox**:
+   - O pedido aceita múltiplas tentativas de pagamento (`1:N`) enquanto permanecer `PENDENTE` na janela de 24h, mas apenas uma tentativa ativa (`PROCESSANDO` ou `PENDENTE`) por vez.
    - O valor do pagamento deve ser estritamente igual ao `valorTotal` do pedido.
-   - Não é permitido pagar pedidos com status `PAGO` ou `CANCELADO`.
-   - Pagamento PIX gera chave UUID aleatória (`UUID.randomUUID().toString()`).
-   - A liquidação do pagamento altera `statusPagamento` para `APROVADO` e `statusPedido` para `PAGO`.
+   - Não é permitido pagar ou retentar pedidos fora de `PENDENTE` ou com `expiraEm` vencido.
+   - Cobrança via Asaas Sandbox gerada assincronamente por `ProcessarPagamentoConsumer`: PIX retorna QR Code Base64 + copia-e-cola; Cartão utiliza `invoiceUrl` hospedado (sem coletar dados sensíveis de cartão).
+   - Webhooks (`POST /webhooks/asaas`) e sincronização (`POST /pedidos/{id}/pagamentos/sincronizar`) atualizam `statusPagamento` (`APROVADO` / `RECUSADO` / etc.) e promovem o pedido para `PAGO` quando aprovado.
 6. **Usuários e Perfis**:
    - Endpoint público de registro (`POST /clientes`) cria unicamente usuários com `Perfil.CLIENTE`.
    - Criação de administradores (`POST /usuarios/admin`) exige perfil autenticado `Perfil.ADMIN`.
    - Um cliente não pode remover seu único endereço cadastrado. Ao marcar um endereço como principal, desmarcar os demais e atualizar `enderecoPrincipalId`.
-   - Recuperação de senha gera `TokenResetarSenha` com validade de 2 horas e uso único (`usado = true`).
+   - Recuperação de senha exige e-mail cadastrado e ativo, invalida códigos anteriores não usados, gera `TokenResetarSenha` com código numérico aleatório de 6 dígitos (`SecureRandom`), validade de **5 minutos**, bloqueio após **5 tentativas incorretas** e uso único (`usado = true`).
 
 ---
 
@@ -115,8 +121,8 @@ Qualquer alteração nestes comportamentos exige aprovação formal e atualizaç
    - Todo método de escrita ou alteração no banco de dados nos Services DEVE conter a anotação `@Transactional`.
 3. **Tratamento Global de Exceções**:
    - Não use `try-catch` genérico para silenciar erros de validação.
-   - Lance `ValidationException("mensagem", "campo")` para falhas de regra de negócio. O `ValidationExceptionMapper` converterá para HTTP 400 estruturado.
-   - Anote DTOs com Bean Validation (`@Valid`, `@NotNull`, `@NotBlank`, `@Size`, `@Email`, `@CNPJ`) para captura automática via `ConstraintViolationExceptionMapper`.
+   - Lance `ValidationException("mensagem", "campo")` para falhas de regra de negócio. O `ValidationExceptionMapper` converterá para HTTP `422` em formato RFC 7807 (`ProblemDetail`, `application/problem+json`).
+   - Anote DTOs com Bean Validation (`@Valid`, `@NotNull`, `@NotBlank`, `@Size`, `@Email`, `@CNPJ`) para captura automática via `ConstraintViolationExceptionMapper` (HTTP `422`).
 4. **Padronização de Respostas REST**:
    - Respostas de criação devem retornar status HTTP 201: `Response.status(Status.CREATED).entity(dto).build()`.
    - Respostas paginadas devem retornar instâncias de `PageResponse<T>` contendo `{ items, page, pageSize, totalItems, totalPages }`.
@@ -205,6 +211,7 @@ Ao receber uma demanda relacionada ao backend, siga rigorosamente as seguintes e
 - **Skill `testes-backend`**: Localizada em `.agents/skills/testes-backend/SKILL.md`. Deve ser consultada para orientar a criação, revisão, arquitetura e execução obrigatória de testes automatizados (unitários, integração, API com REST Assured, persistência, autorização, concorrência, isolamento entre tenants e regressão com comprovação de resultados reais).
 - **Quarkus Dev Mode**: Utilize o live-reload (`./mvnw quarkus:dev`) para validação rápida de alterações sem necessidade de reiniciar a JVM.
 - **Swagger UI**: Acesse `http://localhost:8080/q/swagger-ui/` para validar schemas JSON, payloads e testar requisições diretamente.
-- **Mailtrap**: Verifique o recebimento de e-mails de recuperação de senha com tokens UUID em desenvolvimento.
+- **Mailpit**: Acesse `http://localhost:8025` em desenvolvimento para inspecionar os e-mails HTML transacionais (recuperação de senha com código de 6 dígitos e ciclo de pedidos).
+- **RabbitMQ Management**: Acesse `http://localhost:15672` (`drones` / `drones123`) para inspecionar as filas e DLQs.
 - **PostgreSQL CLI / DBeaver**: Conecte ao banco `dronesDb` (`localhost:5432`) para auditoria de tabelas e integridade referencial.
 - **RestAssured / JUnit 5**: Utilize para estruturar testes de ponta a ponta simulando chamadas HTTP autenticadas com tokens mockados.

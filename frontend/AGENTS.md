@@ -38,42 +38,59 @@ O frontend do **E-Commerce de Drones** é uma Single Page Application (SPA) mode
 frontend/src/app/
 ├── core/                         # Camada singleton global da aplicação
 │   ├── models/                   # Interfaces e types TypeScript espelhando os DTOs do backend
-│   │   ├── drone/                # Drone, DroneImagem, DroneFiltroParams
+│   │   ├── drone/                # Drone, DroneCatalogFilters, Avaliacao, AvaliacaoRequest, TipoDeVoo
 │   │   ├── marca/                # Marca
 │   │   ├── modelo/               # Modelo
 │   │   ├── camera/               # Camera
 │   │   ├── fornecedor/           # Fornecedor
 │   │   ├── promocao/             # Promocao
-│   │   ├── auth/                 # AuthResponse, LoginRequest, RegisterRequest
+│   │   ├── auth/                 # AuthUser, LoginRequest, LoginResponse, RegisterRequest, EsqueciSenhaRequest, ResetarSenhaRequest
+│   │   ├── carrinho/             # ItemCarrinho
+│   │   ├── checkout/             # Checkout
 │   │   ├── endereco/             # Endereco, Cidade, Estado
 │   │   ├── administrador/        # Administrador
-│   │   ├── perfil/               # Perfil
+│   │   ├── perfil/               # PerfilUsuario, AtualizarPerfilRequest
 │   │   └── PagedResponse.ts      # Contrato de resposta paginada { items, page, pageSize, totalItems, totalPages }
 │   ├── resolvers/                # Resolvers de rotas para pré-carregamento de dados (*Resolver.ts)
 │   └── services/                 # Serviços HTTP e lógica global de negócio
 │       ├── auth/                 # AuthService.ts, AuthGuard.ts, AuthInterceptor.ts
+│       ├── AvaliacaoService.ts
+│       ├── CameraService.ts
+│       ├── CarrinhoService.ts
+│       ├── CheckoutApiService.ts
+│       ├── ComparacaoService.ts
 │       ├── DroneService.ts
+│       ├── EcommerceCatalogSearchService.ts
+│       ├── EnderecoApiService.ts
+│       ├── EnderecoService.ts
+│       ├── FavoritoService.ts
 │       ├── FornecedorService.ts
 │       ├── MarcaService.ts
 │       ├── ModeloService.ts
-│       ├── CameraService.ts
-│       ├── PromocaoService.ts
-│       ├── EnderecoService.ts
-│       └── PerfilService.ts
+│       ├── PedidoApiService.ts
+│       ├── PerfilService.ts
+│       └── PromocaoService.ts
 ├── features/                     # Módulos funcionais divididos por contexto
-│   ├── admin/                    # Módulo do Painel Administrativo
+│   ├── admin/                    # Módulo do Painel Administrativo (/admin)
 │   │   ├── layout/               # AdminLayoutComponent com sidebar responsiva e top bar
-│   │   └── components/           # Listagens, formulários reativos (*-form) e modais de detalhes
-│   ├── auth/                     # Autenticação e credenciamento
-│   │   ├── login/                # Tela de Login com validação reativa
-│   │   └── register/             # Tela de Cadastro de novos Clientes
+│   │   └── components/           # Listagens (incl. pedido-list), formulários (*-form), dialogs e conta
+│   ├── auth/                     # Autenticação, cadastro e recuperação de senha
+│   │   ├── auth-shell/           # Moldura compartilhada com paisagem e identidade Skyline
+│   │   ├── login/                # Tela de Login com atalho "Esqueci minha senha"
+│   │   ├── register/             # Tela de Cadastro de novos Clientes
+│   │   ├── esqueci-senha/        # Solicitação de código de 6 dígitos por e-mail
+│   │   └── resetar-senha/        # Validação do código (5 min) e redefinição de senha
 │   └── ecommerce/                # Módulo da Loja Virtual e Área do Cliente
 │       ├── layout/               # EcommerceLayoutComponent com navbar e footer
-│       └── components/           # Home (vitrine de cards), detalhes, carrinho, checkout e pedidos
-├── shared/                       # Componentes, diretivas e pipes compartilhados
-│   └── components/
-│       └── confirm-dialog/       # Diálogo modal reutilizável de confirmação de ações
-└── styles.css                    # Folha de estilo raiz (Tailwind @theme e variáveis do Material)
+│       └── components/           # landing, home, drone-info, comparar, favoritos, carrinho, minha-conta, meus-pedidos
+├── shared/                       # Componentes, diretivas, motor de rolagem e pipes compartilhados
+│   ├── components/               # confirm-dialog, drone-3d-rig, drone-mark, titulo-pagina
+│   ├── fx/                       # FxScroll e sites-incriveis.css (exclusivos da landing)
+│   ├── motion/                   # SmoothScrollService (Lenis), appMagnetic, appTilt, motion-tokens
+│   ├── pipes/                    # moeda-brl.pipe.ts (brl)
+│   └── utils/                    # drone-formatters.ts, pedido-helpers.ts
+├── styles.css                    # Folha de estilo raiz (Tailwind @theme, elevação e tokens)
+└── material-theme.scss           # Overrides Material escopados (.admin-shell e .storefront)
 ```
 
 ---
@@ -96,11 +113,11 @@ O frontend deve respeitar estritamente as regras de negócio definidas para a pl
    - Itens com estoque zerado devem exibir o estado "Esgotado" e ter o botão de compra desabilitado.
 5. **Pré-requisitos do Checkout**:
    - Para finalizar uma compra, o cliente deve estar autenticado, possuir `nomeCompleto` e `cpf` cadastrados, e obrigatoriamente ter pelo menos um endereço selecionado para entrega.
-   - Formas de pagamento:
-     - **PIX**: Deve gerar/exibir a chave Pix Copia-e-Cola e simular ou aguardar a confirmação da transação.
-     - **Cartão de Crédito**: Deve validar nome do titular, número do cartão (máscara de 16 dígitos), data de validade (formato MM/AA) e CVV (3 ou 4 dígitos).
+   - Formas de pagamento (via Asaas Sandbox assíncrono com polling em `GET /pedidos/{id}/pagamento-atual`):
+     - **PIX**: exibe QR Code Base64 e código Pix Copia-e-Cola gerados pelo backend via Asaas, além de botão de sincronização e janela de 24h.
+     - **Cartão de Crédito**: redireciona/abre o link seguro hospedado pelo Asaas (`invoiceUrl`); o frontend **nunca** solicita, valida nem armazena número de cartão ou CVV.
 6. **Cancelamento de Pedidos**:
-   - O cliente só pode solicitar o cancelamento de pedidos que estejam no status `PENDENTE`. Pedidos `PAGO` ou já `CANCELADO` não devem exibir o botão de cancelamento para o cliente.
+   - O cliente pode solicitar o cancelamento de pedidos enquanto ainda não tiverem sido despachados (`PENDENTE`, `PAGO` ou `EM_SEPARACAO`, com estorno automático quando pago). Pedidos já `ENVIADO`, `ENTREGUE` ou `CANCELADO` não devem exibir o botão de cancelamento para o cliente.
 
 ---
 
@@ -117,9 +134,9 @@ O frontend deve respeitar estritamente as regras de negócio definidas para a pl
      - CEP: regex `^\d{5}-?\d{3}$`
      - Telefone: regex `^\(?\d{2}\)?\s?9?\d{4}-?\d{4}$`
 3. **Consumo de Respostas da API (`backend-response.md`)**:
-   - Respostas de sucesso: mapear os dados a partir de `response.data` (para itens unitários ou arrays simples) e `response.meta` (para metadados de paginação).
-   - Respostas paginadas: utilizar a interface tipada `PagedResponse<T>` e conectar com o componente `mat-paginator`.
-   - Respostas de erro (HTTP 400): capturar o objeto `error` e percorrer o array `error.details` para atribuir as mensagens diretamente aos controles do formulário correspondente via `formControl.setErrors({ serverError: detail.issue })`.
+   - Respostas de sucesso unitárias: os endpoints retornam diretamente o DTO (`*ResponseDTO`), sem envelope `data`.
+   - Respostas paginadas: utilizar a interface tipada `PagedResponse<T>` (`{ items, page, pageSize, totalItems, totalPages }`) e conectar com o componente `mat-paginator`.
+   - Respostas de erro (RFC 7807 `ProblemDetail`, HTTP `422` / `401` / `403` / `404` / `409`): ler `error.errors` (`Array<{ field, message }>`) para atribuir as mensagens diretamente aos controles via `formControl.setErrors({ serverError: err.message })`, além de exibir `error.detail`.
 4. **Nomenclatura de Arquivos e Classes**:
    - Componentes: `kebab-case.component.ts` (ou `kebab-case.ts`), com classe em `PascalCaseComponent`.
    - Serviços: `NomeService.ts` ou `nome.service.ts`, com classe `NomeService`.

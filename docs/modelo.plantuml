@@ -33,6 +33,8 @@ package "drones.model.usuario" {
         - token: String
         - expiracao: LocalDateTime
         - usado: boolean
+        - tentativas: int
+        - criadoEm: LocalDateTime
         - usuario: Usuario
     }
 }

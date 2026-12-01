@@ -17,7 +17,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
   - `CLIENTE`: Acesso a compras, vitrine, favoritos, avaliações, gestão do próprio perfil e pedidos próprios.
 - **`TokenResetarSenha`**:
   - Registra solicitações de recuperação de senha.
-  - Atributos: `id`, `token` (string UUID aleatória), `expiracao` (data/hora limite de validade), `usado` (indica se já foi consumido) e `usuario` (relação ManyToOne).
+  - Atributos: `id`, `token` (código numérico aleatório de 6 dígitos gerado com `SecureRandom`), `expiracao` (data/hora limite de validade — 5 minutos após a emissão), `usado` (indica se já foi consumido ou invalidado), `tentativas` (contador de tentativas incorretas de validação, bloqueando o código ao atingir 5), `criadoEm` (data/hora de emissão) e `usuario` (relação ManyToOne).
 
 ### 1.2 Localidades e Fornecedores (`drones.model.fornecedor`)
 - **`Estado`**:
@@ -112,9 +112,12 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 5. **Logout (`POST /auth/logout`)**:
    - O frontend limpa os tokens armazenados localmente e aciona o backend (`POST /auth/logout`), que invalida o `refreshToken` ou as sessões do usuário diretamente no endpoint OIDC de logout/admin do Keycloak.
 6. **Recuperação de Senha ("Esqueci minha senha")**:
-   - O cliente solicita recuperação informando seu email (`POST /clientes/esqueci-senha`).
-   - Se o usuário existir, o sistema gera um registro `TokenResetarSenha` com token UUID aleatório e expiração definida e publica o evento pós-commit na fila `notificacoes.email` para envio do template HTML via Quarkus Mailer + Qute.
-   - Na redefinição (`POST /clientes/resetar-senha`), o backend valida o token e atualiza a senha do usuário diretamente no Keycloak, marcando `usado = true`.
+   - O cliente solicita recuperação informando seu e-mail cadastrado (`POST /clientes/esqueci-senha`, endpoint público `@PermitAll`). O e-mail deve pertencer obrigatoriamente a um usuário cadastrado e ativo; caso contrário, retorna erro de validação HTTP 422 (`Email não encontrado`).
+   - Ao emitir um novo código, quaisquer códigos anteriores não usados do mesmo usuário são invalidados (`usado = true`).
+   - O sistema gera um código numérico aleatório de 6 dígitos (`SecureRandom`), persiste `TokenResetarSenha` com validade estrita de **5 minutos** (`expiracao = criadoEm + 5 min`) e publica o evento pós-commit na fila `notificacoes.email` para envio do template HTML via Quarkus Mailer + Qute contendo o código e o link para `/resetar-senha?email=...`.
+   - Na redefinição (`POST /clientes/resetar-senha`, endpoint público `@PermitAll`), o cliente informa `email`, `token` (6 dígitos) e `novaSenha` (mínimo 6 caracteres). O backend valida o e-mail, verifica validade/expiração do código ativo mais recente do usuário e compara o código em tempo constante.
+   - Em caso de código incorreto, o contador `tentativas` é incrementado em transação independente (`REQUIRES_NEW`) para evitar rollback; ao atingir **5 tentativas incorretas** (ou após expiração de 5 minutos), o código é invalidado (`usado = true`) e o usuário deve solicitar um novo código.
+   - Com código válido, a senha do usuário é atualizada diretamente no Keycloak e o registro é marcado como `usado = true` (uso único).
 7. **Alteração de Senha**:
    - O usuário autenticado pode alterar sua própria senha fornecendo a senha atual e a nova senha. O backend valida a senha atual contra o Keycloak e atualiza a nova senha via Keycloak Admin REST API.
 
@@ -143,6 +146,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 4. **Visibilidade do Produto (`ativa`)**:
    - Drones marcados com `ativa = false` não são exibidos na vitrine pública do e-commerce, permanecendo visíveis apenas para consulta e reativação no painel administrativo.
 5. **Filtros da Vitrine Pública**:
+   - A listagem pública (`GET /drones`) aceita busca textual unificada via parâmetro `termo` (correspondência case-insensitive em `nome`, `modelo.nome` ou `marca.nome`), além dos filtros específicos (`nome`, `marca`, `modelo`).
    - As opções de alcance usam as faixas: acima de 50 m até 10 km, acima de 10 km até 20 km, acima de 20 km até 50 km e acima de 50 km.
    - As opções de autonomia usam as faixas: até 20 min, de 20 a 40 min e acima de 40 min.
    - Os filtros de câmera aceitam Full HD, 4K e estabilização de imagem; os recursos aceitam GPS, controle remoto e controle por aplicativo.
@@ -151,7 +155,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 
 ### 2.4 Fluxo de Campanhas Promocionais
 1. Uma promoção possui `percentualDesconto`, `dataInicio` e `dataFim`.
-2. A validação de vigência ocorre no momento da visualização e na montagem do pedido:
+2. A validação de vigência ocorre no momento da visualização (`DroneResponseEcommerceDTO` expõe `precoPromocional`, `percentualDesconto` e `nomePromocao` apenas enquanto vigente) e na montagem do pedido:
    $$\text{agora} \ge \text{dataInicio} \quad \text{e} \quad \text{agora} \le \text{dataFim}$$
 3. Se a promoção estiver vigente:
    $$\text{precoFinal} = \text{precoOriginal} \times \left(1 - \frac{\text{percentualDesconto}}{100}\right)$$

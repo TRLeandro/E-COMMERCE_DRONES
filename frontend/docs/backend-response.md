@@ -1,112 +1,112 @@
-# Padrão de Respostas da API (API Response Standards)
+# Contrato de Respostas da API (Backend ↔ Frontend)
 
-Este documento define o formato padronizado de respostas JSON para a comunicação entre o backend e o frontend. Seguir este padrão garantirá consistência e facilidade no tratamento de dados, formulários e erros no lado do cliente.
-
-## 1. Estrutura Geral
-Todas as respostas da API devem retornar um objeto JSON base, independentemente de ser um sucesso ou falha, com as seguintes propriedades:
-
-*   **`success`** (boolean): Indica se a operação foi bem-sucedida (`true`) ou se ocorreu algum erro (`false`).
-*   **`message`** (string, opcional): Uma mensagem descritiva (útil tanto para sucesso, como "Salvo com sucesso", quanto para erros amigáveis para o usuário).
+Este documento descreve o formato real de respostas JSON e tratamento HTTP utilizado entre o backend **Quarkus** e o frontend **Angular 22** do **E-Commerce de Drones**.
 
 ---
 
-## 2. Respostas de Sucesso (Success Responses)
+## 1. Respostas de Sucesso
 
-Para as requisições bem-sucedidas (HTTP Status `200 OK`, `201 Created`), o objeto JSON deve conter a propriedade **`data`**.
+A API REST retorna diretamente os DTOs (`*ResponseDTO`) em JSON, sem envelope adicional:
 
-*   **`data`** (object | array | null): O "payload" da resposta, contendo os dados solicitados.
+- **`200 OK`**: retorno de recurso único (`DroneResponseDTO`, `PedidoResponseDTO`, `AuthUserResponseDTO`) ou listagem paginada (`PageResponse<T>`).
+- **`201 Created`**: criação de recurso (`POST`), retornando o DTO criado no corpo da resposta.
+- **`204 No Content`**: operações sem payload de retorno (ex.: `DELETE`, `POST /auth/logout`, `POST /clientes/esqueci-senha`, `POST /clientes/resetar-senha`).
 
-### Exemplo: Retornando um único objeto
+### Exemplo — Recurso Único (`200 OK`)
+
 ```json
 {
-  "success": true,
-  "message": "Produto encontrado.",
-  "data": {
-    "id": 123,
-    "name": "Drone X1",
-    "price": 1500.00
-  }
+  "id": 1,
+  "nome": "Drone DJI Mini 4 Pro",
+  "preco": 7999.9,
+  "quantidadeDisponivel": 12
 }
 ```
 
 ---
 
-## 3. Respostas de Erro (Error Responses)
+## 2. Respostas Paginadas (`PageResponse<T>`)
 
-Para erros (HTTP Status `400`, `401`, `403`, `404`, `500`), o objeto JSON deve omitir a propriedade `data` e utilizar a propriedade **`error`**.
+Endpoints paginados retornam `drones.dto.PageResponse<T>` (espelhado em `frontend/src/app/core/models/PagedResponse.ts`):
 
-*   **`error`** (object): Objeto contendo detalhes técnicos sobre o erro.
-    *   **`code`** (string): Um código string padronizado (ex: `VALIDATION_ERROR`, `NOT_FOUND`, `UNAUTHORIZED`).
-    *   **`details`** (array, opcional): Uma lista de erros detalhados. Essencial para validação de formulários no frontend, indicando os campos específicos que falharam.
+- **`items`** (`array`): registros da página solicitada.
+- **`page`** (`number`): índice da página atual (base `0`).
+- **`pageSize`** (`number`): tamanho máximo de itens por página.
+- **`totalItems`** (`number`): total absoluto de registros encontrados.
+- **`totalPages`** (`number`): total de páginas calculado.
 
-### Exemplo: Erro de Validação de Formulário (400 Bad Request)
 ```json
 {
-  "success": false,
-  "message": "Os dados informados são inválidos.",
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "details": [
-      {
-        "field": "price",
-        "issue": "O preço não pode ser menor que zero."
-      },
-      {
-        "field": "name",
-        "issue": "O nome do produto é obrigatório."
-      }
-    ]
-  }
-}
-```
-
-### Exemplo: Recurso não encontrado (404 Not Found)
-```json
-{
-  "success": false,
-  "message": "O drone solicitado não foi encontrado no sistema.",
-  "error": {
-    "code": "RESOURCE_NOT_FOUND"
-  }
-}
-```
-
----
-
-## 4. Respostas Paginadas (Paginated Responses)
-
-Para endpoints que retornam listas (ex: Catálogo de Drones), a resposta de sucesso deve incluir a propriedade **`meta`** para auxiliar a construção de tabelas e paginação no frontend.
-
-*   **`data`** (array): O array de itens daquela página específica.
-*   **`meta`** (object): Informações do estado da paginação.
-    *   **`page`** (number): Página atual (ex: 0).
-    *   **`size`** (number): Quantidade de itens retornados por página (ex: 20).
-    *   **`totalElements`** (number): Total absoluto de itens cadastrados no banco.
-    *   **`totalPages`** (number): Total de páginas disponíveis.
-
-### Exemplo: Listagem com paginação
-```json
-{
-  "success": true,
-  "data": [
-    { "id": 1, "name": "Drone Básico" },
-    { "id": 2, "name": "Drone Profissional" }
+  "items": [
+    { "id": 1, "nome": "Drone DJI Mini 4 Pro" },
+    { "id": 2, "nome": "Drone DJI Air 3" }
   ],
-  "meta": {
-    "page": 0,
-    "size": 20,
-    "totalElements": 150,
-    "totalPages": 8
-  }
+  "page": 0,
+  "pageSize": 10,
+  "totalItems": 18,
+  "totalPages": 2
 }
 ```
 
 ---
 
-## Como o Frontend deve interceptar as respostas
+## 3. Respostas de Erro — RFC 7807 (`ProblemDetail`)
 
-Sugere-se o uso de *Interceptors* (por exemplo, com o Axios) no frontend para padronizar o consumo:
+Todos os erros tratados pelos mappers JAX-RS (`ValidationExceptionMapper`, `ConstraintViolationExceptionMapper`, `NotFoundExceptionMapper`, `UnauthorizedExceptionMapper`, `SecurityUnauthorizedExceptionMapper`, `ForbiddenExceptionMapper`, `OptimisticLockExceptionMapper`, `WebApplicationExceptionMapper`) retornam **`Content-Type: application/problem+json`** no formato `drones.exception.ProblemDetail`:
 
-1.  **Sucesso (`response.data`)**: Ler diretamente de `response.data.data` (para os itens) e `response.data.meta` (para a paginação).
-2.  **Erro Global (`catch`)**: Verificar se `error.response.data.success` é `false` e exibir o alerta para o usuário usando `error.response.data.message`.
-3.  **Tratamento Específico**: Utilizar o `error.response.data.error.code` (como `UNAUTHORIZED` para deslogar o usuário e redirecionar para a tela de login) ou ler o array `details` para pintar os campos vermelhos em formulários.
+| Campo | Tipo | Descrição |
+| :--- | :--- | :--- |
+| `type` | `string` | URI identificadora da categoria de erro |
+| `title` | `string` | Resumo legível do erro (`"Erro de validação"`, `"Não autorizado"`, `"Acesso negado"`, etc.) |
+| `status` | `number` | Código HTTP (`401`, `403`, `404`, `409`, `422`, `500`) |
+| `detail` | `string` | Mensagem descritiva do ocorrido |
+| `instance` | `string` | Caminho da requisição (`uriInfo.getPath()`) |
+| `timestamp` | `string` | Data/hora ISO-8601 da ocorrência |
+| `field` | `string` *(opcional)* | Campo específico em violações de regra de negócio (`ValidationException`) |
+| `errors` | `Array<{ field, message }>` *(opcional)* | Lista de erros por campo (Bean Validation ou `ValidationException`) |
+
+### Exemplo — Erro de Validação (`422 Unprocessable Entity`)
+
+```json
+{
+  "type": "http://localhost:8080/errors/validation-error",
+  "title": "Erro de validação",
+  "status": 422,
+  "detail": "Um ou mais campos não passaram na validação.",
+  "instance": "clientes",
+  "timestamp": "2026-12-01T17:20:00.000",
+  "errors": [
+    {
+      "field": "email",
+      "message": "deve ser um endereço de e-mail bem formado"
+    }
+  ]
+}
+```
+
+### Exemplo — Conflito de Concorrência (`409 Conflict`)
+
+```json
+{
+  "type": "http://localhost:8080/errors/concurrency-conflict",
+  "title": "Conflito de concorrência",
+  "status": 409,
+  "detail": "O recurso foi alterado por outra transação.",
+  "instance": "pedidos/checkout",
+  "timestamp": "2026-12-01T17:20:00.000"
+}
+```
+
+---
+
+## 4. Tratamento no Frontend Angular (`HttpClient` + `authInterceptor`)
+
+1. **Injeção Condicional de Token (`AuthInterceptor.ts`)**:
+   - Endpoints públicos (`/auth/login`, `/auth/refresh`, `/auth/logout`, `POST /clientes`, `/clientes/esqueci-senha`, `/clientes/resetar-senha`), consultas públicas de leitura (`GET /drones*`, `GET /avaliacoes/*`) e chamadas externas (`viacep.com.br`) seguem sem header `Authorization`.
+   - Demais requisições recebem `Authorization: Bearer <token>`.
+2. **Renovação Transparente em `401`**:
+   - Ao receber `401` com `refreshToken` disponível, `authInterceptor` chama `POST /auth/refresh` uma única vez (`TENTATIVA_APOS_REFRESH`) e repete a requisição original. Se o refresh falhar, limpa a sessão e redireciona para `/login?returnUrl=...`.
+3. **Acesso Negado em `403`**:
+   - Respostas `403` dentro de `/admin` para usuários sem papel `ADMIN` redirecionam para `/minha-conta`.
+4. **Exibição de Erros `ProblemDetail` em Formulários**:
+   - Os componentes leem `erro.error?.errors` (mapeando cada `{ field, message }` para o `FormControl` correspondente via `setErrors({ serverError: message })`) e exibem `erro.error?.detail` como alerta acessível (`role="alert"`).
