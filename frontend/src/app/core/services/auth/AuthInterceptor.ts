@@ -67,7 +67,12 @@ function encerrarSessaoERedirecionar(authService: AuthService, router: Router | 
     return;
   }
   const urlAtual = router.url || '/';
-  if (urlAtual.startsWith('/login') || urlAtual.startsWith('/register')) {
+  if (
+    urlAtual.startsWith('/login')
+    || urlAtual.startsWith('/register')
+    || urlAtual.startsWith('/esqueci-senha')
+    || urlAtual.startsWith('/resetar-senha')
+  ) {
     return;
   }
   void router.navigate(

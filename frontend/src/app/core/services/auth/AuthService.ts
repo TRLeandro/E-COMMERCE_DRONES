@@ -2,9 +2,11 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { EMPTY, Observable, catchError, finalize, of, shareReplay, tap, throwError } from 'rxjs';
 import { AuthUser } from '../../models/auth/AuthUser';
+import { EsqueciSenhaRequest } from '../../models/auth/EsqueciSenhaRequest';
 import { LoginRequest } from '../../models/auth/LoginRequest';
 import { LoginResponse } from '../../models/auth/LoginResponse';
 import { RegisterRequest } from '../../models/auth/RegisterRequest';
+import { ResetarSenhaRequest } from '../../models/auth/ResetarSenhaRequest';
 
 /** Perfis emitidos pelo Keycloak/backend para controle de acesso. */
 export type PerfilAcesso = 'ADMIN' | 'CLIENTE';
@@ -55,6 +57,14 @@ export class AuthService {
 
   register(dados: RegisterRequest): Observable<RegisterRequest> {
     return this.http.post<RegisterRequest>(this.apiUrl + '/clientes', dados);
+  }
+
+  solicitarRecuperacaoSenha(dados: EsqueciSenhaRequest): Observable<void> {
+    return this.http.post<void>(this.apiUrl + '/clientes/esqueci-senha', dados);
+  }
+
+  redefinirSenha(dados: ResetarSenhaRequest): Observable<void> {
+    return this.http.post<void>(this.apiUrl + '/clientes/resetar-senha', dados);
   }
 
   carregarUsuarioAutenticado(): Observable<AuthUser | null> {
