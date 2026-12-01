@@ -116,6 +116,7 @@ public class ClienteController {
 
     @POST
     @Path("/esqueci-senha")
+    @PermitAll
     public Response esqueceuSenha(@Valid EsqueceuSenhaDTO dto) {
 
         if (dto == null) {
@@ -131,6 +132,7 @@ public class ClienteController {
 
     @POST
     @Path("/resetar-senha")
+    @PermitAll
     public Response resetarSenha(@Valid ResetarSenhaDTO dto) {
 
         if (dto == null) {

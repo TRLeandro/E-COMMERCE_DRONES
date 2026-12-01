@@ -2,7 +2,9 @@ package drones.model.usuario;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,14 +18,23 @@ public class TokenResetarSenha {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, length = 64)
     private String token;
 
+    @Column(nullable = false)
     private LocalDateTime expiracao;
 
+    @Column(nullable = false)
     private boolean usado;
 
-    @ManyToOne
-    @JoinColumn(name = "usuario_id")
+    @Column(nullable = false)
+    private int tentativas;
+
+    @Column(nullable = false)
+    private LocalDateTime criadoEm = LocalDateTime.now();
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
     public String getToken() {
@@ -50,6 +61,22 @@ public class TokenResetarSenha {
         this.usado = usado;
     }
 
+    public int getTentativas() {
+        return tentativas;
+    }
+
+    public void setTentativas(int tentativas) {
+        this.tentativas = tentativas;
+    }
+
+    public LocalDateTime getCriadoEm() {
+        return criadoEm;
+    }
+
+    public void setCriadoEm(LocalDateTime criadoEm) {
+        this.criadoEm = criadoEm;
+    }
+
     public Usuario getUsuario() {
         return usuario;
     }
@@ -61,6 +88,4 @@ public class TokenResetarSenha {
     public Long getId() {
         return id;
     }
-
-    
 }

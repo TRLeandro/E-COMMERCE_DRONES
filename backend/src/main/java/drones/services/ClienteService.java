@@ -1,5 +1,8 @@
 package drones.services;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -34,6 +37,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 public class ClienteService implements ClienteServiceInterface {
+
+    public static final int TEMPO_EXPIRACAO_CODIGO_MINUTOS = 5;
+    public static final int MAX_TENTATIVAS_CODIGO = 5;
     
     @Inject
     AdminServiceInterface usuarioService;
@@ -138,33 +144,39 @@ public class ClienteService implements ClienteServiceInterface {
 
     @Override
     @Transactional
-    public void enviarRecuperacao( String email) {
-        
+    public void enviarRecuperacao(String email) {
         if (email == null || email.isBlank()) {
-            throw new ValidationException("Email não informado");
+            throw new ValidationException("Email não informado", "email");
         }
 
-        Usuario usuario = usuarioRepository.findByEmail(email);
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email);
 
-        if (usuario == null) {
-            throw new ValidationException("Email não encontrado");
+        if (usuario == null || !usuario.isAtivo()) {
+            throw new ValidationException("Email não encontrado", "email");
         }
 
-        String token = GerarToken.gerarToken();
+        tokenRepository.invalidarTokensAtivosDoUsuario(usuario.getId());
+
+        String codigo = GerarToken.gerarToken();
+        LocalDateTime agora = LocalDateTime.now();
 
         TokenResetarSenha reset = new TokenResetarSenha();
-        reset.setToken(token);
+        reset.setToken(codigo);
         reset.setUsuario(usuario);
         reset.setUsado(false);
-        reset.setExpiracao(LocalDateTime.now().plusMinutes(30));
+        reset.setTentativas(0);
+        reset.setCriadoEm(agora);
+        reset.setExpiracao(agora.plusMinutes(TEMPO_EXPIRACAO_CODIGO_MINUTOS));
 
         tokenRepository.persist(reset);
+
+        String emailCodificado = URLEncoder.encode(usuario.getEmail(), StandardCharsets.UTF_8);
         emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
                 EmailNotificacaoMessage.recuperacaoSenha(
                         usuario.getEmail(),
                         usuario.getNomeCompleto(),
-                        token,
-                        frontendUrl + "/resetar-senha")));
+                        codigo,
+                        frontendUrl + "/resetar-senha?email=" + emailCodificado)));
     }
 
     @Override
@@ -173,27 +185,55 @@ public class ClienteService implements ClienteServiceInterface {
         if (dto == null) {
             throw new ValidationException("Dados de redefinição de senha inválidos");
         }
+        if (dto.email() == null || dto.email().isBlank()) {
+            throw new ValidationException("Email não informado", "email");
+        }
         if (dto.token() == null || dto.token().isBlank()) {
-            throw new ValidationException("Token de redefinição não informado");
+            throw new ValidationException("Código de verificação não informado", "token");
         }
         if (dto.novaSenha() == null || dto.novaSenha().isBlank()) {
-            throw new ValidationException("Nova senha não pode estar vazia");
+            throw new ValidationException("Nova senha não pode estar vazia", "novaSenha");
         }
 
-        TokenResetarSenha reset = tokenRepository.findByToken(dto.token());
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(dto.email());
+        if (usuario == null || !usuario.isAtivo()) {
+            throw new ValidationException("Email não encontrado", "email");
+        }
+
+        TokenResetarSenha reset = tokenRepository.findAtivoMaisRecentePorUsuario(usuario.getId());
         if (reset == null) {
-            throw new ValidationException("Token inválido");
-        }
-
-        if (reset.isUsado()) {
-            throw new ValidationException("Token já utilizado");
+            throw new ValidationException("Código inválido ou expirado. Solicite um novo código.", "token");
         }
 
         if (reset.getExpiracao().isBefore(LocalDateTime.now())) {
-            throw new ValidationException("Token expirado");
+            tokenRepository.marcarComoUsadoEmNovaTransacao(reset.getId());
+            throw new ValidationException("Código expirado. Solicite um novo código.", "token");
         }
 
-        Usuario usuario = reset.getUsuario();
+        if (reset.getTentativas() >= MAX_TENTATIVAS_CODIGO) {
+            tokenRepository.marcarComoUsadoEmNovaTransacao(reset.getId());
+            throw new ValidationException("Número máximo de tentativas excedido. Solicite um novo código.", "token");
+        }
+
+        boolean codigoValido = MessageDigest.isEqual(
+                reset.getToken().getBytes(StandardCharsets.UTF_8),
+                dto.token().trim().getBytes(StandardCharsets.UTF_8));
+
+        if (!codigoValido) {
+            int tentativasAtualizadas = tokenRepository.registrarTentativaIncorreta(
+                    reset.getId(),
+                    MAX_TENTATIVAS_CODIGO);
+            int restantes = MAX_TENTATIVAS_CODIGO - tentativasAtualizadas;
+            if (restantes <= 0) {
+                throw new ValidationException(
+                        "Número máximo de tentativas excedido. Solicite um novo código.",
+                        "token");
+            }
+            throw new ValidationException(
+                    "Código inválido. Restam " + restantes + " tentativa(s).",
+                    "token");
+        }
+
         String keycloakId = resolverKeycloakId(usuario);
         keycloakIdentityProvider.updatePassword(keycloakId, dto.novaSenha());
         reset.setUsado(true);

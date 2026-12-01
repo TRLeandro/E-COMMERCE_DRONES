@@ -213,8 +213,8 @@ public class EmailService {
                 String html = baseInstance(recuperacaoSenhaTemplate, assunto, saudacao, "Redefinir senha", linkPadrao)
                         .data("tokenRecuperacao", token)
                         .render();
-                String texto = "Olá, %s. Utilize este token para redefinir sua senha (válido por 30 minutos): %s"
-                        .formatted(saudacao, token);
+                String texto = "Olá, %s. Utilize este código para redefinir sua senha (válido por 5 minutos): %s. Acesse: %s"
+                        .formatted(saudacao, token, linkPadrao);
                 yield new EmailRenderizado(assunto, html, texto);
             }
         };

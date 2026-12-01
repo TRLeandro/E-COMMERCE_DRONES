@@ -1,5 +1,6 @@
 package drones.repository;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +28,13 @@ public class UsuarioRepository implements PanacheRepository<Usuario> {
 
     public Usuario findByEmail(String email) {
         return find("email", email).firstResult();
+    }
+
+    public Usuario findByEmailIgnoreCase(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return find("lower(email) = ?1", email.trim().toLowerCase(Locale.ROOT)).firstResult();
     }
 
      @Transactional

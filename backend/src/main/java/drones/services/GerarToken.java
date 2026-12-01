@@ -1,16 +1,16 @@
 package drones.services;
 
-import java.util.Random;
+import java.security.SecureRandom;
 
-public class GerarToken {
+public final class GerarToken {
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    private GerarToken() {
+    }
+
     public static String gerarToken() {
-        Integer n1 = new Random().nextInt(10);
-        Integer n2 = new Random().nextInt(10);
-        Integer n3 = new Random().nextInt(10);
-        Integer n4 = new Random().nextInt(10);
-        Integer n5 = new Random().nextInt(10);
-        Integer n6 = new Random().nextInt(10);
-        return n1.toString() + n2.toString() + n3.toString()
-         + n4.toString() + n5.toString() + n6.toString();
+        int codigo = SECURE_RANDOM.nextInt(1_000_000);
+        return String.format("%06d", codigo);
     }
 }

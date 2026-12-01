@@ -13,12 +13,14 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -34,6 +36,8 @@ import jakarta.ws.rs.core.Response.Status;
 
 @ApplicationScoped
 public class KeycloakHttpClient implements KeycloakIdentityProvider {
+
+    private static final Logger LOG = Logger.getLogger(KeycloakHttpClient.class);
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -92,9 +96,30 @@ public class KeycloakHttpClient implements KeycloakIdentityProvider {
 
         HttpResponse<String> response = postForm(tokenEndpoint(), form);
         if (response.statusCode() == 400 || response.statusCode() == 401) {
+            KeycloakErrorDetails errorDetails = extractErrorDetails(response.body());
+            if (isAccountNotFullySetUp(errorDetails)) {
+                LOG.errorf(
+                        "Keycloak recusou autenticação por conta incompleta (HTTP %d, error=%s, description=%s). Verifique o User Profile e Required Actions do realm '%s'.",
+                        response.statusCode(),
+                        errorDetails.error(),
+                        errorDetails.errorDescription(),
+                        realm
+                );
+                throw new WebApplicationException(
+                        "Conta pendente de configuração no provedor de identidade",
+                        Status.BAD_GATEWAY
+                );
+            }
+            LOG.debugf(
+                    "Autenticação recusada pelo Keycloak (HTTP %d, error=%s, description=%s).",
+                    response.statusCode(),
+                    errorDetails.error(),
+                    errorDetails.errorDescription()
+            );
             throw new UnauthorizedException("Login ou senha inválidos");
         }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            LOG.errorf("Erro inesperado ao autenticar no Keycloak (HTTP %d).", response.statusCode());
             throw new WebApplicationException("Erro ao autenticar no provedor de identidade", Status.BAD_GATEWAY);
         }
         return parseTokenResponse(response.body());
@@ -542,6 +567,28 @@ public class KeycloakHttpClient implements KeycloakIdentityProvider {
     private String adminRealmUrl() {
         return serverUrl + "/admin/realms/" + encodePath(realm);
     }
+
+    private KeycloakErrorDetails extractErrorDetails(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return new KeycloakErrorDetails(null, null);
+        }
+        try {
+            JsonNode json = objectMapper.readTree(responseBody);
+            return new KeycloakErrorDetails(
+                    textOrNull(json, "error"),
+                    textOrNull(json, "error_description")
+            );
+        } catch (JsonProcessingException ex) {
+            return new KeycloakErrorDetails(null, null);
+        }
+    }
+
+    private static boolean isAccountNotFullySetUp(KeycloakErrorDetails details) {
+        return details.errorDescription() != null
+                && details.errorDescription().toLowerCase(Locale.ROOT).contains("account is not fully set up");
+    }
+
+    private record KeycloakErrorDetails(String error, String errorDescription) {}
 
     private static String textOrNull(JsonNode node, String field) {
         JsonNode child = node.get(field);
