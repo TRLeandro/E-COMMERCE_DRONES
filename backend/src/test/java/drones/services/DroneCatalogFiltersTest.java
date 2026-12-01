@@ -102,6 +102,41 @@ class DroneCatalogFiltersTest {
         assertThrows(ValidationException.class, () -> droneService.buscarCatalogo(0, 12, filtros));
     }
 
+    @Test
+    @TestTransaction
+    void deveBuscarPorTermoUnificadoEmNomeModeloOuMarcaComPaginacao() {
+        String sufixo = Long.toString(System.nanoTime());
+        Marca marca = new Marca();
+        marca.setNome("MarcaUnica" + sufixo);
+        marcaRepository.persist(marca);
+
+        Modelo modelo = new Modelo();
+        modelo.setNome("ModeloTermo" + sufixo);
+        modelo.setMarca(marca);
+        modeloRepository.persist(modelo);
+
+        Camera camera = new Camera();
+        camera.setMarca(marca);
+        camera.setModelo(modelo);
+        camera.setResolucao("4K");
+        cameraRepository.persist(camera);
+
+        Drone d1 = criarDrone("Alpha" + sufixo, marca, modelo, camera, true);
+        Drone d2 = criarDrone("BetaModeloTermo" + sufixo, marca, modelo, camera, true);
+        droneRepository.persist(d1);
+        droneRepository.persist(d2);
+
+        DroneCatalogFilters filtros = new DroneCatalogFilters(
+                null, null, null, null, null, null, null, null, null, null, null, "ModeloTermo" + sufixo);
+
+        List<Drone> pag0 = droneService.buscarCatalogo(0, 1, filtros);
+        List<Drone> pag1 = droneService.buscarCatalogo(1, 1, filtros);
+
+        assertEquals(2L, droneService.countCatalogo(filtros));
+        assertEquals(1, pag0.size());
+        assertEquals(1, pag1.size());
+    }
+
     private Drone criarDrone(String nome, Marca marca, Modelo modelo, Camera camera, boolean possuiGPS) {
         Drone drone = new Drone();
         drone.setNome(nome);

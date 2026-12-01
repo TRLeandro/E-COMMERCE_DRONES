@@ -211,6 +211,37 @@ class PedidoCicloVidaResourceTest {
                 .statusCode(422);
     }
 
+    @Test
+    @TestSecurity(user = "cliente", roles = "CLIENTE")
+    void deveExporDroneNomeNosItensDoPedidoDoCliente() {
+        given()
+                .when()
+                .get("/pedidos")
+                .then()
+                .statusCode(200)
+                .body("items[0].itens[0].droneNome", notNullValue());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "ADMIN")
+    void adminDeveFiltrarPedidosPorStatusNoServidorERejeitarStatusInvalido() {
+        given()
+                .queryParam("status", "PAGO")
+                .when()
+                .get("/pedidos/admin")
+                .then()
+                .statusCode(200)
+                .body("items[0].statusPedido", is("PAGO"))
+                .body("items[0].itens[0].droneNome", notNullValue());
+
+        given()
+                .queryParam("status", "STATUS_INEXISTENTE")
+                .when()
+                .get("/pedidos/admin")
+                .then()
+                .statusCode(422);
+    }
+
     private void aguardar(BooleanSupplier condicao) throws InterruptedException {
         long limite = System.nanoTime() + Duration.ofSeconds(5).toNanos();
         while (System.nanoTime() < limite) {

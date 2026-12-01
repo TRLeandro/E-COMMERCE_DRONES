@@ -27,6 +27,7 @@ import drones.exception.ValidationException;
 import drones.model.usuario.Perfil;
 import drones.services.KeycloakIdentityProvider.KeycloakTokenClaims;
 import drones.services.KeycloakIdentityProvider.KeycloakTokenResult;
+import jakarta.ws.rs.WebApplicationException;
 
 class KeycloakHttpClientTest {
 
@@ -50,6 +51,10 @@ class KeycloakHttpClientTest {
             lastTokenForm.set(body);
             if (body.contains("password=errada")) {
                 respondJson(exchange, 401, "{\"error\":\"invalid_grant\"}");
+                return;
+            }
+            if (body.contains("username=incompleto")) {
+                respondJson(exchange, 400, "{\"error\":\"invalid_grant\",\"error_description\":\"Account is not fully set up\"}");
                 return;
             }
             String jwt = fakeJwt("kc-user-1", "cliente", "cliente@example.com", "CLIENTE");
@@ -152,6 +157,15 @@ class KeycloakHttpClientTest {
     void deveLancarUnauthorizedQuandoKeycloakRecusarCredenciais() {
         assertThrows(UnauthorizedException.class, () -> client.authenticate("cliente", "errada"));
         assertFalse(client.verifyCredentials("cliente", "errada"));
+    }
+
+    @Test
+    void deveLancarBadGatewayQuandoKeycloakRetornarContaNaoConfigurada() {
+        WebApplicationException ex = assertThrows(
+                WebApplicationException.class,
+                () -> client.authenticate("incompleto", "123456")
+        );
+        assertEquals(502, ex.getResponse().getStatus());
     }
 
     @Test
