@@ -135,4 +135,28 @@ describe('AuthService', () => {
     expect(logoutReq.request.headers.get('Authorization')).toBe(`Bearer ${novoToken}`);
     logoutReq.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('calls password recovery and reset endpoints on backend', () => {
+    service.solicitarRecuperacaoSenha({ email: 'cliente@example.com' }).subscribe();
+    const forgotReq = httpMock.expectOne('http://localhost:8080/clientes/esqueci-senha');
+    expect(forgotReq.request.method).toBe('POST');
+    expect(forgotReq.request.body).toEqual({ email: 'cliente@example.com' });
+    forgotReq.flush(null);
+
+    service
+      .redefinirSenha({
+        email: 'cliente@example.com',
+        token: '482910',
+        novaSenha: 'novaSenha123',
+      })
+      .subscribe();
+    const resetReq = httpMock.expectOne('http://localhost:8080/clientes/resetar-senha');
+    expect(resetReq.request.method).toBe('POST');
+    expect(resetReq.request.body).toEqual({
+      email: 'cliente@example.com',
+      token: '482910',
+      novaSenha: 'novaSenha123',
+    });
+    resetReq.flush(null);
+  });
 });

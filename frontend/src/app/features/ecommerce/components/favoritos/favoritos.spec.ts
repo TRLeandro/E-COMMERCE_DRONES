@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Drone } from '../../../../core/models/drone/Drone';
 import { AuthService } from '../../../../core/services/auth/AuthService';
+import { CarrinhoService } from '../../../../core/services/CarrinhoService';
 import { DroneService } from '../../../../core/services/DroneService';
 import { FavoritoService } from '../../../../core/services/FavoritoService';
 import { Favoritos } from './favoritos';
@@ -77,5 +78,45 @@ describe('Favoritos', () => {
       { queryParams: { returnUrl: '/favoritos' } },
     );
     expect(favoritoService.listar).toHaveBeenCalledTimes(1);
+  });
+
+  it('exibe fallback app-drone-mark quando imagem do favorito falha e permite adicionar ao carrinho', () => {
+    localStorage.removeItem('skyline.carrinho');
+    const comImagem = Object.assign(new Drone(), {
+      id: 32,
+      nome: 'Drone com foto',
+      preco: 3500,
+      quantidadeDisponivel: 2,
+      imagens: [{ id: 1, caminho: '/quebrada.jpg', principal: true, ordem: 1 }],
+    });
+    const esgotado = Object.assign(new Drone(), {
+      id: 33,
+      nome: 'Drone esgotado',
+      preco: 4200,
+      quantidadeDisponivel: 0,
+      imagens: [],
+    });
+    droneService.obterUrlImagem.mockReturnValue('http://localhost:8080/quebrada.jpg');
+    component.drones.set([comImagem, esgotado]);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('.favorite-visual img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    img.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.favorite-visual img')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.favorite-visual app-drone-mark')).toHaveLength(2);
+
+    const botoesCarrinho = fixture.nativeElement.querySelectorAll('.favorite-cart-btn') as NodeListOf<HTMLButtonElement>;
+    expect(botoesCarrinho[0].disabled).toBe(false);
+    expect(botoesCarrinho[1].disabled).toBe(true);
+    expect(botoesCarrinho[1].textContent).toContain('Esgotado');
+
+    botoesCarrinho[0].click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(CarrinhoService).itens().map((i) => i.droneId)).toContain(32);
+    expect(fixture.nativeElement.textContent).toContain('Drone com foto foi adicionado ao carrinho.');
   });
 });

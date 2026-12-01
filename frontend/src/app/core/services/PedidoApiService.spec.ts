@@ -69,4 +69,12 @@ describe('PedidoApiService', () => {
     });
     statusReq.flush({ id: 12, statusPedido: 'ENVIADO', codigoRastreio: 'SKY999BR' });
   });
+
+  it('envia status opcional na listagem administrativa de pedidos', () => {
+    service.listarTodosAdmin(0, 10, 'PAGO').subscribe();
+
+    const req = http.expectOne('http://localhost:8080/pedidos/admin?page=0&pageSize=10&status=PAGO');
+    expect(req.request.method).toBe('GET');
+    req.flush({ items: [], page: 0, pageSize: 10, totalItems: 0, totalPages: 0 });
+  });
 });

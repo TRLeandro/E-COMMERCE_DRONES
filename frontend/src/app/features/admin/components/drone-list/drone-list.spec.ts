@@ -254,4 +254,19 @@ describe('DroneList', () => {
     expect(dialogMock.open).toHaveBeenCalledTimes(1);
     expect(droneServiceSpy.delete).not.toHaveBeenCalled();
   });
+
+  it('restaura o foco para o botão de filtros ao fechar o popover com Escape', async () => {
+    const triggerBtn = fixture.nativeElement.querySelector('.filter-trigger-btn') as HTMLButtonElement;
+    triggerBtn.click();
+    fixture.detectChanges();
+    expect(component.menuFiltrosAberto).toBe(true);
+    expect(fixture.nativeElement.querySelector('#drone-filter-popup')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    expect(component.menuFiltrosAberto).toBe(false);
+    expect(document.activeElement).toBe(triggerBtn);
+  });
 });

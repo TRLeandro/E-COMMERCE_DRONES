@@ -69,4 +69,17 @@ describe('Register', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Os dados informados são inválidos.');
     expect(authService.login).not.toHaveBeenCalled();
   });
+
+  it('permite exibir e ocultar a senha no cadastro', async () => {
+    const fixture = await criar();
+    const input = fixture.nativeElement.querySelector('#senha') as HTMLInputElement;
+    const toggle = fixture.nativeElement.querySelector('button[aria-label="Mostrar senha"]') as HTMLButtonElement;
+
+    expect(input.type).toBe('password');
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  });
 });

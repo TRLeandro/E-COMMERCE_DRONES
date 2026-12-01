@@ -54,4 +54,25 @@ describe('MinhaConta', () => {
     expect(localStorage.getItem('token')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
+
+  it('destaca o item Favoritos no menu lateral quando a rota /favoritos está ativa', async () => {
+    localStorage.setItem('token', token({ upn: 'ana', groups: ['CLIENTE'], exp: Math.floor(Date.now() / 1000) + 3600 }));
+    await TestBed.configureTestingModule({
+      imports: [MinhaConta],
+      providers: [provideRouter([{ path: 'favoritos', component: MinhaConta }]), provideHttpClient()],
+    }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/favoritos');
+
+    fixture = TestBed.createComponent(MinhaConta);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const linkFavoritos = (fixture.nativeElement as HTMLElement).querySelector('a[href="/favoritos"]');
+    expect(linkFavoritos).not.toBeNull();
+    expect(linkFavoritos?.getAttribute('aria-current')).toBe('page');
+    expect(linkFavoritos?.classList.contains('!bg-mist-green')).toBe(true);
+  });
 });

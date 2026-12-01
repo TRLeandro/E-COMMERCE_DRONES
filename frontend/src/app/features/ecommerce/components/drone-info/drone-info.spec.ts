@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AvaliacaoService } from '../../../../core/services/AvaliacaoService';
 import { Drone } from '../../../../core/models/drone/Drone';
 import { AuthService } from '../../../../core/services/auth/AuthService';
@@ -279,5 +279,48 @@ describe('DroneInfo', () => {
 
     expect(errorFixture.nativeElement.querySelector('[role="alert"]')?.textContent)
       .toContain('não foi encontrado');
+  });
+
+  it('não duplica landmark <main>, usa role="img" nas estrelas e exibe skeleton durante carregamento', () => {
+    expect(fixture.nativeElement.querySelector('main')).toBeNull();
+
+    component.avaliacoes.set([{
+      id: 9,
+      nota: 4,
+      comentario: 'Excelente estabilidade',
+      nomeCliente: 'Carlos',
+      dataAvaliacao: '2026-11-09T12:00:00',
+      usuarioId: 5,
+      droneId: 17,
+    }]);
+    fixture.detectChanges();
+
+    const stars = fixture.nativeElement.querySelector('.review-stars') as HTMLElement;
+    expect(stars.getAttribute('role')).toBe('img');
+    expect(stars.getAttribute('aria-label')).toBe('4 de 5 estrelas');
+
+    const pendente$ = new Subject<Drone>();
+    droneService.findByIdEcommerce.mockReturnValueOnce(pendente$.asObservable());
+    const loadingFixture = TestBed.createComponent(DroneInfo);
+    loadingFixture.detectChanges();
+
+    const skeleton = loadingFixture.nativeElement.querySelector('[role="status"]');
+    expect(skeleton?.querySelector('.animate-pulse')).not.toBeNull();
+    expect(skeleton?.querySelector('.sr-only')?.textContent).toContain('Carregando detalhes do drone');
+  });
+
+  it('exibe preço original riscado, badge de desconto e preço promocional quando vigente', () => {
+    const atual = component.drone() as Drone;
+    component.drone.set(Object.assign(new Drone(), atual, {
+      preco: 5000,
+      precoPromocional: 4250,
+      percentualDesconto: 15,
+      nomePromocao: 'Semana Skyline',
+    }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('-15% · Semana Skyline');
+    expect(fixture.nativeElement.querySelector('.line-through')?.textContent).toContain('5.000,00');
+    expect(fixture.nativeElement.querySelector('.product-price')?.textContent).toContain('4.250,00');
   });
 });

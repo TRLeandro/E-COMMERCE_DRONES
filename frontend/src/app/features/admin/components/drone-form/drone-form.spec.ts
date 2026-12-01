@@ -399,4 +399,28 @@ describe('DroneForm', () => {
     expect(snackBarMock.open).toHaveBeenCalledWith('Drone excluído com sucesso!', 'Ok', expect.any(Object));
     expect(router.navigate).toHaveBeenCalledWith(['/admin/drones']);
   });
+
+  it('exibe checkbox possuiCamera na etapa 3 e condiciona exibição do select de câmera', async () => {
+    await criarComponente();
+
+    expect(fixture.nativeElement.textContent).toContain('Possui câmera');
+    expect(fixture.nativeElement.querySelector('mat-select[formControlName="cameraId"]')).toBeNull();
+
+    component.form.controls['possuiCamera'].setValue(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('mat-select[formControlName="cameraId"]')).not.toBeNull();
+  });
+
+  it('indica etapas inválidas e oferece atalho na revisão quando formulário tem pendências', async () => {
+    await criarComponente();
+
+    const stepper = fixture.debugElement.query(By.directive(MatStepper)).componentInstance as MatStepper;
+    component.avancarEtapa(stepper, 0);
+    fixture.detectChanges();
+
+    expect(component.etapaTemErro(0)).toBe(true);
+    expect(component.etapasInvalidas().map((e) => e.indice)).toContain(0);
+    expect(fixture.nativeElement.textContent).toContain('Ir para Informações básicas');
+  });
 });

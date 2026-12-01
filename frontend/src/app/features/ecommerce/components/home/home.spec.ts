@@ -159,7 +159,7 @@ describe('Home', () => {
     );
   });
 
-  it('searches both drone name and model and displays unique results', async () => {
+  it('searches using unified termo query parameter on the server', async () => {
     const namedDrone = criarDrone({
       id: 3,
       nome: 'Drone encontrado pelo nome',
@@ -172,9 +172,9 @@ describe('Home', () => {
       preco: 2500,
       imagens: [],
     });
-    droneService.findAllEcommerce
-      .mockReturnValueOnce(of({ items: [namedDrone], totalPages: 1 }))
-      .mockReturnValueOnce(of({ items: [modelDrone], totalPages: 1 }));
+    droneService.findAllEcommerce.mockReturnValueOnce(
+      of({ items: [namedDrone, modelDrone], page: 0, pageSize: 12, totalItems: 2, totalPages: 1 }),
+    );
 
     TestBed.inject(EcommerceCatalogSearchService).search('Mavic');
     await fixture.whenStable();
@@ -184,13 +184,7 @@ describe('Home', () => {
       2,
       0,
       12,
-      expect.objectContaining({ nome: 'Mavic' }),
-    );
-    expect(droneService.findAllEcommerce).toHaveBeenNthCalledWith(
-      3,
-      0,
-      12,
-      expect.objectContaining({ modelo: 'Mavic' }),
+      expect.objectContaining({ termo: 'Mavic' }),
     );
     expect(fixture.nativeElement.querySelectorAll('.drone-card')).toHaveLength(2);
   });
@@ -345,5 +339,55 @@ describe('Home', () => {
 
     expect(TestBed.inject(ComparacaoService).quantidade()).toBe(3);
     expect(component.mensagemComparacao()).toContain('Remova um para incluir Drone 54');
+  });
+
+  it('pagina corretamente a busca textual via servidor além da primeira página e exibe preço promocional', async () => {
+    const pag0 = Array.from({ length: 12 }, (_, i) =>
+      criarDrone({ id: 100 + i, nome: `Mavic Nome ${i + 1}`, preco: 3000, imagens: [] }),
+    );
+    const pag1 = [
+      criarDrone({
+        id: 200,
+        nome: 'Autel Modelo Mavic',
+        preco: 4000,
+        precoPromocional: 3200,
+        percentualDesconto: 20,
+        nomePromocao: 'Oferta Skyline',
+        imagens: [],
+      }),
+    ];
+
+    droneService.findAllEcommerce.mockImplementation((page: number) =>
+      of({
+        items: page === 0 ? pag0 : pag1,
+        page,
+        pageSize: 12,
+        totalItems: 13,
+        totalPages: 2,
+      }),
+    );
+
+    TestBed.inject(EcommerceCatalogSearchService).search('Mavic');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.paginaAtual()).toBe(0);
+    expect(component.totalItens()).toBe(13);
+    expect(component.totalPaginas()).toBe(2);
+    expect(component.drones()).toHaveLength(12);
+
+    component.irParaPagina(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(droneService.findAllEcommerce).toHaveBeenLastCalledWith(
+      1,
+      12,
+      expect.objectContaining({ termo: 'Mavic' }),
+    );
+    expect(component.paginaAtual()).toBe(1);
+    expect(component.drones()).toHaveLength(1);
+    expect(fixture.nativeElement.textContent).toContain('-20%');
+    expect(fixture.nativeElement.querySelector('.current-price')?.textContent).toContain('3.200,00');
   });
 });

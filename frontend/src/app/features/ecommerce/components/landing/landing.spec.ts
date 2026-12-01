@@ -139,4 +139,23 @@ describe('Landing', () => {
     expect(rotoresHero).toHaveLength(4);
     expect(rotoresVoo).toHaveLength(4);
   });
+
+  it('não mantém loop contínuo de requestAnimationFrame quando a landing está em repouso', async () => {
+    droneService.findAllEcommerce.mockReturnValue(of({ items: [], totalPages: 0 }));
+    const callbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      callbacks.push(cb);
+      return callbacks.length;
+    });
+
+    await criar();
+    const agendamentosIniciais = rafSpy.mock.calls.length;
+    expect(agendamentosIniciais).toBeGreaterThanOrEqual(1);
+
+    const ultimoCb = callbacks.at(-1);
+    ultimoCb?.(16);
+
+    expect(rafSpy.mock.calls.length).toBe(agendamentosIniciais);
+    rafSpy.mockRestore();
+  });
 });

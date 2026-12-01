@@ -160,4 +160,43 @@ describe('PedidoList', () => {
     expect(pedidoApi.cancelarPedido).toHaveBeenCalledWith(30);
     expect(el.textContent).toContain('Cancelado');
   });
+
+  it('consulta o servidor por status ao clicar nos chips de filtro e exibe o total real retornado', async () => {
+    const pago = criarPedido({ id: 30, statusPedido: 'PAGO' });
+    const pendente = criarPedido({ id: 31, statusPedido: 'PENDENTE' });
+    pedidoApi.listarTodosAdmin
+      .mockReturnValueOnce(of({ items: [pago, pendente], page: 0, pageSize: 10, totalItems: 12, totalPages: 2 }))
+      .mockReturnValueOnce(of({ items: [pago], page: 0, pageSize: 10, totalItems: 5, totalPages: 1 }));
+
+    await TestBed.configureTestingModule({
+      imports: [PedidoList],
+      providers: [{ provide: PedidoApiService, useValue: pedidoApi }],
+    })
+      .overrideComponent(PedidoList, {
+        set: {
+          providers: [
+            { provide: MatDialog, useValue: dialogMock },
+            { provide: MatSnackBar, useValue: snackBarMock },
+          ],
+        },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(PedidoList);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const filtroPago = Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === 'Pagos') as HTMLButtonElement;
+    filtroPago.click();
+    fixture.detectChanges();
+
+    expect(pedidoApi.listarTodosAdmin).toHaveBeenNthCalledWith(1, 0, 10, null);
+    expect(pedidoApi.listarTodosAdmin).toHaveBeenNthCalledWith(2, 0, 10, 'PAGO');
+    expect(filtroPago.getAttribute('aria-pressed')).toBe('true');
+    expect(el.textContent).toContain('5 pedidos');
+    expect(el.textContent).toContain('(Pagos)');
+  });
 });

@@ -92,6 +92,7 @@ describe('Carrinho', () => {
   const pedidoApi = {
     obterPagamentoAtual: vi.fn((_pedidoId: number) => of(pagamentoCartaoPendente)),
     sincronizarPagamento: vi.fn((_pedidoId: number) => of(pedidoPago)),
+    retentarPagamento: vi.fn((_pedidoId: number, metodo: string) => of({ ...pagamentoPixPendente, metodo })),
   };
   const enderecoApi = {
     listar: vi.fn(() => of({ items: [endereco], page: 0, pageSize: 100, totalItems: 1, totalPages: 1 })),
@@ -286,5 +287,82 @@ describe('Carrinho', () => {
 
     expect(pedidoApi.sincronizarPagamento).toHaveBeenCalledWith(99);
     expect(fixture.nativeElement.textContent).toContain('Pedido #99 confirmado');
+  });
+
+  it('exibe fallback na imagem quebrada, permite retentar pagamento recusado inline e anuncia cópia do PIX', async () => {
+    const service = TestBed.inject(CarrinhoService);
+    service.adicionar(Object.assign(new Drone(), {
+      id: 8,
+      nome: 'Drone com imagem quebrada',
+      preco: 1500,
+      quantidadeDisponivel: 3,
+      imagens: [{ id: 5, caminho: '/falha.jpg', principal: true, ordem: 1 }],
+    }));
+    authService.isAuthenticated.mockReturnValue(true);
+
+    const fixture = TestBed.createComponent(Carrinho);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img[alt="Drone com imagem quebrada"]') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    img.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('img[alt="Drone com imagem quebrada"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-drone-mark')).not.toBeNull();
+
+    pedidoApi.obterPagamentoAtual.mockReturnValueOnce(of({
+      ...pagamentoCartaoPendente,
+      statusPagamento: 'RECUSADO',
+      motivoRecusa: 'Cartão recusado pelo emissor',
+    }));
+    pedidoApi.retentarPagamento.mockReturnValueOnce(of(pagamentoPixPendente));
+
+    const checkoutButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent.includes('Continuar para finalizar')) as HTMLButtonElement;
+    checkoutButton.click();
+    fixture.detectChanges();
+
+    const continueButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent.includes('Continuar para pagamento')) as HTMLButtonElement;
+    continueButton.click();
+    fixture.detectChanges();
+
+    const createOrderButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent.includes('Finalizar pedido')) as HTMLButtonElement;
+    createOrderButton.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Pagamento recusado');
+    const retryPixBtn = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent.includes('Retentar via PIX')) as HTMLButtonElement;
+    expect(retryPixBtn).toBeTruthy();
+
+    retryPixBtn.click();
+    fixture.detectChanges();
+
+    expect(pedidoApi.retentarPagamento).toHaveBeenCalledWith(99, 'PIX');
+    expect(fixture.nativeElement.textContent).toContain('000201010212PIXASAAS');
+
+    const descriptorOriginal = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    try {
+      const writeText = vi.fn().mockResolvedValueOnce(undefined);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+
+      const copyBtn = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+        .find((button) => button.textContent.includes('Copiar código PIX')) as HTMLButtonElement;
+      copyBtn.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[role="status"][aria-live="polite"]')?.textContent)
+        .toContain('Código PIX copiado para a área de transferência.');
+    } finally {
+      if (descriptorOriginal) {
+        Object.defineProperty(navigator, 'clipboard', descriptorOriginal);
+      } else {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      }
+    }
   });
 });

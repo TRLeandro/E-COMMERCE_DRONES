@@ -80,4 +80,27 @@ describe('Login', () => {
     expect(botao.disabled).toBe(true);
     expect(botao.textContent).toContain('Entrando');
   });
+
+  it('exibe link para /esqueci-senha na tela de login', async () => {
+    const fixture = await criar();
+    const link = fixture.nativeElement.querySelector('a[href="/esqueci-senha"]') as HTMLAnchorElement | null;
+    expect(link).not.toBeNull();
+    expect(link?.textContent).toContain('Esqueci minha senha');
+  });
+
+  it('permite exibir e ocultar a senha pelo botão acessível', async () => {
+    const fixture = await criar();
+    const input = fixture.nativeElement.querySelector('#senha') as HTMLInputElement;
+    const toggle = fixture.nativeElement.querySelector('button[aria-label="Mostrar senha"]') as HTMLButtonElement;
+
+    expect(input.type).toBe('password');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar senha');
+  });
 });

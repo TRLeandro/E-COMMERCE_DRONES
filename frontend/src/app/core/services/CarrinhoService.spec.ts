@@ -56,4 +56,11 @@ describe('CarrinhoService', () => {
     expect(service.itens().map((item) => item.droneId)).toEqual([2]);
     expect(service.subtotal()).toBe(2000);
   });
+
+  it('usa o precoPromocional vigente ao adicionar drone ao carrinho', () => {
+    const promo = Object.assign(criarDrone(9, 5000, 3), { precoPromocional: 4250 });
+    expect(service.adicionar(promo)).toBe('adicionado');
+    expect(service.itens()[0].preco).toBe(4250);
+    expect(service.subtotal()).toBe(4250);
+  });
 });

@@ -108,4 +108,35 @@ describe('EcommerceLayout', () => {
     fixture.detectChanges();
     expect(searchToggle.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('inclui Meus pedidos no menu da conta, no drawer mobile autenticado e no rodapé', async () => {
+    const header = await criar(token({ upn: 'maria', groups: ['CLIENTE'], exp: futuro }));
+
+    const menuToggle = header.querySelector('.mobile-menu-toggle') as HTMLButtonElement;
+    menuToggle.click();
+    fixture.detectChanges();
+    expect(header.querySelector('#mobile-store-drawer a[href="/minha-conta/pedidos"]')).not.toBeNull();
+    expect(header.querySelector('footer a[href="/minha-conta/pedidos"]')).not.toBeNull();
+
+    (header.querySelector('.account-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const menu = document.querySelector('.account-menu') as HTMLElement;
+    expect(menu.querySelector('a[href="/minha-conta/pedidos"]')).not.toBeNull();
+  });
+
+  it('restaura o foco para o botão do menu mobile ao fechar com Escape', async () => {
+    const header = await criar(null);
+    const menuToggle = header.querySelector('.mobile-menu-toggle') as HTMLButtonElement;
+
+    menuToggle.click();
+    fixture.detectChanges();
+    expect(header.querySelector('#mobile-store-drawer')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    expect(header.querySelector('#mobile-store-drawer')).toBeNull();
+    expect(document.activeElement).toBe(menuToggle);
+  });
 });

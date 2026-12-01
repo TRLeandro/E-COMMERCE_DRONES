@@ -66,4 +66,13 @@ describe('DroneService', () => {
     expect(request.request.method).toBe('GET');
     request.flush({ id: 17, nome: 'Drone de detalhes', imagens: [] });
   });
+
+  it('envia o parâmetro unificado termo ao buscar o catálogo público', () => {
+    service.findAllEcommerce(1, 12, { termo: ' Air 3 ' }).subscribe();
+
+    const request = httpTestingController.expectOne((req) => req.url === 'http://localhost:8080/drones');
+    expect(request.request.params.get('termo')).toBe('Air 3');
+    expect(request.request.params.get('page')).toBe('1');
+    request.flush({ items: [], page: 1, pageSize: 12, totalItems: 0, totalPages: 0 });
+  });
 });

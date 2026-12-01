@@ -177,4 +177,92 @@ describe('MeusPedidos', () => {
     expect(pedidoApi.cancelarPedido).toHaveBeenCalledWith(10);
     expect(snackBarMock.open).toHaveBeenCalled();
   });
+
+  it('renderiza h1 semântico e não exibe estado vazio quando ocorre erro ao carregar', async () => {
+    await TestBed.configureTestingModule({
+      imports: [MeusPedidos],
+      providers: [provideRouter([]), { provide: PedidoApiService, useValue: pedidoApi }],
+    }).compileComponents();
+    pedidoApi.listarMeusPedidos.mockReturnValue(throwError(() => new Error('Network')));
+
+    fixture = TestBed.createComponent(MeusPedidos);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Meus pedidos');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Não foi possível carregar seus pedidos.');
+    expect(fixture.nativeElement.textContent).not.toContain('Você ainda não fez pedidos');
+  });
+
+  it('anuncia cópia do código PIX via aria-live e trata falha da área de transferência', async () => {
+    const pedidoPix = criarPedido({ id: 10 });
+    const el = await montar({ items: [pedidoPix], page: 0, pageSize: 10, totalItems: 1, totalPages: 1 });
+    const descriptorOriginal = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
+    try {
+      const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Denied'));
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+
+      const copyBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+        .find((b) => b.textContent?.includes('Copiar código PIX')) as HTMLButtonElement;
+
+      copyBtn.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(el.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain('copiado para a área de transferência');
+
+      copyBtn.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(el.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain('Copie o código PIX manualmente');
+    } finally {
+      if (descriptorOriginal) {
+        Object.defineProperty(navigator, 'clipboard', descriptorOriginal);
+      } else {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      }
+    }
+  });
+
+  it('mantém contenção horizontal e quebra de linha para código PIX copia-e-cola longo', async () => {
+    const codigoLongo = '00020101021226820014br.gov.bcb.pix2560pix-h.asaas.com/qr/cobv/a12df318-3709-492d-b697-011cac5f69035204000053039865802BR5925SKYLINE6009PALMAS62070503***6304ABCD';
+    const pedido = criarPedido({
+      id: 3,
+      ultimoPagamento: {
+        id: 5,
+        metodo: 'PIX',
+        valor: 11698.2,
+        statusPagamento: 'PENDENTE',
+        invoiceUrl: null,
+        motivoRecusa: null,
+        criadoEm: '2026-12-01T17:14:00',
+        pagoEm: null,
+        pixQrCodeBase64: 'AAA',
+        pixCopiaECola: codigoLongo,
+        pixExpiracao: '2026-12-02T17:14:00',
+      },
+    });
+    const el = await montar({ items: [pedido], page: 0, pageSize: 10, totalItems: 1, totalPages: 1 });
+
+    const lista = el.querySelector('.grid-cols-1');
+    const card = el.querySelector('article');
+    const codigoEl = Array.from(el.querySelectorAll('p')).find((p) => p.textContent?.includes(codigoLongo));
+
+    expect(lista).toBeTruthy();
+    expect(card?.classList.contains('min-w-0')).toBe(true);
+    expect(codigoEl?.classList.contains('break-all')).toBe(true);
+    expect(codigoEl?.classList.contains('truncate')).toBe(false);
+  });
+
+  it('exibe o nome do drone como link para /drone-info/:id quando droneNome estiver presente', async () => {
+    const pedido = criarPedido({
+      id: 15,
+      itens: [{ id: 1, droneId: 7, droneNome: 'Drone DJI Mini 4 Pro', quantidade: 2, precoUnitario: 5000, subtotal: 10000 }],
+    });
+    const el = await montar({ items: [pedido], page: 0, pageSize: 10, totalItems: 1, totalPages: 1 });
+
+    const linkDrone = el.querySelector('a[href="/drone-info/7"]');
+    expect(linkDrone?.textContent).toContain('Drone DJI Mini 4 Pro');
+  });
 });
