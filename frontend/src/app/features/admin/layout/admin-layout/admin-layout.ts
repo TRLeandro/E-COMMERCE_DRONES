@@ -47,6 +47,12 @@ export class AdminLayoutComponent implements OnInit {
 
   readonly navGroups: NavGroup[] = [
     {
+      titulo: 'Visão Geral',
+      itens: [
+        { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
+      ],
+    },
+    {
       titulo: 'Catálogo',
       itens: [
         { label: 'Drones', route: '/admin/drones', icon: 'flight_takeoff' },

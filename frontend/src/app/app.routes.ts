@@ -132,7 +132,15 @@ export const routes: Routes = [
       import('./features/admin/layout/admin-layout/admin-layout').then((m) => m.AdminLayoutComponent),
     canActivate: [adminGuard],
     children: [
-      { path: '', redirectTo: 'drones', pathMatch: 'full' },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+
+      // Dashboard / Relatórios
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/admin/components/dashboard/admin-dashboard').then((m) => m.AdminDashboard),
+        title: 'Dashboard',
+      },
 
       // Drones
       {

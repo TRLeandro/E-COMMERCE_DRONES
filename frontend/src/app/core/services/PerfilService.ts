@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PerfilUsuario } from '../models/perfil/PerfilUsuario';
 import { AtualizarPerfilRequest } from '../models/perfil/AtualizarPerfilRequest';
+import { environment } from '../../../environments/environment';
 
 export interface AlterarSenhaRequest {
   senhaAtual: string;
@@ -16,7 +17,7 @@ export class PerfilService {
 
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://localhost:8080';
+  private readonly apiUrl = environment.apiUrl;
 
   obterPerfil(): Observable<PerfilUsuario> {
     return this.http.get<PerfilUsuario>(

@@ -110,7 +110,11 @@ function isPublicReadRequest(req: HttpRequest<unknown>): boolean {
 }
 
 function extrairPath(url: string): string {
-  return new URL(url, 'http://localhost').pathname;
+  const pathname = new URL(url, 'http://localhost').pathname;
+  if (pathname === '/api') {
+    return '/';
+  }
+  return pathname.startsWith('/api/') ? pathname.slice(4) : pathname;
 }
 
 function lerTokenLocal(): string | null {

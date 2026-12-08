@@ -3,11 +3,12 @@ import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { PagedResponse } from "../models/PagedResponse";
 import { Camera } from "../models/camera/Camera";
+import { environment } from "../../../environments/environment";
 
 @Injectable({providedIn: 'root'})
 export class CameraService {
-    private readonly apiUrl = 'http://localhost:8080/cameras/admin';
-    private readonly apiUrlEcommerce = 'http://localhost:8080/cameras';
+    private readonly apiUrl = `${environment.apiUrl}/cameras/admin`;
+    private readonly apiUrlEcommerce = `${environment.apiUrl}/cameras`;
 
     constructor(private http: HttpClient) { }
     

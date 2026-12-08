@@ -7,6 +7,7 @@ import { LoginRequest } from '../../models/auth/LoginRequest';
 import { LoginResponse } from '../../models/auth/LoginResponse';
 import { RegisterRequest } from '../../models/auth/RegisterRequest';
 import { ResetarSenhaRequest } from '../../models/auth/ResetarSenhaRequest';
+import { environment } from '../../../../environments/environment';
 
 /** Perfis emitidos pelo Keycloak/backend para controle de acesso. */
 export type PerfilAcesso = 'ADMIN' | 'CLIENTE';
@@ -24,7 +25,7 @@ const CHAVE_REFRESH_TOKEN = 'refreshToken';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080';
+  private readonly apiUrl = environment.apiUrl;
 
   /** Token atual; o cabeçalho da loja e o painel reagem a ele sem recarregar a página. */
   private readonly token = signal<string | null>(lerArmazenamento(CHAVE_TOKEN));

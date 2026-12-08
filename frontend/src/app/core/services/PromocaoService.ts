@@ -3,11 +3,12 @@ import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { PromocaoRequest } from "../models/promocao/PromocaoRequest";
 import { PagedResponse } from "./DroneService";
+import { environment } from "../../../environments/environment";
 
 @Injectable({ providedIn: 'root' })
 export class PromocaoService {
-    private readonly apiUrl = 'http://localhost:8080/promocoes/admin';
-    private readonly apiUrlEcommerce = 'http://localhost:8080/promocoes';
+    private readonly apiUrl = `${environment.apiUrl}/promocoes/admin`;
+    private readonly apiUrlEcommerce = `${environment.apiUrl}/promocoes`;
 
     constructor(private http: HttpClient) { }
 

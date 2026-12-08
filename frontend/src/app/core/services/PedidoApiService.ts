@@ -9,11 +9,12 @@ import {
   StatusLogisticoAdmin,
   StatusPedido,
 } from '../models/checkout/Checkout';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class PedidoApiService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/pedidos';
+  private readonly apiUrl = `${environment.apiUrl}/pedidos`;
 
   listarMeusPedidos(page = 0, pageSize = 10): Observable<PagedResponse<PedidoDetalhe>> {
     const params = new HttpParams()

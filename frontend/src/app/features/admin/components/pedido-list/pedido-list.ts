@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -45,6 +46,7 @@ export class PedidoList implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly pedidos = signal<PedidoDetalhe[]>([]);
   readonly filtroStatus = signal<FiltroStatusAdmin>('TODOS');
@@ -78,6 +80,12 @@ export class PedidoList implements OnInit {
   readonly classeBadgeStatusPagamento = classeBadgeStatusPagamento;
 
   ngOnInit(): void {
+    const statusUrl = this.route?.snapshot.queryParamMap.get('status')?.toUpperCase() as
+      | FiltroStatusAdmin
+      | undefined;
+    if (statusUrl && this.opcoesFiltro.some((opcao) => opcao.valor === statusUrl)) {
+      this.filtroStatus.set(statusUrl);
+    }
     this.carregarPedidos();
   }
 

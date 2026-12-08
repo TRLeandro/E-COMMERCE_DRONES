@@ -3,11 +3,12 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PagedResponse } from '../models/PagedResponse';
 import { Marca } from '../models/marca/Marca';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class MarcaService {
-  private readonly apiUrl = 'http://localhost:8080/marcas/admin';
-  private readonly apiUrlEcommerce = 'http://localhost:8080/marcas';
+  private readonly apiUrl = `${environment.apiUrl}/marcas/admin`;
+  private readonly apiUrlEcommerce = `${environment.apiUrl}/marcas`;
 
   constructor(private http: HttpClient) {}
 

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { Endereco } from '../models/endereco/Endereco';
 import { EnderecoRequest } from '../models/endereco/EnderecoRequest';
 import { PagedResponse } from '../models/PagedResponse';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +14,7 @@ export class EnderecoApiService {
 
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://localhost:8080/clientes';
+  private readonly apiUrl = `${environment.apiUrl}/clientes`;
 
   listar(
     page: number = 0,

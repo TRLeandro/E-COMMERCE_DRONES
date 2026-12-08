@@ -3,11 +3,12 @@ import { Injectable } from "@angular/core";
 import { Administrador } from "../models/administrador/Administrado";
 import { Observable } from "rxjs";
 import { PagedResponse } from "../models/PagedResponse";
+import { environment } from "../../../environments/environment";
 
 @Injectable({providedIn: 'root'})
 export class AdministradorService{
-    private readonly apiUrl = 'http://localhost:8080/usuarios/admin';
-    private readonly apiUrlEcommerce = 'http://localhost:8080/usuarios';
+    private readonly apiUrl = `${environment.apiUrl}/usuarios/admin`;
+    private readonly apiUrlEcommerce = `${environment.apiUrl}/usuarios`;
 
     constructor(private http: HttpClient){}
 

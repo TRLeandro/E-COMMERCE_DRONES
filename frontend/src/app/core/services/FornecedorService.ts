@@ -3,11 +3,12 @@ import { Injectable } from "@angular/core";
 import { Fornecedor } from "../models/fornecedor/FornecedorRequest";
 import { Observable } from "rxjs";
 import { PagedResponse } from "../models/PagedResponse";
+import { environment } from "../../../environments/environment";
 
 @Injectable({providedIn: 'root'})
 export class FornecedorService{
-    private readonly apiUrl = 'http://localhost:8080/fornecedores/admin';
-    private readonly apiUrlEcommerce = 'http://localhost:8080/fornecedores';
+    private readonly apiUrl = `${environment.apiUrl}/fornecedores/admin`;
+    private readonly apiUrlEcommerce = `${environment.apiUrl}/fornecedores`;
 
     constructor(private http: HttpClient){}
 

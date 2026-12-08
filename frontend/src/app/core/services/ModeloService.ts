@@ -3,11 +3,12 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PagedResponse } from '../models/PagedResponse';
 import { Modelo } from '../models/modelo/Modelo';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class ModeloService {
-  private readonly apiUrl = 'http://localhost:8080/modelos/admin';
-  private readonly apiUrlEcommerce = 'http://localhost:8080/modelos';
+  private readonly apiUrl = `${environment.apiUrl}/modelos/admin`;
+  private readonly apiUrlEcommerce = `${environment.apiUrl}/modelos`;
 
   constructor(private http: HttpClient) {}
 

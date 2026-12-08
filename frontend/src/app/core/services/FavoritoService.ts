@@ -3,10 +3,11 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Drone } from '../models/drone/Drone';
 import { PagedResponse } from '../models/PagedResponse';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class FavoritoService {
-  private readonly apiUrl = 'http://localhost:8080/favoritos';
+  private readonly apiUrl = `${environment.apiUrl}/favoritos`;
 
   constructor(private readonly http: HttpClient) {}
 

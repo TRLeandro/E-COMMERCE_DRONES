@@ -2,11 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CheckoutRequest, CheckoutResponse, MetodoPagamentoCheckout } from '../models/checkout/Checkout';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class CheckoutApiService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/pedidos';
+  private readonly apiUrl = `${environment.apiUrl}/pedidos`;
 
   finalizar(dados: CheckoutRequest): Observable<CheckoutResponse> {
     return this.http.post<CheckoutResponse>(`${this.apiUrl}/checkout`, dados);

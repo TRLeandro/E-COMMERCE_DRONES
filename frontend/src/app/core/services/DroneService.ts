@@ -6,6 +6,7 @@ import { Observable, map } from 'rxjs';
 import { PagedResponse } from '../models/PagedResponse';
 import { DroneImagem } from '../models/drone/Drone';
 import { DroneCatalogFilters } from '../models/drone/DroneCatalogFilters';
+import { environment } from '../../../environments/environment';
 
 export type { PagedResponse };
 
@@ -19,8 +20,8 @@ export interface DroneFiltroParams {
 
 @Injectable({ providedIn: 'root' })
 export class DroneService {
-  private readonly apiUrl = 'http://localhost:8080/drones/admin';
-  private readonly apiUrlEcommerce = 'http://localhost:8080/drones';
+  private readonly apiUrl = `${environment.apiUrl}/drones/admin`;
+  private readonly apiUrlEcommerce = `${environment.apiUrl}/drones`;
 
   constructor(private http: HttpClient) { }
 
@@ -175,6 +176,8 @@ export class DroneService {
       return imagem.caminho;
     }
 
-    return `http://localhost:8080${imagem.caminho.startsWith('/') ? '' : '/'}${imagem.caminho}`;
+    const base = environment.apiUrl.replace(/\/+$/, '');
+    const caminho = imagem.caminho.startsWith('/') ? imagem.caminho : `/${imagem.caminho}`;
+    return `${base}${caminho}`;
   }
 }
