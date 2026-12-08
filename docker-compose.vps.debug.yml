@@ -1,0 +1,13 @@
+# Override opcional de diagnóstico para inspecionar Mailpit e RabbitMQ localmente.
+# Uso:
+#   docker compose -f docker-compose.vps.yml -f docker-compose.vps.debug.yml up -d
+#   (ou com podman compose)
+
+services:
+  mailpit:
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  rabbitmq:
+    ports:
+      - "127.0.0.1:15672:15672"

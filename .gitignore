@@ -1,3 +1,17 @@
 .aws-emulator/
 target/
 .vscode/
+
+# Segredos, variáveis de ambiente e credenciais locais (VPS / produção)
+.env
+.env.vps
+.env.azure
+.env.*.local
+*.key
+*.pem
+
+# Backups de banco de dados
+backups/
+*.sql.gz
+
+.quarkus

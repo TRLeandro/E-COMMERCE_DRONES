@@ -1,0 +1,45 @@
+# ==============================================================================
+# Caddy — Proxy Reverso HTTPS Automático (Let's Encrypt) para VM Azure
+# ==============================================================================
+# O domínio gratuito da VM Azure (ex.: skyline-drones-api.brazilsouth.cloudapp.azure.com)
+# é injetado via variável de ambiente AZURE_API_DOMAIN do .env.azure.
+# ==============================================================================
+
+{
+	email {$CADDY_ACME_EMAIL}
+}
+
+{$AZURE_API_DOMAIN} {
+	encode zstd gzip
+
+	# Preserva o mesmo limite de upload do backend Quarkus (10 MB)
+	request_body {
+		max_size 10MB
+	}
+
+	# Headers de segurança HTTP + HSTS
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		-Server
+	}
+
+	# Healthcheck do próprio proxy (útil para monitoramento externo)
+	handle /proxy-health {
+		respond "ok" 200
+	}
+
+	# Encaminha toda a API (incluindo /webhooks/asaas, /drones/imagens/*/arquivo, /q/health/ready)
+	# Caddy envia X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host e preserva todos os headers (como asaas-access-token).
+	reverse_proxy backend:8080 {
+		flush_interval -1
+		transport http {
+			dial_timeout 10s
+			read_timeout 60s
+			write_timeout 60s
+		}
+	}
+}
