@@ -237,6 +237,25 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
    - Caso o item já esteja favoritado, o sistema preserva o registro existente sem duplicar.
    - A remoção de favoritos (`DELETE /favoritos/{droneId}`) remove a associação daquele usuário com o produto.
 
+### 2.10 Relatórios Executivos e Dashboard Administrativo
+1. **Autorização e Escopo**:
+   - Os endpoints de relatórios (`GET /admin/relatorios/dashboard`, `GET /admin/relatorios/export/pdf` e `GET /admin/relatorios/export/csv/{tipo}`) são restritos exclusivamente ao perfil `ADMIN` (`@RolesAllowed("ADMIN")`).
+2. **Critério Financeiro e Operacional**:
+   - **Receita aprovada, pedidos pagos, ticket médio, Top Drones, Faturamento por Marca e Vendas por UF** consideram exclusivamente pedidos nos status `PAGO`, `EM_SEPARACAO`, `ENVIADO` e `ENTREGUE`, filtrados por `Pedido.dataPedido`.
+   - Pedidos `PENDENTE` e `CANCELADO` não somam receita; a **taxa de cancelamento** é calculada como $\frac{\text{pedidos CANCELADO}}{\text{total de pedidos do período}} \times 100$.
+   - **Pedidos aguardando envio** contabiliza o backlog operacional atual de pedidos `PAGO` e `EM_SEPARACAO` independentemente do filtro de datas, com drill-down direto para `/admin/pedidos?status=PAGO`.
+3. **Filtros de Período e Comparativo**:
+   - Presets suportados: `7D`, `30D` (padrão), `90D`, `12M`, `ALL` (todo o histórico) e `CUSTOM` (`dataInicio` e `dataFim` obrigatórios, validando `dataInicio <= dataFim`).
+   - Exceto em `ALL`, os KPIs retornam comparativo automático contra o período imediatamente anterior de mesma duração. Quando a base anterior é zero e o valor atual é positivo, a variação percentual é `null` (apresentada como "Novo no período" na interface).
+4. **Catálogo, Alertas de Estoque, Geografia e Promoções**:
+   - **Top Drones**: ordenados por receita total no período (`topLimit` padrão `5`, intervalo `1..50`).
+   - **Alertas de Estoque**: listam apenas drones ativos (`ativa = true`) com `quantidadeDisponivel <= limiteEstoqueBaixo` (padrão `5`, intervalo `0..1000`), classificados como `ESGOTADO` (`0`), `CRITICO` (`1–2`) ou `BAIXO` (`3..limite`).
+   - **Vendas por UF**: agregadas pelo snapshot `Pedido.estadoEntrega` normalizado (ou `N/I` quando ausente).
+   - **Promoções**: exibem campanhas com `dataFim >= agora`, classificadas em `VIGENTE` ou `AGENDADA`, com contagem de drones vinculados.
+5. **Exportação PDF e CSV**:
+   - **PDF executivo consolidado** (`GET /admin/relatorios/export/pdf`): gerado no backend com template XHTML Quarkus Qute (`templates/relatorios/dashboard-executivo.html`) e OpenHTMLToPDF na identidade visual Skyline Drones.
+   - **CSV individual por tabela** (`GET /admin/relatorios/export/csv/{tipo}`, para `top-drones`, `faturamento-marcas`, `estoque-baixo`, `vendas-estados` e `promocoes`): exportado em `text/csv; charset=UTF-8` com BOM (`\uFEFF`), delimitador `;` (compatível com Excel pt-BR) e neutralização de fórmulas iniciadas por `=`, `+`, `-` ou `@`.
+
 ---
 
 ## 3. Resumo de Validações de Dados (Bean Validation)
