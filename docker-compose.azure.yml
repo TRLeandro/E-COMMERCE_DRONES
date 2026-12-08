@@ -112,8 +112,6 @@ services:
     container_name: drones-azure-rabbitmq
     env_file:
       - .env.azure
-    environment:
-      RABBITMQ_VM_MEMORY_HIGH_WATERMARK: "0.4"
     volumes:
       - drones_azure_rabbitmq_data:/var/lib/rabbitmq
     networks:
