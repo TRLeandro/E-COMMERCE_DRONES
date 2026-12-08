@@ -113,7 +113,10 @@ VALUES (1, 'Semana do Consumidor', 10.00, '2026-01-01 00:00:00', '2026-12-31 23:
 
 INSERT INTO promocao (id, nome, percentualdesconto, datainicio, datafim)
 VALUES (2, 'Queima de Estoque', 15.00, '2026-01-01 00:00:00', '2026-12-31 23:59:59');
-ALTER SEQUENCE promocao_id_seq RESTART WITH 3;
+
+INSERT INTO promocao (id, nome, percentualdesconto, datainicio, datafim)
+VALUES (3, 'Operação Céu Aberto', 12.00, CURRENT_TIMESTAMP + INTERVAL '7 days', CURRENT_TIMESTAMP + INTERVAL '37 days');
+ALTER SEQUENCE promocao_id_seq RESTART WITH 4;
 
 -- 11. Drones (9 drones cadastrados)
 -- Drone 1: DJI Mini 4 Pro
@@ -261,6 +264,127 @@ VALUES (2, 10899.00, 'APROVADO', 2);
 INSERT INTO pagamentocartao (id)
 VALUES (2);
 
-ALTER SEQUENCE pedido_id_seq RESTART WITH 3;
-ALTER SEQUENCE itempedido_id_seq RESTART WITH 3;
-ALTER SEQUENCE pagamento_id_seq RESTART WITH 3;
+-- Pedidos adicionais (IDs >= 3) em datas relativas para demonstração do Dashboard Admin
+-- Pedido 3 (ENTREGUE, SP, últimos 30 dias — DJI Matrice 30)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, codigorastreio, enviadoem, entregueem)
+VALUES (3, CURRENT_TIMESTAMP - INTERVAL '4 days', 32999.00, 'ENTREGUE', 2, 'Av. Paulista, 1200', 'Bela Vista', 'São Paulo', 'SP', '01310-100', 'BR300100200SP', CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP - INTERVAL '1 day');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (3, 1, 32999.00, 8, 3);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (3, 32999.00, 'APROVADO', 3, CURRENT_TIMESTAMP - INTERVAL '4 days');
+
+INSERT INTO pagamentopix (id, chavepix)
+VALUES (3, 'cliente@example.com');
+
+-- Pedido 4 (ENVIADO, RJ, últimos 30 dias — 2x Drone DJI Mini 4 Pro)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, codigorastreio, enviadoem)
+VALUES (4, CURRENT_TIMESTAMP - INTERVAL '7 days', 11698.20, 'ENVIADO', 2, 'Av. Atlântica, 450', 'Copacabana', 'Rio de Janeiro', 'RJ', '22021-001', 'BR400100200RJ', CURRENT_TIMESTAMP - INTERVAL '5 days');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (4, 2, 5849.10, 1, 4);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (4, 11698.20, 'APROVADO', 4, CURRENT_TIMESTAMP - INTERVAL '7 days');
+
+INSERT INTO pagamentocartao (id)
+VALUES (4);
+
+-- Pedido 5 (EM_SEPARACAO, MG, últimos 30 dias — Drone Autel EVO Lite+ + Ryze Tello)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega)
+VALUES (5, CURRENT_TIMESTAMP - INTERVAL '2 days', 9022.15, 'EM_SEPARACAO', 2, 'Av. Afonso Pena, 900', 'Centro', 'Belo Horizonte', 'MG', '30130-003');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (5, 1, 7224.15, 3, 5);
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (6, 2, 899.00, 9, 5);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (5, 9022.15, 'APROVADO', 5, CURRENT_TIMESTAMP - INTERVAL '2 days');
+
+INSERT INTO pagamentopix (id, chavepix)
+VALUES (5, 'cliente@example.com');
+
+-- Pedido 6 (PAGO aguardando separação, PR, últimos 30 dias — DJI Mavic 3 Pro)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega)
+VALUES (6, CURRENT_TIMESTAMP - INTERVAL '1 day', 18999.00, 'PAGO', 2, 'Rua XV de Novembro, 320', 'Centro', 'Curitiba', 'PR', '80020-310');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (7, 1, 18999.00, 4, 6);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (6, 18999.00, 'APROVADO', 6, CURRENT_TIMESTAMP - INTERVAL '1 day');
+
+INSERT INTO pagamentocartao (id)
+VALUES (6);
+
+-- Pedido 7 (ENTREGUE, TO, últimos 30 dias — DJI Air 3)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, codigorastreio, enviadoem, entregueem)
+VALUES (7, CURRENT_TIMESTAMP - INTERVAL '12 days', 10899.00, 'ENTREGUE', 2, 'Quadra 104 Sul, Rua SE 5, Lote 25', 'Plano Diretor Sul', 'Palmas', 'TO', '77020-018', 'BR700100200TO', CURRENT_TIMESTAMP - INTERVAL '10 days', CURRENT_TIMESTAMP - INTERVAL '8 days');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (8, 1, 10899.00, 2, 7);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (7, 10899.00, 'APROVADO', 7, CURRENT_TIMESTAMP - INTERVAL '12 days');
+
+INSERT INTO pagamentopix (id, chavepix)
+VALUES (7, 'cliente@example.com');
+
+-- Pedido 8 (CANCELADO, SP, últimos 30 dias — não soma receita, entra na taxa de cancelamento)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, estoqueestornado)
+VALUES (8, CURRENT_TIMESTAMP - INTERVAL '9 days', 8999.00, 'CANCELADO', 2, 'Av. Faria Lima, 2100', 'Itaim Bibi', 'São Paulo', 'SP', '01452-000', true);
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (9, 1, 8999.00, 7, 8);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id)
+VALUES (8, 8999.00, 'CANCELADO', 8);
+
+INSERT INTO pagamentopix (id, chavepix)
+VALUES (8, 'cliente@example.com');
+
+-- Pedido 9 (ENTREGUE, SP, período anterior 31-60 dias — alimenta comparativo dos KPIs)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, codigorastreio, enviadoem, entregueem)
+VALUES (9, CURRENT_TIMESTAMP - INTERVAL '38 days', 18999.00, 'ENTREGUE', 2, 'Rua Augusta, 500', 'Consolação', 'São Paulo', 'SP', '01304-000', 'BR900100200SP', CURRENT_TIMESTAMP - INTERVAL '36 days', CURRENT_TIMESTAMP - INTERVAL '33 days');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (10, 1, 18999.00, 4, 9);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (9, 18999.00, 'APROVADO', 9, CURRENT_TIMESTAMP - INTERVAL '38 days');
+
+INSERT INTO pagamentocartao (id)
+VALUES (9);
+
+-- Pedido 10 (ENTREGUE, RJ, período anterior 31-60 dias)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, codigorastreio, enviadoem, entregueem)
+VALUES (10, CURRENT_TIMESTAMP - INTERVAL '45 days', 14448.30, 'ENTREGUE', 2, 'Rua Visconde de Pirajá, 200', 'Ipanema', 'Rio de Janeiro', 'RJ', '22410-000', 'BR100100200RJ', CURRENT_TIMESTAMP - INTERVAL '43 days', CURRENT_TIMESTAMP - INTERVAL '40 days');
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (11, 2, 7224.15, 3, 10);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id, pagoem)
+VALUES (10, 14448.30, 'APROVADO', 10, CURRENT_TIMESTAMP - INTERVAL '45 days');
+
+INSERT INTO pagamentopix (id, chavepix)
+VALUES (10, 'cliente@example.com');
+
+-- Pedido 11 (CANCELADO, MG, período anterior 31-60 dias)
+INSERT INTO pedido (id, datapedido, valortotal, statuspedido, usuario_id, ruaentrega, bairroentrega, cidadeentrega, estadoentrega, cepentrega, estoqueestornado)
+VALUES (11, CURRENT_TIMESTAMP - INTERVAL '42 days', 6499.00, 'CANCELADO', 2, 'Av. Contorno, 1500', 'Funcionários', 'Belo Horizonte', 'MG', '30110-008', true);
+
+INSERT INTO itempedido (id, quantidade, precounitario, drone_id, pedido_id)
+VALUES (12, 1, 6499.00, 1, 11);
+
+INSERT INTO pagamento (id, valor, statuspagamento, pedido_id)
+VALUES (11, 6499.00, 'CANCELADO', 11);
+
+INSERT INTO pagamentocartao (id)
+VALUES (11);
+
+ALTER SEQUENCE pedido_id_seq RESTART WITH 12;
+ALTER SEQUENCE itempedido_id_seq RESTART WITH 13;
+ALTER SEQUENCE pagamento_id_seq RESTART WITH 12;

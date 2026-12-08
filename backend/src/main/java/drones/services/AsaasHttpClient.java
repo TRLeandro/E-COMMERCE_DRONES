@@ -17,6 +17,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -45,12 +46,12 @@ public class AsaasHttpClient implements AsaasPaymentGateway {
     public AsaasHttpClient(
             ObjectMapper objectMapper,
             @ConfigProperty(name = "app.asaas.base-url") String baseUrl,
-            @ConfigProperty(name = "app.asaas.api-key", defaultValue = "") String apiKey) {
+            @ConfigProperty(name = "app.asaas.api-key") Optional<String> apiKey) {
         this(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
                 objectMapper,
                 baseUrl,
-                apiKey);
+                apiKey.orElse(""));
     }
 
     AsaasHttpClient(
