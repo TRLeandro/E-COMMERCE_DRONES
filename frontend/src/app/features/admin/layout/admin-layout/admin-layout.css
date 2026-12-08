@@ -1,0 +1,82 @@
+/*
+ * Larguras e deslocamentos da barra lateral. Ficam aqui (e não em utilitários)
+ * porque dependem do estado recolhido/aberto e precisam de transição.
+ */
+.admin-sidenav {
+  width: min(288px, 86vw);
+  transform: translateX(-100%);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0, 0, 1),
+    width 0.25s cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: none;
+}
+
+.admin-sidenav.open {
+  transform: translateX(0);
+  box-shadow: 0 24px 60px rgb(18 26 21 / 0.35);
+}
+
+.admin-main {
+  transition: padding-left 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.admin-main:focus {
+  outline: none;
+}
+
+/* Item ativo: fundo lima translúcido, texto claro e marcador à esquerda */
+.nav-link.active-nav-item {
+  background-color: rgb(140 198 63 / 0.14);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.nav-link.active-nav-item .nav-icon {
+  color: var(--color-lime-glow) !important;
+}
+
+.nav-link.active-nav-item::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-lime);
+}
+
+.nav-link:focus-visible,
+.store-link:focus-visible,
+.profile-link:focus-visible,
+.logout-btn:focus-visible,
+.toggle-sidebar-btn:focus-visible {
+  outline: 2px solid var(--color-lime-glow);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .admin-sidenav {
+    width: 272px;
+    transform: none;
+  }
+
+  .admin-sidenav.collapsed {
+    width: 84px;
+  }
+
+  .admin-main {
+    padding-left: 272px;
+  }
+
+  .admin-main.collapsed {
+    padding-left: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidenav,
+  .admin-main {
+    transition: none;
+  }
+}

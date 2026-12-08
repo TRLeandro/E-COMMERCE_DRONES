@@ -1,0 +1,197 @@
+name: drones-vps
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    container_name: drones-vps-postgres
+    env_file:
+      - .env.vps
+    volumes:
+      - drones_vps_postgres_data:/var/lib/postgresql/data
+      - ./deploy/postgres/01-create-keycloak-db.sh:/docker-entrypoint-initdb.d/01-create-keycloak-db.sh:ro
+    networks:
+      - vps-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: drones-vps-keycloak
+    env_file:
+      - .env.vps
+    environment:
+      KC_DB: postgres
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: http://keycloak:8080
+      KC_HOSTNAME_STRICT: "false"
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        export KC_DB_USERNAME="$${KC_DB_USERNAME:-$$POSTGRES_USER}"
+        export KC_DB_PASSWORD="$${KC_DB_PASSWORD:-$$POSTGRES_PASSWORD}"
+        export KC_DB_URL="$${KC_DB_URL:-jdbc:postgresql://postgres:5432/$${KEYCLOAK_DB_NAME:-keycloak}}"
+        exec /opt/keycloak/bin/kc.sh start --http-enabled=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vps-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'UP' <&3",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  keycloak-init:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: drones-vps-keycloak-init
+    env_file:
+      - .env.vps
+    environment:
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+    entrypoint: ["/bin/bash", "/opt/bootstrap/bootstrap-keycloak.sh"]
+    volumes:
+      - ./deploy/keycloak/realm-drones-prod.json:/opt/bootstrap/realm-drones-prod.json:ro
+      - ./deploy/keycloak/bootstrap-keycloak.sh:/opt/bootstrap/bootstrap-keycloak.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - vps-net
+    restart: "no"
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: drones-vps-minio
+    env_file:
+      - .env.vps
+    command: ["server", "/data", "--console-address", ":9001"]
+    volumes:
+      - drones_vps_minio_data:/data
+    networks:
+      - vps-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ \"$$status\" == *'200'* ]]",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  rabbitmq:
+    image: docker.io/library/rabbitmq:4-management-alpine
+    container_name: drones-vps-rabbitmq
+    env_file:
+      - .env.vps
+    volumes:
+      - drones_vps_rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - vps-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.24
+    container_name: drones-vps-mailpit
+    networks:
+      - vps-net
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../deploy/docker/backend.Dockerfile
+    image: drones-vps-backend:latest
+    container_name: drones-vps-backend
+    env_file:
+      - .env.vps
+    environment:
+      QUARKUS_PROFILE: prod
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      keycloak-init:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    networks:
+      - vps-net
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 25s
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: deploy/docker/frontend.Dockerfile
+    image: drones-vps-nginx:latest
+    container_name: drones-vps-nginx
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - vps-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/nginx-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+networks:
+  vps-net:
+    driver: bridge
+
+volumes:
+  drones_vps_postgres_data:
+  drones_vps_minio_data:
+  drones_vps_rabbitmq_data:

@@ -1,0 +1,298 @@
+/* You can add global styles to this file, and also import other style files */
+
+@import 'tailwindcss';
+/* Motor de rolagem Sites Incríveis (efeitos data-fx-*; usado pela landing) */
+@import './app/shared/fx/sites-incriveis.css';
+
+/*
+ * Tokens da identidade Skyline Drones.
+ * Geram utilitários Tailwind: bg-ink, text-leaf, border-line, text-placeholder, font-display etc.
+ */
+@theme {
+  --color-ink: #17211b;
+  --color-ink-soft: #2a362e;
+  --color-night: #121a15;
+  --color-paper: #f7f9f6;
+  --color-mist: #eef3ea;
+  --color-mist-green: #eef5e6;
+  --color-line: #e3e9e3;
+  --color-line-soft: #edf0ed;
+  --color-line-input: #dce4dc;
+  --color-line-strong: #c9d3c8;
+  --color-muted: #4a574e;
+  --color-subtle: #5e6b62;
+  --color-placeholder: #627067;
+  --color-lime: #8cc63f;
+  --color-lime-hover: #9fd650;
+  --color-lime-glow: #b7ee75;
+  --color-leaf: #3f6a1e;
+  --color-leaf-deep: #2e5114;
+  --color-leaf-border: #cfe3bd;
+  --color-amber: #e0a526;
+  --color-amber-soft: #fff6e0;
+  --color-amber-ink: #7a5300;
+  --color-danger: #9b2c20;
+  --color-danger-soft: #fdf0ee;
+  --color-danger-soft-hover: #f9e1de;
+  --color-danger-border: #f3c4bf;
+  --color-danger-border-soft: #f1c9c2;
+
+  --font-display: 'Archivo', 'Roboto Flex', system-ui, sans-serif;
+  --font-body: 'Roboto Flex', 'Segoe UI', system-ui, sans-serif;
+  --font-data: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+}
+
+/* Archivo em largura expandida, coerente com o wordmark SKYLINE */
+@utility font-wide {
+  font-stretch: 112%;
+}
+
+@utility font-extra-wide {
+  font-stretch: 120%;
+}
+
+:root {
+  --color-brand-primary: #8cc63f;
+  --color-brand-primary-hover: #9fd650;
+  --color-brand-bg: #f7f9f6;
+  --color-brand-sidebar: #ffffff;
+  --color-brand-card: #ffffff;
+  --color-brand-border: #e3e9e3;
+  color-scheme: light;
+
+  /* Atmosfera, elevação e profundidade em duas camadas */
+  --shadow-card: 0 10px 26px -16px rgb(23 33 27 / 0.14), 0 1px 3px rgb(23 33 27 / 0.06);
+  --shadow-lift: 0 24px 48px -20px rgb(23 33 27 / 0.22), 0 4px 12px -4px rgb(23 33 27 / 0.08);
+  --shadow-floating: 0 24px 52px -18px rgb(12 18 14 / 0.48), 0 6px 16px -6px rgb(12 18 14 / 0.28);
+  --grid-line-dark: color-mix(in srgb, var(--color-lime-glow) 6%, transparent);
+  --grid-line-light: color-mix(in srgb, var(--color-ink) 4.5%, transparent);
+  --border-subtle-dark: color-mix(in srgb, var(--color-paper) 14%, transparent);
+  --glare-sheen: linear-gradient(112deg, transparent 28%, rgb(255 255 255 / 0.26) 49%, transparent 70%);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html,
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  caret-color: var(--color-leaf);
+  min-height: 100%;
+  overflow-wrap: break-word;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+@media (pointer: coarse) {
+  :where(button, [role='button'], nav a):not([matChipRemove]):not(.compact-touch-target) {
+    min-block-size: 44px;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: var(--color-line-strong);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-subtle);
+}
+
+.admin-sidenav {
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+
+::selection {
+  background-color: var(--color-lime-glow);
+  color: var(--color-ink);
+}
+
+:where(input, textarea):not(.mat-mdc-input-element)::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.font-data {
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: from-font;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--color-leaf);
+  outline-offset: 2px;
+}
+
+.store-footer :focus-visible,
+.admin-sidenav :focus-visible,
+.cena-pico :focus-visible,
+.cena-ficha :focus-visible,
+.cena-pouso :focus-visible,
+.compare-tray :focus-visible,
+.auth-paisagem :focus-visible {
+  outline-color: var(--color-lime-glow);
+}
+
+.search-form input:focus-visible,
+.price-input input:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------- Atmosfera editorial: grade técnica, grain sutil e brilho especular ---------- */
+
+.surface-grid-dark {
+  background-image:
+    linear-gradient(to right, var(--grid-line-dark) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-dark) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.surface-grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.surface-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+.tilt-glare {
+  position: absolute;
+  inset: -20%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--glare-sheen);
+  will-change: transform, opacity;
+}
+
+/* ---------- View Transitions entre páginas da loja ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-fade-out 180ms var(--ease-editorial) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: vt-fade-in 260ms var(--ease-editorial) both;
+  }
+
+  @keyframes vt-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  @keyframes vt-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Entrada escalonada leve de cards (GPU-only) */
+  .card-reveal {
+    animation: skyline-card-in 420ms var(--ease-editorial) backwards;
+    animation-delay: calc(min(var(--stagger, 0), 8) * 45ms);
+  }
+
+  @keyframes skyline-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Feedback elástico sutil (favoritos, badge do carrinho, barra de comparação) */
+  .pop-confirm {
+    animation: skyline-pop 380ms var(--ease-spring) both;
+  }
+
+  @keyframes skyline-pop {
+    0% { transform: scale(0.82); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  .tray-reveal {
+    animation: skyline-tray-in 320ms var(--ease-editorial) both;
+  }
+
+  @keyframes skyline-tray-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

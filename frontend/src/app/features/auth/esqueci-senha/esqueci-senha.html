@@ -1,0 +1,52 @@
+<app-auth-shell
+  foto="/landing/aerea.webp"
+  altitude="ALT 090 m · recuperação segura"
+  frase="Recupere o controle da sua conta."
+  rotulo="Recuperação de senha"
+  titulo="Esqueceu sua senha?"
+  subtitulo="Informe o e-mail cadastrado na sua conta. Enviaremos um código de 6 dígitos válido por 5 minutos.">
+
+  <form class="flex flex-col gap-5" [formGroup]="form" (ngSubmit)="enviarCodigo()" novalidate>
+    @if (erro(); as mensagem) {
+      <p class="m-0 rounded-xl bg-danger-soft px-4 py-3 text-[15px] text-danger" role="alert">{{ mensagem }}</p>
+    }
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="email">E-mail cadastrado</label>
+      <input
+        id="email"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+        type="email"
+        autocomplete="email"
+        formControlName="email"
+        placeholder="voce@exemplo.com"
+        [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+        aria-describedby="email-erro">
+      <p id="email-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.email.touched) {
+          @if (form.controls.email.hasError('serverError')) {
+            {{ form.controls.email.getError('serverError') }}
+          } @else if (form.controls.email.hasError('required')) {
+            Informe seu e-mail.
+          } @else if (form.controls.email.hasError('email')) {
+            Informe um e-mail válido.
+          } @else if (form.controls.email.hasError('maxlength')) {
+            O e-mail deve ter no máximo 254 caracteres.
+          }
+        }
+      </p>
+    </div>
+
+    <button
+      class="mt-1 inline-flex h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-0 bg-ink px-6 text-base font-bold text-white transition-colors hover:bg-ink-soft disabled:cursor-wait disabled:opacity-70"
+      type="submit"
+      [disabled]="enviando()">
+      {{ enviando() ? 'Enviando código…' : 'Enviar código' }}
+    </button>
+
+    <div class="flex flex-col gap-2 border-t border-line pt-5 text-[15px] text-muted sm:flex-row sm:items-center sm:justify-between">
+      <a class="font-semibold text-leaf underline-offset-4 hover:underline" routerLink="/resetar-senha">Já tenho um código</a>
+      <a class="font-semibold text-ink underline-offset-4 hover:underline" routerLink="/login">Voltar para o login</a>
+    </div>
+  </form>
+</app-auth-shell>

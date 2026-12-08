@@ -1,0 +1,608 @@
+<app-admin-page-header
+  secao="Visão Geral"
+  titulo="Dashboard"
+  descricao="Acompanhe faturamento aprovado, estoque crítico, vendas por estado e campanhas promocionais.">
+  <button
+    actions
+    type="button"
+    class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
+    [disabled]="carregando()"
+    (click)="carregarDashboard()">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    Atualizar
+  </button>
+  <button
+    actions
+    type="button"
+    class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border-0 bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
+    [disabled]="exportandoPdf() || carregando()"
+    (click)="baixarPdf()">
+    <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+    {{ exportandoPdf() ? 'Gerando PDF...' : 'Exportar PDF' }}
+  </button>
+</app-admin-page-header>
+
+<!-- Barra de Filtros -->
+<section
+  class="mb-6 overflow-hidden rounded-[20px] border border-line bg-white"
+  aria-label="Filtros do dashboard">
+  <div class="flex flex-col gap-4 p-4 sm:p-5">
+    <div class="flex flex-wrap items-center gap-2">
+      @for (preset of presets; track preset.codigo) {
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors"
+          [class.border-ink]="periodoSelecionado() === preset.codigo"
+          [class.bg-ink]="periodoSelecionado() === preset.codigo"
+          [class.text-white]="periodoSelecionado() === preset.codigo"
+          [class.border-line]="periodoSelecionado() !== preset.codigo"
+          [class.bg-paper]="periodoSelecionado() !== preset.codigo"
+          [class.text-ink]="periodoSelecionado() !== preset.codigo"
+          [attr.aria-pressed]="periodoSelecionado() === preset.codigo"
+          (click)="selecionarPreset(preset.codigo)">
+          {{ preset.rotulo }}
+        </button>
+      }
+
+      @if (intervaloResumo()) {
+        <div class="ml-auto flex flex-col items-start sm:items-end" aria-live="polite">
+          <span class="font-data text-xs font-semibold text-ink">{{ intervaloResumo() }}</span>
+          @if (comparativoResumo()) {
+            <span class="font-data text-[11px] text-subtle">{{ comparativoResumo() }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-end gap-3 border-t border-line-soft pt-4">
+      <label class="flex flex-col gap-1 text-xs font-semibold text-muted">
+        <span>Data início</span>
+        <input
+          type="date"
+          class="min-h-11 rounded-xl border border-line-input bg-paper px-3 font-data text-xs text-ink outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20"
+          [ngModel]="dataInicio()"
+          (ngModelChange)="dataInicio.set($event)" />
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs font-semibold text-muted">
+        <span>Data fim</span>
+        <input
+          type="date"
+          class="min-h-11 rounded-xl border border-line-input bg-paper px-3 font-data text-xs text-ink outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20"
+          [ngModel]="dataFim()"
+          (ngModelChange)="dataFim.set($event)" />
+      </label>
+
+      <button
+        type="button"
+        class="min-h-11 cursor-pointer rounded-xl border border-line-strong bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-ink disabled:opacity-50"
+        [disabled]="carregando()"
+        (click)="aplicarPeriodoPersonalizado()">
+        Aplicar datas
+      </button>
+
+      <div class="ml-auto flex flex-wrap items-end gap-2">
+        <label class="flex flex-col gap-1 text-xs font-semibold text-muted">
+          <span>Alerta estoque ≤</span>
+          <input
+            type="number"
+            min="0"
+            max="1000"
+            class="min-h-11 w-24 rounded-xl border border-line-input bg-paper px-3 font-data text-xs text-ink outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20"
+            [value]="limiteEstoqueBaixo()"
+            (input)="atualizarLimiteEstoqueInput($any($event.target).value)"
+            (keydown.enter)="aplicarLimiteEstoque()" />
+        </label>
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer rounded-xl border border-line-strong bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink disabled:opacity-50"
+          [disabled]="carregando()"
+          (click)="aplicarLimiteEstoque()">
+          Filtrar estoque
+        </button>
+      </div>
+    </div>
+
+    @if (erroFiltro()) {
+      <p class="m-0 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger" role="alert">
+        {{ erroFiltro() }}
+      </p>
+    }
+  </div>
+
+  <div class="h-1" aria-hidden="true">
+    @if (carregando()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+  </div>
+</section>
+
+<!-- Estado de Erro Global -->
+@if (erro()) {
+  <div
+    class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger-border bg-danger-soft px-5 py-4 text-sm text-danger"
+    role="alert">
+    <div class="flex items-center gap-2.5">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ erro() }}</span>
+    </div>
+    <button
+      type="button"
+      class="min-h-11 cursor-pointer rounded-xl border border-danger-border bg-white px-4 text-xs font-semibold text-danger hover:bg-danger-soft-hover"
+      (click)="carregarDashboard()">
+      Tentar novamente
+    </button>
+  </div>
+}
+
+<!-- Estado de Carregamento Inicial (Skeletons) -->
+@if (carregando() && !dados()) {
+  <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-busy="true" aria-label="Carregando indicadores">
+    @for (item of [1, 2, 3, 4, 5]; track item) {
+      <div class="rounded-[20px] border border-line bg-white p-5">
+        <div class="h-3 w-28 animate-pulse rounded bg-mist"></div>
+        <div class="mt-4 h-7 w-32 animate-pulse rounded bg-mist"></div>
+        <div class="mt-3 h-5 w-24 animate-pulse rounded-full bg-mist"></div>
+      </div>
+    }
+  </section>
+}
+
+@if (dados(); as d) {
+  <!-- Bloco 1: KPIs Executivos + Comparativo -->
+  <section class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-label="Indicadores executivos">
+    <!-- Faturamento Aprovado -->
+    <article class="flex flex-col justify-between rounded-[20px] border border-line bg-white p-5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-data text-[11px] font-semibold uppercase tracking-[1.4px] text-subtle">
+          Faturamento aprovado
+        </span>
+        <mat-icon class="!size-5 !text-xl text-leaf" aria-hidden="true">payments</mat-icon>
+      </div>
+      <p class="m-0 mt-3 font-data text-2xl font-bold tracking-tight text-ink">
+        {{ d.kpis.faturamentoAprovado.valorAtual | brl }}
+      </p>
+      <div class="mt-3">
+        <span
+          class="inline-flex items-center rounded-full px-2.5 py-0.5 font-data text-[11px] font-semibold"
+          [class]="classeVariacao(d.kpis.faturamentoAprovado)">
+          {{ textoVariacao(d.kpis.faturamentoAprovado) }}
+        </span>
+      </div>
+    </article>
+
+    <!-- Pedidos Pagos -->
+    <article class="flex flex-col justify-between rounded-[20px] border border-line bg-white p-5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-data text-[11px] font-semibold uppercase tracking-[1.4px] text-subtle">
+          Pedidos pagos
+        </span>
+        <mat-icon class="!size-5 !text-xl text-leaf" aria-hidden="true">shopping_bag</mat-icon>
+      </div>
+      <p class="m-0 mt-3 font-data text-2xl font-bold tracking-tight text-ink">
+        {{ d.kpis.pedidosPagos.valorAtual | number: '1.0-0' }}
+      </p>
+      <div class="mt-3">
+        <span
+          class="inline-flex items-center rounded-full px-2.5 py-0.5 font-data text-[11px] font-semibold"
+          [class]="classeVariacao(d.kpis.pedidosPagos)">
+          {{ textoVariacao(d.kpis.pedidosPagos) }}
+        </span>
+      </div>
+    </article>
+
+    <!-- Ticket Médio -->
+    <article class="flex flex-col justify-between rounded-[20px] border border-line bg-white p-5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-data text-[11px] font-semibold uppercase tracking-[1.4px] text-subtle">
+          Ticket médio
+        </span>
+        <mat-icon class="!size-5 !text-xl text-leaf" aria-hidden="true">trending_up</mat-icon>
+      </div>
+      <p class="m-0 mt-3 font-data text-2xl font-bold tracking-tight text-ink">
+        {{ d.kpis.ticketMedio.valorAtual | brl }}
+      </p>
+      <div class="mt-3">
+        <span
+          class="inline-flex items-center rounded-full px-2.5 py-0.5 font-data text-[11px] font-semibold"
+          [class]="classeVariacao(d.kpis.ticketMedio)">
+          {{ textoVariacao(d.kpis.ticketMedio) }}
+        </span>
+      </div>
+    </article>
+
+    <!-- Taxa de Cancelamento -->
+    <article class="flex flex-col justify-between rounded-[20px] border border-line bg-white p-5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-data text-[11px] font-semibold uppercase tracking-[1.4px] text-subtle">
+          Taxa cancelamento
+        </span>
+        <mat-icon class="!size-5 !text-xl text-amber-ink" aria-hidden="true">cancel</mat-icon>
+      </div>
+      <p class="m-0 mt-3 font-data text-2xl font-bold tracking-tight text-ink">
+        {{ d.kpis.taxaCancelamento.valorAtual | number: '1.1-1' }}%
+      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-1.5">
+        <span
+          class="inline-flex items-center rounded-full px-2.5 py-0.5 font-data text-[11px] font-semibold"
+          [class]="classeVariacao(d.kpis.taxaCancelamento, true)">
+          {{ textoVariacao(d.kpis.taxaCancelamento) }}
+        </span>
+        <span class="font-data text-[11px] text-subtle">
+          {{ d.kpis.pedidosCanceladosPeriodo }}/{{ d.kpis.totalPedidosPeriodo }}
+        </span>
+      </div>
+    </article>
+
+    <!-- Pedidos Aguardando Envio (Drill-down clicável) -->
+    <a
+      routerLink="/admin/pedidos"
+      [queryParams]="{ status: 'PAGO' }"
+      class="group flex flex-col justify-between rounded-[20px] border p-5 no-underline transition-colors"
+      [class.border-leaf-border]="d.kpis.pedidosAguardandoEnvio > 0"
+      [class.bg-mist-green]="d.kpis.pedidosAguardandoEnvio > 0"
+      [class.border-line]="d.kpis.pedidosAguardandoEnvio === 0"
+      [class.bg-white]="d.kpis.pedidosAguardandoEnvio === 0">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-data text-[11px] font-semibold uppercase tracking-[1.4px] text-leaf-deep">
+          Aguardando envio
+        </span>
+        <mat-icon
+          class="!size-5 !text-xl text-leaf transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true">
+          local_shipping
+        </mat-icon>
+      </div>
+      <p class="m-0 mt-3 font-data text-2xl font-bold tracking-tight text-ink">
+        {{ d.kpis.pedidosAguardandoEnvio }}
+      </p>
+      <div class="mt-3 flex items-center justify-between gap-2 text-xs text-muted">
+        <span class="font-data text-[11px]">
+          {{ d.kpis.pedidosPagosAguardandoSeparacao }} pagos · {{ d.kpis.pedidosEmSeparacao }} separação
+        </span>
+        <span class="font-semibold text-leaf-deep underline decoration-leaf/40 group-hover:decoration-leaf">
+          Abrir fila
+        </span>
+      </div>
+    </a>
+  </section>
+
+  <!-- Bloco 2: Catálogo (Top Drones + Faturamento por Marca) -->
+  <section class="mb-6 grid gap-6 xl:grid-cols-12" aria-label="Desempenho do catálogo">
+    <!-- Top Drones -->
+    <article class="flex flex-col rounded-[20px] border border-line bg-white p-5 xl:col-span-7">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="m-0 font-data text-[11px] font-semibold uppercase tracking-[1.6px] text-leaf">Catálogo</p>
+          <h2 class="m-0 mt-1 font-display text-lg font-bold text-ink">
+            Top {{ d.filtro.topLimit }} drones mais vendidos
+          </h2>
+        </div>
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+          [disabled]="exportandoCsv() === 'top-drones'"
+          (click)="baixarCsv('top-drones')">
+          <mat-icon class="!size-4 !text-base" aria-hidden="true">download</mat-icon>
+          {{ exportandoCsv() === 'top-drones' ? 'Exportando...' : 'CSV' }}
+        </button>
+      </div>
+
+      @if (d.topDrones.length === 0) {
+        <div class="grid flex-1 place-items-center rounded-2xl border border-dashed border-line-strong bg-paper px-6 py-12 text-center">
+          <div>
+            <mat-icon class="!size-10 !text-4xl text-subtle" aria-hidden="true">flight_takeoff</mat-icon>
+            <p class="m-0 mt-2 text-sm font-semibold text-ink">Sem vendas aprovadas neste período</p>
+            <p class="m-0 mt-1 text-xs text-muted">Amplie o intervalo de datas para analisar o desempenho dos modelos.</p>
+          </div>
+        </div>
+      } @else {
+        @if (chartTopDrones(); as cfgTop) {
+          <app-chart-canvas
+            [config]="cfgTop"
+            [altura]="230"
+            ariaLabel="Gráfico de barras horizontais dos drones mais vendidos por receita"></app-chart-canvas>
+        }
+
+        <div class="mt-4 overflow-x-auto border-t border-line-soft pt-3">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
+                <th class="py-2 pr-3 font-semibold">#</th>
+                <th class="py-2 pr-3 font-semibold">Drone</th>
+                <th class="py-2 pr-3 text-right font-semibold">Unid.</th>
+                <th class="py-2 pr-3 text-right font-semibold">Receita</th>
+                <th class="py-2 text-right font-semibold">Part.</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line-soft">
+              @for (item of d.topDrones; track item.droneId; let idx = $index) {
+                <tr>
+                  <td class="py-2.5 pr-3 font-data text-subtle">{{ idx + 1 }}</td>
+                  <td class="py-2.5 pr-3">
+                    <a
+                      [routerLink]="['/admin/drones', item.droneId, 'edit']"
+                      class="font-semibold text-ink no-underline hover:text-leaf hover:underline">
+                      {{ item.droneNome }}
+                    </a>
+                    <span class="block text-[11px] text-subtle">{{ item.marcaNome }}</span>
+                  </td>
+                  <td class="py-2.5 pr-3 text-right font-data text-ink">{{ item.unidadesVendidas }}</td>
+                  <td class="py-2.5 pr-3 text-right font-data font-semibold text-ink">{{ item.receitaTotal | brl }}</td>
+                  <td class="py-2.5 text-right font-data text-muted">{{ item.participacaoReceitaPercentual | number: '1.1-1' }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+
+    <!-- Faturamento por Marca -->
+    <article class="flex flex-col rounded-[20px] border border-line bg-white p-5 xl:col-span-5">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="m-0 font-data text-[11px] font-semibold uppercase tracking-[1.6px] text-leaf">Catálogo</p>
+          <h2 class="m-0 mt-1 font-display text-lg font-bold text-ink">Faturamento por marca</h2>
+        </div>
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+          [disabled]="exportandoCsv() === 'faturamento-marcas'"
+          (click)="baixarCsv('faturamento-marcas')">
+          <mat-icon class="!size-4 !text-base" aria-hidden="true">download</mat-icon>
+          {{ exportandoCsv() === 'faturamento-marcas' ? 'Exportando...' : 'CSV' }}
+        </button>
+      </div>
+
+      @if (d.faturamentoPorMarca.length === 0) {
+        <div class="grid flex-1 place-items-center rounded-2xl border border-dashed border-line-strong bg-paper px-6 py-12 text-center">
+          <div>
+            <mat-icon class="!size-10 !text-4xl text-subtle" aria-hidden="true">donut_large</mat-icon>
+            <p class="m-0 mt-2 text-sm font-semibold text-ink">Nenhuma marca faturada no período</p>
+            <p class="m-0 mt-1 text-xs text-muted">Os valores aparecerão assim que houver pedidos pagos.</p>
+          </div>
+        </div>
+      } @else {
+        @if (chartMarcas(); as cfgMarcas) {
+          <app-chart-canvas
+            [config]="cfgMarcas"
+            [altura]="230"
+            ariaLabel="Gráfico de rosca com distribuição do faturamento por marca"></app-chart-canvas>
+        }
+
+        <ul class="m-0 mt-4 list-none divide-y divide-line-soft border-t border-line-soft p-0 pt-2">
+          @for (marca of d.faturamentoPorMarca; track marca.marcaId; let idx = $index) {
+            <li class="flex items-center justify-between gap-3 py-2.5 text-xs">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span
+                  class="size-2.5 shrink-0 rounded-full"
+                  [style.backgroundColor]="corMarca(idx)"
+                  aria-hidden="true"></span>
+                <div class="min-w-0">
+                  <span class="block truncate font-semibold text-ink">{{ marca.marcaNome }}</span>
+                  <span class="font-data text-[11px] text-subtle">
+                    {{ marca.quantidadePedidos }} {{ marca.quantidadePedidos === 1 ? 'pedido' : 'pedidos' }} · {{ marca.unidadesVendidas }} un.
+                  </span>
+                </div>
+              </div>
+              <div class="shrink-0 text-right">
+                <span class="block font-data font-semibold text-ink">{{ marca.receitaTotal | brl }}</span>
+                <span class="font-data text-[11px] text-muted">{{ marca.participacaoPercentual | number: '1.1-1' }}%</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+  </section>
+
+  <!-- Bloco 2B: Alertas de Estoque -->
+  <section class="mb-6 rounded-[20px] border border-line bg-white p-5" aria-label="Alertas de estoque">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="m-0 font-data text-[11px] font-semibold uppercase tracking-[1.6px] text-leaf">Operação de Estoque</p>
+        <h2 class="m-0 mt-1 font-display text-lg font-bold text-ink">
+          Alertas de estoque baixo ou esgotado
+          <span class="font-data text-sm font-semibold text-subtle">(ativos ≤ {{ d.filtro.limiteEstoqueBaixo }} un.)</span>
+        </h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          routerLink="/admin/drones"
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-paper px-3 text-xs font-semibold text-ink no-underline hover:border-ink">
+          Ver catálogo
+        </a>
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+          [disabled]="exportandoCsv() === 'estoque-baixo'"
+          (click)="baixarCsv('estoque-baixo')">
+          <mat-icon class="!size-4 !text-base" aria-hidden="true">download</mat-icon>
+          {{ exportandoCsv() === 'estoque-baixo' ? 'Exportando...' : 'CSV' }}
+        </button>
+      </div>
+    </div>
+
+    @if (d.alertasEstoque.length === 0) {
+      <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-leaf-border bg-mist-green px-4 py-4 text-sm text-leaf-deep">
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <span>Estoque saudável: nenhum drone ativo com {{ d.filtro.limiteEstoqueBaixo }} ou menos unidades disponíveis.</span>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
+              <th class="py-2.5 pr-4 font-semibold">Drone</th>
+              <th class="py-2.5 pr-4 font-semibold">Marca / Modelo</th>
+              <th class="py-2.5 pr-4 text-right font-semibold">Disponível</th>
+              <th class="py-2.5 pr-4 text-right font-semibold">Preço</th>
+              <th class="py-2.5 pr-4 font-semibold">Situação</th>
+              <th class="py-2.5 text-right font-semibold">Ação</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line-soft">
+            @for (alerta of d.alertasEstoque; track alerta.droneId) {
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-ink">{{ alerta.droneNome }}</td>
+                <td class="py-3 pr-4 text-xs text-muted">{{ alerta.marcaNome }} · {{ alerta.modeloNome }}</td>
+                <td class="py-3 pr-4 text-right font-data font-bold text-ink">{{ alerta.quantidadeDisponivel }}</td>
+                <td class="py-3 pr-4 text-right font-data text-xs text-ink">{{ alerta.preco | brl }}</td>
+                <td class="py-3 pr-4">
+                  <span
+                    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [class]="classeBadgeEstoque(alerta)">
+                    {{ rotuloNivelEstoque(alerta.nivelAlerta) }}
+                  </span>
+                </td>
+                <td class="py-3 text-right">
+                  <a
+                    [routerLink]="['/admin/drones', alerta.droneId, 'edit']"
+                    class="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink no-underline hover:border-ink">
+                    Repor estoque
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Bloco 3: Geografia (Vendas por UF) + Promoções -->
+  <section class="grid gap-6 xl:grid-cols-12" aria-label="Geografia e campanhas promocionais">
+    <!-- Vendas por Estado (UF) -->
+    <article class="flex flex-col rounded-[20px] border border-line bg-white p-5 xl:col-span-7">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="m-0 font-data text-[11px] font-semibold uppercase tracking-[1.6px] text-leaf">Geografia</p>
+          <h2 class="m-0 mt-1 font-display text-lg font-bold text-ink">Vendas por estado (UF)</h2>
+        </div>
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+          [disabled]="exportandoCsv() === 'vendas-estados'"
+          (click)="baixarCsv('vendas-estados')">
+          <mat-icon class="!size-4 !text-base" aria-hidden="true">download</mat-icon>
+          {{ exportandoCsv() === 'vendas-estados' ? 'Exportando...' : 'CSV' }}
+        </button>
+      </div>
+
+      @if (d.vendasPorEstado.length === 0) {
+        <div class="grid flex-1 place-items-center rounded-2xl border border-dashed border-line-strong bg-paper px-6 py-12 text-center">
+          <div>
+            <mat-icon class="!size-10 !text-4xl text-subtle" aria-hidden="true">public</mat-icon>
+            <p class="m-0 mt-2 text-sm font-semibold text-ink">Nenhuma venda registrada por estado</p>
+            <p class="m-0 mt-1 text-xs text-muted">O mapa de receitas por UF usa o snapshot de entrega dos pedidos pagos.</p>
+          </div>
+        </div>
+      } @else {
+        @if (chartEstados(); as cfgEstados) {
+          <app-chart-canvas
+            [config]="cfgEstados"
+            [altura]="220"
+            ariaLabel="Gráfico de barras horizontais das vendas por unidade federativa"></app-chart-canvas>
+        }
+
+        <div class="mt-4 overflow-x-auto border-t border-line-soft pt-3">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
+                <th class="py-2 pr-3 font-semibold">UF</th>
+                <th class="py-2 pr-3 text-right font-semibold">Pedidos</th>
+                <th class="py-2 pr-3 text-right font-semibold">Receita</th>
+                <th class="py-2 pr-3 text-right font-semibold">Ticket médio</th>
+                <th class="py-2 text-right font-semibold">Part.</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line-soft">
+              @for (uf of d.vendasPorEstado; track uf.estado) {
+                <tr>
+                  <td class="py-2.5 pr-3 font-data font-bold text-ink">{{ uf.estado }}</td>
+                  <td class="py-2.5 pr-3 text-right font-data text-ink">{{ uf.quantidadePedidos }}</td>
+                  <td class="py-2.5 pr-3 text-right font-data font-semibold text-ink">{{ uf.receitaTotal | brl }}</td>
+                  <td class="py-2.5 pr-3 text-right font-data text-muted">{{ uf.ticketMedio | brl }}</td>
+                  <td class="py-2.5 text-right font-data text-muted">{{ uf.participacaoPercentual | number: '1.1-1' }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+
+    <!-- Promoções Vigentes e Agendadas -->
+    <article class="flex flex-col rounded-[20px] border border-line bg-white p-5 xl:col-span-5">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="m-0 font-data text-[11px] font-semibold uppercase tracking-[1.6px] text-leaf">Comercial</p>
+          <h2 class="m-0 mt-1 font-display text-lg font-bold text-ink">Promoções vigentes e agendadas</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            routerLink="/admin/promocoes/new"
+            class="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-paper px-3 text-xs font-semibold text-ink no-underline hover:border-ink">
+            Nova
+          </a>
+          <button
+            type="button"
+            class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink disabled:opacity-50"
+            [disabled]="exportandoCsv() === 'promocoes'"
+            (click)="baixarCsv('promocoes')">
+            <mat-icon class="!size-4 !text-base" aria-hidden="true">download</mat-icon>
+            {{ exportandoCsv() === 'promocoes' ? 'Exportando...' : 'CSV' }}
+          </button>
+        </div>
+      </div>
+
+      @if (d.promocoes.length === 0) {
+        <div class="grid flex-1 place-items-center rounded-2xl border border-dashed border-line-strong bg-paper px-6 py-12 text-center">
+          <div>
+            <mat-icon class="!size-10 !text-4xl text-subtle" aria-hidden="true">local_offer</mat-icon>
+            <p class="m-0 mt-2 text-sm font-semibold text-ink">Nenhuma promoção vigente ou agendada</p>
+            <p class="m-0 mt-1 text-xs text-muted">Crie uma campanha para impulsionar modelos estratégicos do catálogo.</p>
+          </div>
+        </div>
+      } @else {
+        <ul class="m-0 flex list-none flex-col gap-3 p-0">
+          @for (promo of d.promocoes; track promo.promocaoId) {
+            <li class="rounded-2xl border border-line bg-paper p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-display text-sm font-bold text-ink">{{ promo.nome }}</span>
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                      [class.bg-mist-green]="promo.situacao === 'VIGENTE'"
+                      [class.text-leaf-deep]="promo.situacao === 'VIGENTE'"
+                      [class.bg-amber-soft]="promo.situacao === 'AGENDADA'"
+                      [class.text-amber-ink]="promo.situacao === 'AGENDADA'">
+                      {{ promo.situacao === 'VIGENTE' ? 'Vigente' : 'Agendada' }}
+                    </span>
+                  </div>
+                  <p class="m-0 mt-1 font-data text-xs text-muted">
+                    {{ promo.dataInicio | date: 'dd/MM/yyyy' }} a {{ promo.dataFim | date: 'dd/MM/yyyy' }}
+                    · {{ promo.dronesVinculados }} {{ promo.dronesVinculados === 1 ? 'drone' : 'drones' }}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <span class="rounded-xl bg-ink px-2.5 py-1 font-data text-xs font-bold text-lime">
+                    -{{ promo.percentualDesconto | number: '1.0-1' }}%
+                  </span>
+                  <a
+                    [routerLink]="['/admin/promocoes', promo.promocaoId, 'edit']"
+                    class="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink no-underline hover:border-ink">
+                    Editar
+                  </a>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+  </section>
+}

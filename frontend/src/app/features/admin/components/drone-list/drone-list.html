@@ -1,0 +1,341 @@
+<app-admin-page-header
+  secao="Catálogo"
+  titulo="Drones"
+  descricao="Produtos à venda na loja: preço, estoque, imagens e ficha técnica.">
+  <a
+    actions
+    class="inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-ink-soft"
+    routerLink="/admin/drones/new">
+    <mat-icon class="!text-lime-glow" aria-hidden="true">add</mat-icon>
+    Novo drone
+  </a>
+</app-admin-page-header>
+
+<section class="rounded-[20px] border border-line bg-white" aria-label="Lista de drones">
+  <!-- Filtros -->
+  <div class="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:px-5">
+    <div class="relative">
+      <button
+        #filterTriggerBtn
+        type="button"
+        class="filter-trigger-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border bg-white px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+        [class.border-line-strong]="!(menuFiltrosAberto || filtroAtivo)"
+        [class.active]="menuFiltrosAberto || filtroAtivo"
+        [class.border-leaf]="menuFiltrosAberto || filtroAtivo"
+        [class.bg-mist-green]="menuFiltrosAberto || filtroAtivo"
+        (click)="toggleMenuFiltros()"
+        [attr.aria-expanded]="menuFiltrosAberto"
+        aria-haspopup="dialog"
+        aria-controls="drone-filter-popup">
+        <mat-icon class="!text-leaf" aria-hidden="true">tune</mat-icon>
+        <span>Filtros</span>
+        @if (quantidadeFiltrosAtivos > 0) {
+          <span class="filter-count-badge grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 font-data text-[11px] font-semibold text-lime-glow">{{ quantidadeFiltrosAtivos }}</span>
+        }
+        <mat-icon class="!size-5 !text-[20px] !text-subtle" aria-hidden="true">
+          {{ menuFiltrosAberto ? 'expand_less' : 'expand_more' }}
+        </mat-icon>
+      </button>
+
+      @if (menuFiltrosAberto) {
+        <div class="fixed inset-0 z-[99]" (click)="fecharMenuFiltros(true)" aria-hidden="true"></div>
+
+        <div
+          id="drone-filter-popup"
+          class="filter-popup absolute left-0 top-[calc(100%+8px)] z-[100] w-[480px] max-w-[calc(100vw-48px)] rounded-[20px] border border-line bg-white p-5 shadow-[0_24px_60px_rgb(23_33_27/0.16)]"
+          role="dialog"
+          aria-label="Filtros de drones"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (click)="$event.stopPropagation()">
+          <div class="mb-4 flex items-center justify-between">
+            <div>
+              <p class="m-0 font-data text-[11px] font-semibold tracking-[2px] text-leaf">FILTRAR</p>
+              <p class="m-0 mt-1 font-display text-lg font-bold">Encontre drones</p>
+            </div>
+            <button
+              type="button"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+              aria-label="Fechar filtros"
+              (click)="fecharMenuFiltros(true)">
+              <mat-icon aria-hidden="true">close</mat-icon>
+            </button>
+          </div>
+
+          <div class="flex flex-col">
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>Nome do drone</mat-label>
+              <input matInput [(ngModel)]="filtroNome" (keyup.enter)="aplicarFiltro()" placeholder="Ex.: DJI Air 3" />
+              @if (filtroNome) {
+                <button matSuffix mat-icon-button type="button" aria-label="Limpar nome" (click)="filtroNome = ''">
+                  <mat-icon aria-hidden="true">close</mat-icon>
+                </button>
+              }
+            </mat-form-field>
+
+            <div class="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
+              <mat-form-field appearance="outline">
+                <mat-label>Marca</mat-label>
+                <input matInput [(ngModel)]="filtroMarca" (keyup.enter)="aplicarFiltro()" placeholder="Ex.: DJI" />
+                @if (filtroMarca) {
+                  <button matSuffix mat-icon-button type="button" aria-label="Limpar marca" (click)="filtroMarca = ''">
+                    <mat-icon aria-hidden="true">close</mat-icon>
+                  </button>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Modelo</mat-label>
+                <input matInput [(ngModel)]="filtroModelo" (keyup.enter)="aplicarFiltro()" placeholder="Ex.: Mavic 3 Pro" />
+                @if (filtroModelo) {
+                  <button matSuffix mat-icon-button type="button" aria-label="Limpar modelo" (click)="filtroModelo = ''">
+                    <mat-icon aria-hidden="true">close</mat-icon>
+                  </button>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Preço mínimo</mat-label>
+                <span matTextPrefix>R$&nbsp;</span>
+                <input matInput type="number" min="0" step="0.01" [(ngModel)]="precoMin" (keyup.enter)="aplicarFiltro()" placeholder="500" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Preço máximo</mat-label>
+                <span matTextPrefix>R$&nbsp;</span>
+                <input matInput type="number" min="0" step="0.01" [(ngModel)]="precoMax" (keyup.enter)="aplicarFiltro()" placeholder="5000" />
+              </mat-form-field>
+            </div>
+          </div>
+
+          <div class="mt-1 flex items-center justify-between gap-3 border-t border-line pt-4">
+            <button
+              type="button"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              (click)="limparFiltro()"
+              [disabled]="!filtroAtivo && !temCamposPreenchidos">
+              <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">filter_alt_off</mat-icon>
+              Limpar tudo
+            </button>
+            <button
+              type="button"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
+              (click)="aplicarFiltro()">
+              <mat-icon class="!size-[18px] !text-[18px] !text-lime-glow" aria-hidden="true">search</mat-icon>
+              Aplicar filtros
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Filtros ativos -->
+    @if (filtroAtivo) {
+      <mat-chip-set class="active-filters-chips" aria-label="Filtros ativos">
+        @if (nomeAplicado) {
+          <mat-chip-row (removed)="removerFiltroIndividual('nome')">
+            Nome: {{ nomeAplicado }}
+            <button matChipRemove aria-label="Remover filtro de nome"><mat-icon aria-hidden="true">cancel</mat-icon></button>
+          </mat-chip-row>
+        }
+        @if (marcaAplicada) {
+          <mat-chip-row (removed)="removerFiltroIndividual('marca')">
+            Marca: {{ marcaAplicada }}
+            <button matChipRemove aria-label="Remover filtro de marca"><mat-icon aria-hidden="true">cancel</mat-icon></button>
+          </mat-chip-row>
+        }
+        @if (modeloAplicado) {
+          <mat-chip-row (removed)="removerFiltroIndividual('modelo')">
+            Modelo: {{ modeloAplicado }}
+            <button matChipRemove aria-label="Remover filtro de modelo"><mat-icon aria-hidden="true">cancel</mat-icon></button>
+          </mat-chip-row>
+        }
+        @if (precoMinAplicado !== null) {
+          <mat-chip-row (removed)="removerFiltroIndividual('min')">
+            Mín.: {{ precoMinAplicado | brl }}
+            <button matChipRemove aria-label="Remover filtro de preço mínimo"><mat-icon aria-hidden="true">cancel</mat-icon></button>
+          </mat-chip-row>
+        }
+        @if (precoMaxAplicado !== null) {
+          <mat-chip-row (removed)="removerFiltroIndividual('max')">
+            Máx.: {{ precoMaxAplicado | brl }}
+            <button matChipRemove aria-label="Remover filtro de preço máximo"><mat-icon aria-hidden="true">cancel</mat-icon></button>
+          </mat-chip-row>
+        }
+      </mat-chip-set>
+
+      <button
+        type="button"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border-0 bg-transparent px-2.5 text-sm font-semibold text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+        (click)="limparFiltro()">
+        Limpar filtros
+      </button>
+    }
+
+    <span class="ml-auto font-data text-xs text-subtle" aria-live="polite">
+      {{ totalItems }} {{ totalItems === 1 ? 'drone' : 'drones' }}
+    </span>
+  </div>
+
+  <div class="h-1" aria-hidden="true">
+    @if (carregando) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+  </div>
+
+  <div class="overflow-x-auto">
+    <table mat-table [dataSource]="dataSource" class="admin-table min-w-[820px]" [attr.aria-busy]="carregando">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef class="w-[72px]">#</th>
+        <td mat-cell *matCellDef="let drone" class="w-[72px] font-data text-[13px] text-subtle">{{ drone.id }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="nome">
+        <th mat-header-cell *matHeaderCellDef>Drone</th>
+        <td mat-cell *matCellDef="let drone">
+          <span class="flex items-center gap-3 py-1.5">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-mist text-leaf" aria-hidden="true">
+              <app-drone-mark class="w-5"></app-drone-mark>
+            </span>
+            <span class="flex min-w-0 flex-col">
+              <span class="font-semibold">{{ drone.nome }}</span>
+              <span class="text-[13px] text-subtle">{{ drone.marca?.nome || '—' }} · {{ drone.modelo?.nome || '—' }}</span>
+            </span>
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="preco">
+        <th mat-header-cell *matHeaderCellDef>Preço</th>
+        <td mat-cell *matCellDef="let drone" class="whitespace-nowrap font-data text-[13.5px] font-semibold">
+          {{ drone.preco | brl }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="quantidadeDisponivel">
+        <th mat-header-cell *matHeaderCellDef>Estoque</th>
+        <td mat-cell *matCellDef="let drone">
+          @if (drone.quantidadeDisponivel > 0) {
+            <span class="inline-flex items-center gap-2 font-data text-[13px]">
+              <span class="size-2 rounded-full" [class.bg-lime]="drone.quantidadeDisponivel > 5" [class.bg-amber]="drone.quantidadeDisponivel <= 5"></span>
+              {{ drone.quantidadeDisponivel }} un.
+            </span>
+          } @else {
+            <span class="inline-flex rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger">Esgotado</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="possuiGPS">
+        <th mat-header-cell *matHeaderCellDef>GPS</th>
+        <td mat-cell *matCellDef="let drone">
+          @if (drone.possuiGPS) {
+            <span class="inline-flex items-center" role="img" aria-label="Possui GPS">
+              <mat-icon class="!size-5 !text-[20px] !text-leaf" aria-hidden="true">check_circle</mat-icon>
+            </span>
+          } @else {
+            <span class="text-subtle" role="img" aria-label="Sem GPS">—</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="ativa">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let drone">
+          @if (drone.ativa) {
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-mist-green px-2.5 py-1 text-xs font-semibold text-leaf"><span class="size-1.5 rounded-full bg-lime"></span>Ativo</span>
+          } @else {
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1 text-xs font-semibold text-subtle"><span class="size-1.5 rounded-full bg-line-strong"></span>Inativo</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="acao">
+        <th mat-header-cell *matHeaderCellDef class="w-[1%]"><span class="sr-only">Ações</span></th>
+        <td mat-cell *matCellDef="let drone" class="w-[1%]">
+          <div class="flex items-center justify-end gap-1">
+            <a
+              class="grid size-11 cursor-pointer place-items-center rounded-lg text-muted no-underline transition-colors hover:bg-mist hover:text-ink"
+              [routerLink]="['/admin/drones', drone.id, 'edit']"
+              [attr.aria-label]="'Editar ' + drone.nome"
+              matTooltip="Editar"
+              (click)="$event.stopPropagation()"
+              (keydown)="$event.stopPropagation()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </a>
+            <button
+              type="button"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+              [attr.aria-label]="'Gerenciar imagens de ' + drone.nome"
+              matTooltip="Imagens"
+              (click)="$event.stopPropagation(); gerenciarImagens(drone)"
+              (keydown)="$event.stopPropagation()">
+              <mat-icon aria-hidden="true">photo_library</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+              [attr.aria-label]="'Excluir ' + drone.nome"
+              matTooltip="Excluir"
+              (click)="$event.stopPropagation(); excluirDrone(drone)"
+              (keydown)="$event.stopPropagation()">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: displayedColumns"
+        class="linha-clicavel"
+        tabindex="0"
+        [attr.aria-label]="'Ver detalhes de ' + row.nome"
+        (click)="abrirDetalhes(row)"
+        (keydown.enter)="abrirDetalhes(row)"
+        (keydown.space)="$event.preventDefault(); abrirDetalhes(row)"
+      ></tr>
+
+      <tr class="mat-mdc-row" *matNoDataRow>
+        <td class="mat-mdc-cell" [attr.colspan]="displayedColumns.length">
+          <div class="flex flex-col items-center gap-2 px-6 py-14 text-center">
+            @if (carregando) {
+              <p class="m-0 text-sm text-muted" role="status">Carregando drones...</p>
+            } @else if (erroCarregamento) {
+              <div class="flex flex-col items-center gap-2" role="alert">
+                <span class="grid size-12 place-items-center rounded-2xl bg-danger-soft text-danger"><mat-icon aria-hidden="true">cloud_off</mat-icon></span>
+                <p class="m-0 font-semibold text-ink">Não foi possível carregar os drones</p>
+                <p class="m-0 text-sm text-muted">Verifique a conexão com o servidor e tente novamente.</p>
+              </div>
+            } @else {
+              <span class="grid size-12 place-items-center rounded-2xl bg-mist text-leaf"><mat-icon aria-hidden="true">search_off</mat-icon></span>
+              <p class="m-0 font-semibold text-ink">Nenhum drone encontrado</p>
+              <p class="m-0 text-sm text-muted">
+                {{ filtroAtivo ? 'Nenhum drone atende aos filtros informados.' : 'Cadastre o primeiro drone para começar.' }}
+              </p>
+              @if (filtroAtivo) {
+                <button
+                  type="button"
+                  class="mt-2 inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+                  (click)="limparFiltro()">
+                  Limpar filtro e ver todos
+                </button>
+              }
+            }
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <mat-paginator
+    class="rounded-b-[20px]"
+    [length]="totalItems"
+    [pageIndex]="pageIndex"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="[5, 10, 20]"
+    (page)="onPageChange($event)"
+    aria-label="Paginação de drones">
+  </mat-paginator>
+</section>

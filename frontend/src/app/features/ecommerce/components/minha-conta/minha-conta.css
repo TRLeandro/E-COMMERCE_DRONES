@@ -1,0 +1,5 @@
+/* Área do cliente estilizada com utilitários Tailwind (tokens em src/styles.css). */
+
+:host {
+  display: block;
+}

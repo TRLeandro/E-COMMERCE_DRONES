@@ -1,0 +1,138 @@
+<app-admin-page-header
+  secao="Acesso"
+  titulo="Administradores"
+  descricao="Contas com acesso ao painel de gestão da loja.">
+  <a actions class="inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-ink-soft" routerLink="/admin/administradores/new">
+    <mat-icon class="!text-lime-glow" aria-hidden="true">add</mat-icon>
+    Novo administrador
+  </a>
+</app-admin-page-header>
+
+<section class="overflow-hidden rounded-[20px] border border-line bg-white" aria-label="Lista de administradores">
+  <!-- Busca e filtro ativo -->
+  <div class="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:px-5">
+    <form
+      class="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-line-input bg-paper pl-3.5 pr-1.5 transition focus-within:border-leaf focus-within:ring-4 focus-within:ring-leaf/20 sm:w-[420px]"
+      role="search"
+      (submit)="$event.preventDefault(); filtrarPorLogin(input.value)">
+      <label class="sr-only" for="administradores-busca">Buscar administradores por login</label>
+      <mat-icon class="shrink-0 !text-subtle" aria-hidden="true">search</mat-icon>
+      <input
+        #input
+        id="administradores-busca"
+        class="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-placeholder"
+        type="search"
+        [value]="filtroLogin"
+        placeholder="Buscar por login, ex.: rhuan" />
+      <button
+        type="submit"
+        class="h-8 shrink-0 cursor-pointer rounded-lg border-0 bg-ink px-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft">
+        Buscar
+      </button>
+    </form>
+
+    @if (filtroLogin) {
+      <span class="filtro-ativo inline-flex items-center gap-1.5 rounded-full bg-mist-green py-1 pl-3 pr-1 text-sm text-ink">
+        Login: <strong class="font-semibold">{{ filtroLogin }}</strong>
+        <button
+          type="button"
+          class="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted transition-colors hover:bg-white hover:text-ink"
+          aria-label="Limpar filtro"
+          (click)="limparFiltro(input)">
+          <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">close</mat-icon>
+        </button>
+      </span>
+    }
+
+    <span class="ml-auto font-data text-xs text-subtle" aria-live="polite">
+      {{ totalItems }} {{ totalItems === 1 ? 'administrador' : 'administradores' }}
+    </span>
+  </div>
+
+  <div class="h-1" aria-hidden="true">
+    @if (carregando) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+  </div>
+
+  <div class="overflow-x-auto">
+    <table mat-table [dataSource]="dataSource" class="admin-table min-w-[560px]" [attr.aria-busy]="carregando">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef class="w-[72px]">#</th>
+        <td mat-cell *matCellDef="let item" class="w-[72px] font-data text-[13px] text-subtle">{{ item.id }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="login">
+        <th mat-header-cell *matHeaderCellDef>Login</th>
+        <td mat-cell *matCellDef="let item"><span class="flex items-center gap-3">
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-ink font-data text-[11px] font-bold uppercase text-lime-glow" aria-hidden="true">{{ item.login?.slice(0, 2) }}</span>
+            <span class="font-semibold">{{ item.login }}</span>
+          </span></td>
+      </ng-container>
+
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>E-mail</th>
+        <td mat-cell *matCellDef="let item"><span class="text-muted">{{ item.email }}</span></td>
+      </ng-container>
+
+      <ng-container matColumnDef="acao">
+        <th mat-header-cell *matHeaderCellDef class="w-[1%]"><span class="sr-only">Ações</span></th>
+        <td mat-cell *matCellDef="let item" class="w-[1%]">
+          <div class="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              class="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+              (click)="$event.stopPropagation(); excluirAdministrador(item)"
+              (keydown)="$event.stopPropagation()"
+              [attr.aria-label]="'Excluir administrador ' + item.login"
+              matTooltip="Excluir">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+      <tr class="mat-mdc-row" *matNoDataRow>
+        <td class="mat-mdc-cell" [attr.colspan]="displayedColumns.length">
+          <div class="flex flex-col items-center gap-2 px-6 py-14 text-center">
+            @if (carregando) {
+              <p class="m-0 text-sm text-muted" role="status">Carregando administradores...</p>
+            } @else if (erroCarregamento) {
+              <div class="flex flex-col items-center gap-2" role="alert">
+                <span class="grid size-12 place-items-center rounded-2xl bg-danger-soft text-danger"><mat-icon aria-hidden="true">cloud_off</mat-icon></span>
+                <p class="m-0 font-semibold text-ink">Não foi possível carregar os administradores</p>
+                <p class="m-0 text-sm text-muted">Verifique a conexão com o servidor e tente novamente.</p>
+              </div>
+            } @else {
+              <span class="grid size-12 place-items-center rounded-2xl bg-mist text-leaf"><mat-icon aria-hidden="true">admin_panel_settings</mat-icon></span>
+              <p class="m-0 font-semibold text-ink">Nenhum administrador encontrado</p>
+              <p class="m-0 text-sm text-muted">
+                {{ filtroLogin ? 'Ajuste a busca ou limpe o filtro para ver todos os registros.' : 'Cadastre o primeiro administrador para começar.' }}
+              </p>
+              @if (filtroLogin) {
+                <button
+                  type="button"
+                  class="mt-2 inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+                  (click)="limparFiltro(input)">
+                  Limpar filtro
+                </button>
+              }
+            }
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <mat-paginator
+    [length]="totalItems"
+    [pageIndex]="pageIndex"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="[5, 10, 20]"
+    (page)="onPageChange($event)"
+    aria-label="Paginação de administradores">
+  </mat-paginator>
+</section>

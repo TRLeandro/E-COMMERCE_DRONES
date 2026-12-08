@@ -1,0 +1,175 @@
+<div class="admin-shell min-h-screen bg-paper font-body text-ink antialiased">
+  <a
+    class="sr-only z-[60] rounded-xl bg-ink px-4 py-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+    href="#conteudo-admin">
+    Pular para o conteúdo
+  </a>
+
+  <!-- Barra superior (somente telas menores que lg) -->
+  <header class="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+    <button
+      #mobileMenuBtn
+      type="button"
+      class="mobile-menu-btn grid size-11 cursor-pointer place-items-center rounded-xl border-0 bg-transparent text-ink transition-colors hover:bg-mist"
+      aria-label="Abrir menu do painel"
+      aria-controls="admin-sidenav"
+      [attr.aria-expanded]="menuMobileAberto()"
+      (click)="abrirMenuMobile()">
+      <mat-icon aria-hidden="true">menu</mat-icon>
+    </button>
+    <a class="inline-flex items-center gap-2.5 text-ink no-underline" routerLink="/admin" aria-label="Skyline Admin - início do painel">
+      <span class="grid size-9 place-items-center rounded-[11px] bg-ink text-lime-glow" aria-hidden="true">
+        <app-drone-mark class="w-[21px]"></app-drone-mark>
+      </span>
+      <span class="font-display font-extra-wide text-[15px] font-extrabold tracking-[1.4px]">SKYLINE</span>
+      <span class="rounded-md bg-mist-green px-1.5 py-0.5 font-data text-[11px] font-semibold tracking-[1.4px] text-leaf">ADMIN</span>
+    </a>
+    <a class="ml-auto inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-mist" routerLink="/">
+      <mat-icon class="!text-leaf" aria-hidden="true">storefront</mat-icon>
+      <span class="hidden sm:inline">Ver loja</span>
+    </a>
+  </header>
+
+  <!-- Fundo escurecido da gaveta no celular -->
+  @if (menuMobileAberto()) {
+    <div class="admin-backdrop fixed inset-0 z-40 bg-night/50 backdrop-blur-[2px] lg:hidden" (click)="fecharMenuMobile(true)" aria-hidden="true"></div>
+  }
+
+  <!-- Barra lateral -->
+  <aside
+    id="admin-sidenav"
+    class="admin-sidenav fixed inset-y-0 left-0 z-50 flex flex-col bg-night text-[#c3cfc6]"
+    [class.collapsed]="isCollapsed()"
+    [class.open]="menuMobileAberto()"
+    [cdkTrapFocus]="menuMobileAberto()"
+    [cdkTrapFocusAutoCapture]="menuMobileAberto()"
+    aria-label="Navegação do painel">
+
+    <!-- Marca + recolher -->
+    <div class="flex min-h-[84px] items-center gap-3 px-4" [class.justify-center]="!mostrarRotulos()">
+      @if (mostrarRotulos()) {
+        <a class="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-white no-underline" routerLink="/admin" aria-label="Skyline Admin - início do painel">
+          <span class="grid size-11 shrink-0 place-items-center rounded-[13px] bg-[#223029] text-lime-glow" aria-hidden="true">
+            <app-drone-mark class="w-[26px]"></app-drone-mark>
+          </span>
+          <span class="flex min-w-0 flex-col leading-none">
+            <span class="font-display font-extra-wide text-[16px] font-extrabold tracking-[1.6px]">SKYLINE</span>
+            <span class="mt-1.5 font-data text-[11px] font-semibold tracking-[2px] text-lime-glow">PAINEL ADMIN</span>
+          </span>
+        </a>
+      }
+
+      <button
+        type="button"
+        class="toggle-sidebar-btn hidden size-10 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent text-[#c3cfc6] transition-colors hover:bg-white/8 hover:text-white lg:grid"
+        (click)="toggleSidebar()"
+        [attr.aria-label]="isCollapsed() ? 'Expandir menu lateral' : 'Recolher menu lateral'"
+        [attr.aria-expanded]="!isCollapsed()"
+        [matTooltip]="isCollapsed() ? 'Expandir menu' : 'Recolher menu'"
+        matTooltipPosition="right">
+        <mat-icon aria-hidden="true">{{ isCollapsed() ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left' }}</mat-icon>
+      </button>
+
+      <button
+        type="button"
+        class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent text-[#c3cfc6] transition-colors hover:bg-white/8 hover:text-white lg:hidden"
+        aria-label="Fechar menu do painel"
+        (click)="fecharMenuMobile(true)">
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Navegação -->
+    <nav class="nav-list flex-1 overflow-y-auto px-3 pb-4" aria-label="Seções do painel">
+      @for (grupo of navGroups; track grupo.titulo) {
+        <div class="mt-4 first:mt-1">
+          @if (mostrarRotulos()) {
+            <p class="m-0 mb-1.5 px-3 font-data text-[11px] font-semibold tracking-[1.8px] text-[#95a49a] uppercase">{{ grupo.titulo }}</p>
+          } @else {
+            <div class="mx-auto mb-2 h-px w-8 bg-white/10" aria-hidden="true"></div>
+          }
+          <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+            @for (item of grupo.itens; track item.route) {
+              <li>
+                <a
+                  class="nav-link group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] font-medium text-[#c3cfc6] no-underline transition-colors hover:bg-white/6 hover:text-white"
+                  [class.justify-center]="!mostrarRotulos()"
+                  [routerLink]="item.route"
+                  routerLinkActive="active-nav-item"
+                  ariaCurrentWhenActive="page"
+                  [attr.aria-label]="mostrarRotulos() ? null : item.label"
+                  [matTooltip]="mostrarRotulos() ? '' : item.label"
+                  matTooltipPosition="right">
+                  <mat-icon class="nav-icon shrink-0 !text-[#8a9a8f] transition-colors group-hover:!text-white" aria-hidden="true">{{ item.icon }}</mat-icon>
+                  @if (mostrarRotulos()) {
+                    <span class="truncate">{{ item.label }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+
+    <!-- Rodapé: loja, conta e sair -->
+    <div class="border-t border-white/8 p-3">
+      <a
+        class="store-link mb-1 flex h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] font-medium text-[#c3cfc6] no-underline transition-colors hover:bg-white/6 hover:text-white"
+        [class.justify-center]="!mostrarRotulos()"
+        routerLink="/"
+        aria-label="Ver loja"
+        [matTooltip]="mostrarRotulos() ? '' : 'Ver loja'"
+        matTooltipPosition="right">
+        <mat-icon class="shrink-0 !text-[#8a9a8f]" aria-hidden="true">storefront</mat-icon>
+        @if (mostrarRotulos()) {
+          <span>Ver loja</span>
+          <mat-icon class="ml-auto !size-4 !text-[16px] !text-[#7f8d84]" aria-hidden="true">north_east</mat-icon>
+        }
+      </a>
+
+      <div class="profile-menu flex items-center gap-2 rounded-2xl bg-white/5 p-2" [class.flex-col]="!mostrarRotulos()">
+        <a
+          class="profile-link flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-white no-underline transition-colors hover:bg-white/6"
+          [class.justify-center]="!mostrarRotulos()"
+          routerLink="/minha-conta"
+          aria-label="Abrir minha conta"
+          [matTooltip]="mostrarRotulos() ? '' : (emailUsuario || 'Minha conta')"
+          matTooltipPosition="right">
+          <span class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-lime font-data text-[12px] font-bold text-ink" aria-hidden="true">{{ iniciais }}</span>
+          @if (mostrarRotulos()) {
+            <span class="flex min-w-0 flex-col">
+              <span class="text-[13px] font-semibold">Minha conta</span>
+              <span class="profile-email truncate text-[12px] text-[#9aa89e]">
+                @if (emailUsuario) {
+                  {{ emailUsuario }}
+                } @else if (erroCarregamentoEmail) {
+                  E-mail indisponível
+                } @else {
+                  Carregando e-mail...
+                }
+              </span>
+            </span>
+          }
+        </a>
+
+        <button
+          type="button"
+          class="logout-btn grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] border-0 bg-transparent text-[#c3cfc6] transition-colors hover:bg-[#3a1f1b] hover:text-[#ffb4a8]"
+          (click)="logout()"
+          aria-label="Sair do sistema"
+          matTooltip="Sair do sistema"
+          matTooltipPosition="right">
+          <mat-icon aria-hidden="true">logout</mat-icon>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Conteúdo -->
+  <main id="conteudo-admin" class="admin-main min-w-0" [class.collapsed]="isCollapsed()" tabindex="-1">
+    <div class="mx-auto w-full max-w-[1280px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>

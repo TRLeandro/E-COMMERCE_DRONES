@@ -1,0 +1,145 @@
+<div class="compare-page mx-auto max-w-[1240px] px-4 pb-12 pt-6 text-ink sm:px-5 sm:pt-8 md:px-8 md:pb-16 md:pt-10">
+  <app-titulo-pagina
+    rotulo="Comparação"
+    titulo="Compare antes de decidir"
+    [descricao]="'Até ' + comparacao.limite + ' drones lado a lado. O melhor valor de cada linha fica marcado.'">
+    <div class="flex w-full flex-wrap gap-2 sm:w-auto" acoes>
+      @if (comparacao.quantidade() > 0) {
+        <button
+          class="clear-compare inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink sm:flex-initial"
+          type="button"
+          (click)="limpar()">
+          <mat-icon aria-hidden="true">delete_sweep</mat-icon>
+          Limpar comparação
+        </button>
+      }
+      <a
+        class="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-ink-soft sm:flex-initial"
+        routerLink="/home">
+        <mat-icon aria-hidden="true">storefront</mat-icon>
+        Voltar ao catálogo
+      </a>
+    </div>
+  </app-titulo-pagina>
+
+  @if (aviso()) {
+    <p class="compare-notice mt-6 mb-0 rounded-xl border border-leaf-border bg-mist-green px-4 py-3 text-sm text-leaf-deep" role="status">{{ aviso() }}</p>
+  }
+
+  @if (comparacao.quantidade() === 0) {
+    <div class="compare-empty mt-8 flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-line-strong bg-white px-6 py-14 text-center">
+      <span class="grid size-14 place-items-center rounded-2xl bg-mist text-leaf"><mat-icon aria-hidden="true">compare_arrows</mat-icon></span>
+      <h2 class="m-0 font-display font-wide text-[22px] font-bold">Nenhum drone para comparar</h2>
+      <p class="m-0 max-w-[460px] text-muted">
+        No catálogo ou na página de um drone, use o botão <strong class="text-ink">Comparar</strong> para escolher até {{ comparacao.limite }} modelos.
+      </p>
+      <a class="mt-2 inline-flex h-12 items-center rounded-xl bg-lime px-5 font-bold text-ink no-underline transition-colors hover:bg-lime-hover" routerLink="/home">Escolher no catálogo</a>
+    </div>
+  } @else if (pendente()) {
+    <div class="mt-8 h-[520px] animate-pulse rounded-[20px] border border-line bg-white" role="status" aria-label="Carregando comparação"></div>
+  } @else {
+    @if (erro()) {
+      <div class="compare-error mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+        <p class="m-0 font-semibold">{{ erro() }}</p>
+        <button class="min-h-11 cursor-pointer rounded-lg border border-danger bg-white px-3 font-semibold text-danger" type="button" (click)="tentarNovamente()">Tentar novamente</button>
+      </div>
+    }
+
+    @if (drones().length === 1) {
+      <p class="mt-6 mb-0 text-sm text-muted">Adicione pelo menos mais um drone para ver o melhor valor de cada linha.</p>
+    }
+
+    @if (drones().length > 0) {
+      <p class="mt-5 mb-0 flex items-center gap-1.5 text-xs font-medium text-muted md:hidden">
+        <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">swipe</mat-icon>
+        Deslize a tabela para o lado para comparar todas as colunas.
+      </p>
+      <div class="compare-table-wrap mt-3 overflow-x-auto rounded-[20px] border border-line bg-white shadow-[var(--shadow-card)] md:mt-6" tabindex="0" role="region" aria-label="Tabela de comparação de drones">
+        <table class="comparison-table w-full min-w-[540px] border-separate border-spacing-0 text-sm md:min-w-[720px] md:table-fixed md:text-[15px]">
+          <caption class="sr-only">Comparação de especificações entre {{ drones().length }} drones</caption>
+          <thead>
+            <tr>
+              <th class="compare-sticky-col w-[128px] bg-paper px-3 py-4 text-left align-bottom text-xs font-semibold text-subtle md:w-[22%] md:px-5 md:py-5 md:text-sm" scope="col">Especificação</th>
+              @for (drone of drones(); track drone.id) {
+                <th class="compare-column min-w-[164px] px-3 py-4 text-left align-top font-normal md:px-5 md:py-5" scope="col">
+                  <div class="relative grid aspect-[4/3] place-items-center rounded-xl bg-mist">
+                    @if (imagemPrincipal(drone); as imagem) {
+                      @if (!imagensComFalha().has(drone.id)) {
+                        <img class="size-full object-contain p-3" loading="lazy" [src]="urlImagem(imagem)" [alt]="drone.nome" (error)="marcarImagemComFalha(drone.id)">
+                      } @else {
+                        <app-drone-mark class="w-16" variante="ilustracao"></app-drone-mark>
+                      }
+                    } @else {
+                      <app-drone-mark class="w-16" variante="ilustracao"></app-drone-mark>
+                    }
+                    <button
+                      class="remove-compare absolute right-2 top-2 grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-white text-ink shadow-sm transition-colors hover:text-danger"
+                      type="button"
+                      [attr.aria-label]="'Remover ' + drone.nome + ' da comparação'"
+                      (click)="remover(drone.id)">
+                      <mat-icon aria-hidden="true">close</mat-icon>
+                    </button>
+                  </div>
+                  @if (drone.marca?.nome) {
+                    <p class="m-0 mt-2.5 text-xs text-subtle md:mt-3 md:text-[13px]">{{ drone.marca.nome }}</p>
+                  }
+                  <a class="mt-0.5 block font-display font-wide text-[15px] font-bold leading-snug text-ink no-underline hover:underline md:text-[17px]" [routerLink]="['/drone-info', drone.id]">{{ drone.nome }}</a>
+                  @if (drone.modelo?.nome) {
+                    <p class="m-0 mt-0.5 text-xs text-subtle md:text-[13px]">{{ drone.modelo.nome }}</p>
+                  }
+                </th>
+              }
+              @if (podeAdicionar()) {
+                <th class="min-w-[148px] px-3 py-4 align-top font-normal md:px-5 md:py-5" scope="col">
+                  <a
+                    class="add-compare grid aspect-[4/3] place-items-center content-center gap-1 rounded-xl border-2 border-dashed border-line-strong text-center text-xs font-semibold text-muted no-underline transition-colors hover:border-ink hover:text-ink md:text-sm"
+                    routerLink="/home">
+                    <mat-icon aria-hidden="true">add</mat-icon>
+                    Adicionar drone
+                  </a>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th class="compare-sticky-col border-t border-line-soft bg-white px-3 py-3 text-left font-medium md:px-5 md:py-4" scope="row">{{ linhaPreco().rotulo }}</th>
+              @for (valor of linhaPreco().valores; track $index) {
+                <td class="border-t border-line-soft px-3 py-3 font-data text-[15px] font-semibold md:px-5 md:py-4 md:text-[17px]">
+                  {{ valor.texto }}
+                  @if (valor.melhor) {
+                    <span class="best-value mt-1 block w-fit rounded-md bg-mist-green px-2 py-0.5 font-body text-xs font-medium text-leaf-deep">{{ linhaPreco().destaque }}</span>
+                  }
+                </td>
+              }
+              @if (podeAdicionar()) { <td class="border-t border-line-soft"></td> }
+            </tr>
+
+            @for (grupo of grupos(); track grupo.titulo) {
+              <tr class="bg-paper">
+                <th class="compare-sticky-col border-t border-line bg-paper px-3 py-2.5 text-left font-data text-[11px] font-semibold tracking-[1.5px] text-leaf md:px-5 md:py-3 md:text-xs" scope="colgroup" [attr.colspan]="totalColunas()">{{ grupo.titulo.toUpperCase() }}</th>
+              </tr>
+              @for (linha of grupo.linhas; track linha.rotulo) {
+                <tr>
+                  <th class="compare-sticky-col border-t border-line-soft bg-white px-3 py-3 text-left font-medium md:px-5 md:py-3.5" scope="row">{{ linha.rotulo }}</th>
+                  @for (valor of linha.valores; track $index) {
+                    <td class="border-t border-line-soft px-3 py-3 font-data md:px-5 md:py-3.5">
+                      @if (valor.melhor) {
+                        <span class="best-value inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-mist-green px-2 py-0.5 font-semibold text-leaf-deep md:px-2.5">
+                          {{ valor.texto }} <span class="font-body text-xs font-medium">{{ linha.destaque }}</span>
+                        </span>
+                      } @else {
+                        {{ valor.texto }}
+                      }
+                    </td>
+                  }
+                  @if (podeAdicionar()) { <td class="border-t border-line-soft"></td> }
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

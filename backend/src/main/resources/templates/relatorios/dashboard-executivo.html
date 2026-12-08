@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Relatório Executivo — Skyline Drones</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm 13mm 17mm 13mm;
+      @bottom-left {
+        content: "Skyline Drones - Painel Administrativo";
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 8pt;
+        color: #5e6b62;
+      }
+      @bottom-right {
+        content: "Página " counter(page) " de " counter(pages);
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 8pt;
+        color: #5e6b62;
+      }
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.45;
+      color: #17211b;
+    }
+
+    .header {
+      background-color: #121a15;
+      color: #f7f9f6;
+      padding: 16px 20px;
+      border-bottom: 3px solid #8cc63f;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .brand {
+      font-size: 14pt;
+      font-weight: bold;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .brand-accent {
+      color: #8cc63f;
+    }
+
+    .subtitle {
+      font-size: 8.5pt;
+      color: #dce4dc;
+      margin-top: 3px;
+    }
+
+    .meta {
+      text-align: right;
+      font-size: 8pt;
+      color: #dce4dc;
+      vertical-align: top;
+    }
+
+    .meta strong {
+      color: #ffffff;
+    }
+
+    .filter-bar {
+      background-color: #eef3ea;
+      border: 1px solid #dce4dc;
+      border-radius: 5px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 8.5pt;
+      color: #2a362e;
+    }
+
+    .section-title {
+      font-size: 11pt;
+      font-weight: bold;
+      color: #17211b;
+      border-bottom: 1.5px solid #e3e9e3;
+      padding-bottom: 4px;
+      margin: 14px 0 8px 0;
+      page-break-after: avoid;
+    }
+
+    .section-kicker {
+      font-size: 7.5pt;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #3f6a1e;
+      font-weight: bold;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .kpi-grid {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 6px 0;
+      margin: 0 -6px 10px -6px;
+    }
+
+    .kpi-card {
+      background-color: #f7f9f6;
+      border: 1px solid #e3e9e3;
+      border-radius: 5px;
+      padding: 9px 10px;
+      vertical-align: top;
+      width: 20%;
+    }
+
+    .kpi-label {
+      font-size: 7.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #5e6b62;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 11.5pt;
+      font-weight: bold;
+      color: #17211b;
+      margin-bottom: 3px;
+    }
+
+    .kpi-sub {
+      font-size: 7.5pt;
+      color: #4a574e;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 8.5pt;
+    }
+
+    table.data-table th {
+      background-color: #eef3ea;
+      color: #2a362e;
+      font-weight: bold;
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1.5px solid #c9d3c8;
+      font-size: 8pt;
+    }
+
+    table.data-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e3e9e3;
+      vertical-align: middle;
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 7.5pt;
+      font-weight: bold;
+    }
+
+    .badge-ok {
+      background-color: #eef5e6;
+      color: #2e5114;
+    }
+
+    .badge-warn {
+      background-color: #fff6e0;
+      color: #7a5300;
+    }
+
+    .badge-danger {
+      background-color: #fdf0ee;
+      color: #9b2c20;
+    }
+
+    .empty {
+      background-color: #f7f9f6;
+      border: 1px dashed #c9d3c8;
+      border-radius: 5px;
+      padding: 10px 12px;
+      color: #5e6b62;
+      font-size: 8.5pt;
+      margin-bottom: 10px;
+    }
+
+    .keep-together {
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <table class="header-table">
+      <tr>
+        <td>
+          <div class="brand">SKYLINE <span class="brand-accent">DRONES</span></div>
+          <div class="subtitle">Relatório Executivo de Desempenho Comercial e Operacional</div>
+        </td>
+        <td class="meta">
+          <div><strong>Período:</strong> {periodoRotulo}</div>
+          <div><strong>Emitido em:</strong> {geradoEm}</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="filter-bar">
+    <strong>Intervalo analisado:</strong> {intervalo} &#8226;
+    <strong>Comparativo:</strong> {intervaloAnterior} &#8226;
+    <strong>Limite de estoque baixo:</strong> até {limiteEstoqueBaixo} un.
+  </div>
+
+  <div class="keep-together">
+    <div class="section-title">
+      <span class="section-kicker">Indicadores Executivos</span>
+      Resumo do Período
+    </div>
+    <table class="kpi-grid">
+      <tr>
+        <td class="kpi-card">
+          <div class="kpi-label">Faturamento Aprovado</div>
+          <div class="kpi-value">{faturamentoAtual}</div>
+          <div class="kpi-sub">{faturamentoVariacao}</div>
+        </td>
+        <td class="kpi-card">
+          <div class="kpi-label">Pedidos Pagos</div>
+          <div class="kpi-value">{pedidosPagosAtual}</div>
+          <div class="kpi-sub">{pedidosPagosVariacao}</div>
+        </td>
+        <td class="kpi-card">
+          <div class="kpi-label">Ticket Médio</div>
+          <div class="kpi-value">{ticketMedioAtual}</div>
+          <div class="kpi-sub">{ticketMedioVariacao}</div>
+        </td>
+        <td class="kpi-card">
+          <div class="kpi-label">Taxa Cancelamento</div>
+          <div class="kpi-value">{taxaCancelamentoAtual}</div>
+          <div class="kpi-sub">{canceladosDetalhe}</div>
+        </td>
+        <td class="kpi-card">
+          <div class="kpi-label">Aguardando Envio</div>
+          <div class="kpi-value">{aguardandoEnvio}</div>
+          <div class="kpi-sub">{aguardandoDetalhe}</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="keep-together">
+    <div class="section-title">
+      <span class="section-kicker">Catálogo</span>
+      Top Drones Mais Vendidos
+    </div>
+    {#if topDrones.isEmpty}
+      <div class="empty">Nenhuma venda aprovada registrada no período selecionado.</div>
+    {#else}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Drone</th>
+            <th>Marca</th>
+            <th class="num">Unidades</th>
+            <th class="num">Receita Total</th>
+            <th class="num">Participação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#for item in topDrones}
+            <tr>
+              <td>{item.posicao}</td>
+              <td><strong>{item.droneNome}</strong></td>
+              <td>{item.marcaNome}</td>
+              <td class="num">{item.unidadesVendidas}</td>
+              <td class="num">{item.receitaFormatada}</td>
+              <td class="num">{item.participacaoFormatada}</td>
+            </tr>
+          {/for}
+        </tbody>
+      </table>
+    {/if}
+  </div>
+
+  <div class="keep-together">
+    <div class="section-title">
+      <span class="section-kicker">Catálogo</span>
+      Faturamento por Marca
+    </div>
+    {#if marcas.isEmpty}
+      <div class="empty">Nenhum faturamento por marca registrado no período selecionado.</div>
+    {#else}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Marca</th>
+            <th class="num">Pedidos</th>
+            <th class="num">Unidades</th>
+            <th class="num">Receita Total</th>
+            <th class="num">Participação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#for item in marcas}
+            <tr>
+              <td><strong>{item.marcaNome}</strong></td>
+              <td class="num">{item.quantidadePedidos}</td>
+              <td class="num">{item.unidadesVendidas}</td>
+              <td class="num">{item.receitaFormatada}</td>
+              <td class="num">{item.participacaoFormatada}</td>
+            </tr>
+          {/for}
+        </tbody>
+      </table>
+    {/if}
+  </div>
+
+  <div class="keep-together">
+    <div class="section-title">
+      <span class="section-kicker">Operação de Estoque</span>
+      Alertas de Estoque Baixo ou Esgotado (ativos até {limiteEstoqueBaixo} un.)
+    </div>
+    {#if alertasEstoque.isEmpty}
+      <div class="empty">Nenhum drone ativo com estoque abaixo ou igual a {limiteEstoqueBaixo} unidades.</div>
+    {#else}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Drone</th>
+            <th>Marca / Modelo</th>
+            <th class="num">Disponível</th>
+            <th class="num">Preço</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#for item in alertasEstoque}
+            <tr>
+              <td><strong>{item.droneNome}</strong></td>
+              <td>{item.marcaModelo}</td>
+              <td class="num">{item.quantidadeDisponivel}</td>
+              <td class="num">{item.precoFormatado}</td>
+              <td>
+                {#if item.esgotado}
+                  <span class="badge badge-danger">{item.nivelRotulo}</span>
+                {#else}
+                  <span class="badge badge-warn">{item.nivelRotulo}</span>
+                {/if}
+              </td>
+            </tr>
+          {/for}
+        </tbody>
+      </table>
+    {/if}
+  </div>
+
+  <div class="keep-together">
+    <div class="section-title">
+      <span class="section-kicker">Geografia</span>
+      Vendas por Estado (UF)
+    </div>
+    {#if estados.isEmpty}
+      <div class="empty">Nenhuma venda aprovada registrada por estado no período selecionado.</div>
+    {#else}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>UF</th>
+            <th class="num">Pedidos Pagos</th>
+            <th class="num">Receita Total</th>
+            <th class="num">Ticket Médio</th>
+            <th class="num">Participação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#for item in estados}
+            <tr>
+              <td><strong>{item.estado}</strong></td>
+              <td class="num">{item.quantidadePedidos}</td>
+              <td class="num">{item.receitaFormatada}</td>
+              <td class="num">{item.ticketMedioFormatado}</td>
+              <td class="num">{item.participacaoFormatada}</td>
+            </tr>
+          {/for}
+        </tbody>
+      </table>
+    {/if}
+  </div>
+
+  <div class="keep-together">
+    <div class="section-title">
+      <span class="section-kicker">Comercial</span>
+      Promoções Vigentes e Agendadas
+    </div>
+    {#if promocoes.isEmpty}
+      <div class="empty">Nenhuma campanha promocional vigente ou agendada no momento.</div>
+    {#else}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Campanha</th>
+            <th class="num">Desconto</th>
+            <th>Vigência</th>
+            <th>Status</th>
+            <th class="num">Drones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#for item in promocoes}
+            <tr>
+              <td><strong>{item.nome}</strong></td>
+              <td class="num">{item.descontoFormatado}</td>
+              <td>{item.vigencia}</td>
+              <td>
+                {#if item.vigente}
+                  <span class="badge badge-ok">{item.situacaoRotulo}</span>
+                {#else}
+                  <span class="badge badge-warn">{item.situacaoRotulo}</span>
+                {/if}
+              </td>
+              <td class="num">{item.dronesVinculados}</td>
+            </tr>
+          {/for}
+        </tbody>
+      </table>
+    {/if}
+  </div>
+</body>
+</html>

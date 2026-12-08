@@ -1,0 +1,66 @@
+<div class="account-page mx-auto max-w-[1240px] px-4 pb-12 pt-6 text-ink sm:px-5 sm:pt-8 md:px-8 md:pb-16 md:pt-10">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+    <div>
+      <p class="m-0 font-data text-xs font-semibold tracking-[2px] text-leaf">MINHA CONTA</p>
+      <p class="m-0 mt-2 font-display font-wide text-[clamp(1.65rem,1.25rem+1.8vw,2.125rem)] font-extrabold leading-tight tracking-[-0.02em]">
+        Olá{{ auth.usuario() ? ', ' + auth.usuario() : '' }}
+      </p>
+    </div>
+    @if (auth.administrador()) {
+      <a
+        class="admin-shortcut inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-ink-soft sm:w-auto"
+        routerLink="/admin">
+        <mat-icon class="text-lime-glow" aria-hidden="true">admin_panel_settings</mat-icon>
+        Ir para o painel administrativo
+      </a>
+    }
+  </header>
+
+  <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 sm:gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <nav class="account-nav min-w-0 rounded-[20px] border border-line bg-white p-2 shadow-[var(--shadow-card)]" aria-label="Seções da conta">
+      <ul class="no-scrollbar m-0 flex list-none gap-1 overflow-x-auto p-0 lg:flex-col">
+        @for (secao of secoes; track secao.rota) {
+          <li class="shrink-0">
+            <a
+              class="account-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-ink no-underline transition-colors hover:bg-mist"
+              [routerLink]="secao.rota"
+              routerLinkActive="!bg-mist-green"
+              ariaCurrentWhenActive="page">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-leaf"><mat-icon aria-hidden="true">{{ secao.icone }}</mat-icon></span>
+              <span class="flex flex-col">
+                <span class="text-[15px] font-semibold">{{ secao.rotulo }}</span>
+                <span class="hidden text-[13px] text-subtle lg:block">{{ secao.descricao }}</span>
+              </span>
+            </a>
+          </li>
+        }
+        <li class="shrink-0">
+          <a
+            class="account-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-ink no-underline transition-colors hover:bg-mist"
+            routerLink="/favoritos"
+            routerLinkActive="!bg-mist-green"
+            ariaCurrentWhenActive="page">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-leaf"><mat-icon aria-hidden="true">favorite_border</mat-icon></span>
+            <span class="flex flex-col">
+              <span class="text-[15px] font-semibold">Favoritos</span>
+              <span class="hidden text-[13px] text-subtle lg:block">Drones guardados</span>
+            </span>
+          </a>
+        </li>
+        <li class="shrink-0 lg:mt-1 lg:border-t lg:border-line lg:pt-1">
+          <button
+            class="account-logout flex w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-ink transition-colors hover:bg-danger-soft hover:text-danger"
+            type="button"
+            (click)="sair()">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist"><mat-icon aria-hidden="true">logout</mat-icon></span>
+            <span class="text-[15px] font-semibold">Sair</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <section class="account-content min-w-0 overflow-x-clip rounded-[20px] border border-line bg-white" aria-label="Conteúdo da conta">
+      <router-outlet></router-outlet>
+    </section>
+  </div>
+</div>

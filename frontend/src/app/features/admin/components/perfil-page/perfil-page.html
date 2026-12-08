@@ -1,0 +1,134 @@
+<div class="perfil-container">
+  <header class="perfil-header">
+    <div>
+      <h1>Meus dados</h1>
+      <p>Gerencie suas informações pessoais, contato e identificação para checkout.</p>
+    </div>
+
+    @if (carregando) {
+      <div class="status-carregamento" role="status">
+        <mat-spinner diameter="22" aria-hidden="true"></mat-spinner>
+        <span>Carregando perfil...</span>
+      </div>
+    }
+  </header>
+
+  @if (erroCarregamento) {
+    <div class="alerta alerta-erro" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ erroCarregamento }}</span>
+      <button mat-stroked-button type="button" (click)="carregarPerfil()">
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  <section class="perfil-secao" aria-labelledby="perfil-info-title" [attr.aria-busy]="carregando || salvando">
+    <div class="card-heading">
+      <div class="heading-icon" aria-hidden="true">
+        <mat-icon aria-hidden="true">person_outline</mat-icon>
+      </div>
+      <div>
+        <h3 id="perfil-info-title">Informações pessoais</h3>
+        <p>Seus dados de identificação e contato.</p>
+      </div>
+    </div>
+
+    <form [formGroup]="perfilForm" (ngSubmit)="salvarPerfil()">
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Login</mat-label>
+          <input matInput formControlName="login">
+          <mat-icon matSuffix aria-hidden="true">account_circle</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>E-mail</mat-label>
+          <input matInput type="email" formControlName="email">
+          <mat-icon matSuffix aria-hidden="true">mail_outline</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="campo-largo">
+          <mat-label>Nome completo</mat-label>
+          <input matInput formControlName="nomeCompleto">
+          <mat-icon matSuffix aria-hidden="true">badge</mat-icon>
+
+          @if (perfilForm.controls.nomeCompleto.hasError('required')) {
+            <mat-error>Informe seu nome completo.</mat-error>
+          } @else if (perfilForm.controls.nomeCompleto.hasError('pattern')) {
+            <mat-error>O nome não pode conter apenas espaços.</mat-error>
+          } @else if (
+            perfilForm.controls.nomeCompleto.hasError('minlength') ||
+            perfilForm.controls.nomeCompleto.hasError('maxlength')
+          ) {
+            <mat-error>O nome deve ter entre 2 e 120 caracteres.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>CPF</mat-label>
+          <input matInput formControlName="cpf" placeholder="000.000.000-00">
+          <mat-icon matSuffix aria-hidden="true">fingerprint</mat-icon>
+
+          @if (
+            perfilForm.controls.cpf.hasError('required') &&
+            perfilForm.controls.cpf.touched
+          ) {
+            <mat-error>Informe o CPF.</mat-error>
+          } @else if (perfilForm.controls.cpf.hasError('pattern')) {
+            <mat-error>Informe um CPF com 11 dígitos.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Telefone</mat-label>
+          <input matInput type="tel" formControlName="telefone" placeholder="(00) 00000-0000">
+          <mat-icon matSuffix aria-hidden="true">phone</mat-icon>
+
+          @if (
+            perfilForm.controls.telefone.hasError('required') &&
+            perfilForm.controls.telefone.touched
+          ) {
+            <mat-error>Informe o telefone.</mat-error>
+          } @else if (perfilForm.controls.telefone.hasError('pattern')) {
+            <mat-error>Informe um telefone válido com DDD.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      @if (mensagemSucesso) {
+        <div class="alerta alerta-sucesso" role="status">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <span>{{ mensagemSucesso }}</span>
+        </div>
+      }
+
+      @if (erroSalvamento) {
+        <div class="alerta alerta-erro" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ erroSalvamento }}</span>
+        </div>
+      }
+
+      <div class="form-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          routerLink="/minha-conta/seguranca">
+          <mat-icon aria-hidden="true">lock</mat-icon>
+          Alterar senha
+        </button>
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          [disabled]="salvando"
+          [attr.aria-busy]="salvando">
+          <mat-icon aria-hidden="true">{{ salvando ? 'hourglass_empty' : 'save' }}</mat-icon>
+          {{ salvando ? 'Salvando...' : 'Salvar alterações' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

@@ -1,0 +1,114 @@
+<app-auth-shell
+  foto="/landing/chao.webp"
+  altitude="ALT 000 m · antes da decolagem"
+  frase="Todo voo começa no chão."
+  rotulo="Criar conta"
+  titulo="Seu primeiro voo começa aqui."
+  subtitulo="Com a conta você salva favoritos, cadastra endereços e finaliza compras com PIX ou cartão.">
+
+  <form class="flex flex-col gap-5" [formGroup]="form" (ngSubmit)="register()" novalidate>
+    @if (erro(); as mensagem) {
+      <p class="m-0 rounded-xl bg-danger-soft px-4 py-3 text-[15px] text-danger" role="alert">{{ mensagem }}</p>
+    }
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="login">Login</label>
+      <input
+        id="login"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+        type="text"
+        autocomplete="username"
+        formControlName="login"
+        placeholder="Como você quer entrar"
+        [attr.aria-invalid]="form.controls.login.invalid && form.controls.login.touched"
+        aria-describedby="login-erro">
+      <p id="login-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.login.touched) {
+          @if (form.controls.login.hasError('serverError')) {
+            {{ form.controls.login.getError('serverError') }}
+          } @else if (form.controls.login.hasError('required')) {
+            Escolha um login.
+          } @else if (form.controls.login.hasError('pattern')) {
+            O login não pode conter espaços.
+          } @else if (form.controls.login.hasError('minlength') || form.controls.login.hasError('maxlength')) {
+            O login deve ter entre 3 e 40 caracteres.
+          }
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="email">E-mail</label>
+      <input
+        id="email"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+        type="email"
+        autocomplete="email"
+        formControlName="email"
+        placeholder="voce@exemplo.com"
+        [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+        aria-describedby="email-erro">
+      <p id="email-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.email.touched) {
+          @if (form.controls.email.hasError('serverError')) {
+            {{ form.controls.email.getError('serverError') }}
+          } @else if (form.controls.email.hasError('required')) {
+            Informe seu e-mail.
+          } @else if (form.controls.email.hasError('email')) {
+            Informe um e-mail válido.
+          } @else if (form.controls.email.hasError('maxlength')) {
+            O e-mail deve ter no máximo 254 caracteres.
+          }
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="senha">Senha</label>
+      <div class="relative flex items-center">
+        <input
+          id="senha"
+          class="h-12 w-full rounded-xl border border-line-strong bg-white pl-4 pr-12 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+          [type]="mostrarSenha() ? 'text' : 'password'"
+          autocomplete="new-password"
+          formControlName="senha"
+          placeholder="Pelo menos 6 caracteres"
+          [attr.aria-invalid]="form.controls.senha.invalid && form.controls.senha.touched"
+          aria-describedby="senha-erro">
+        <button
+          type="button"
+          class="absolute right-1 grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+          [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-pressed]="mostrarSenha()"
+          (click)="mostrarSenha.set(!mostrarSenha())">
+          <mat-icon aria-hidden="true">{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </div>
+      <p id="senha-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.senha.touched) {
+          @if (form.controls.senha.hasError('serverError')) {
+            {{ form.controls.senha.getError('serverError') }}
+          } @else if (form.controls.senha.hasError('required')) {
+            Crie uma senha.
+          } @else if (form.controls.senha.hasError('minlength')) {
+            A senha deve ter pelo menos 6 caracteres.
+          } @else if (form.controls.senha.hasError('maxlength')) {
+            A senha deve ter no máximo 100 caracteres.
+          }
+        }
+      </p>
+    </div>
+
+    <button
+      class="mt-1 inline-flex h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-0 bg-ink px-6 text-base font-bold text-white transition-colors hover:bg-ink-soft disabled:cursor-wait disabled:opacity-70"
+      type="submit"
+      [disabled]="enviando()">
+      {{ enviando() ? 'Criando sua conta…' : 'Criar conta' }}
+    </button>
+
+    <p class="m-0 border-t border-line pt-5 text-[15px] text-muted">
+      Já tem conta?
+      <a class="font-semibold text-leaf underline-offset-4 hover:underline" routerLink="/login">Entrar</a>
+    </p>
+  </form>
+</app-auth-shell>

@@ -1,0 +1,413 @@
+<div class="home-page text-ink" [class.pb-32]="comparacao.quantidade() > 0">
+  <!-- Catálogo -->
+  <section id="catalogo" class="home-catalog scroll-mt-24 mx-auto max-w-[1240px] px-4 pb-12 pt-6 sm:px-5 sm:pb-16 sm:pt-8 md:px-8 md:pt-10" aria-labelledby="catalog-title">
+    <div class="home-content grid items-start gap-6 sm:gap-8 lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
+      <aside class="filters-panel self-start rounded-[20px] border border-line bg-white px-5 py-4 lg:py-6" aria-labelledby="filters-title">
+        <div class="flex items-end justify-between gap-3">
+          <h2 id="filters-title" class="m-0 font-display font-wide text-[22px] font-bold">Filtros</h2>
+          <div class="flex items-center gap-1">
+            @if (hasActiveFilters) {
+              <button class="clear-filters cursor-pointer rounded-md border-0 bg-transparent px-1 py-1 text-sm font-semibold text-leaf hover:underline" type="button" (click)="limparFiltros()">Limpar</button>
+            }
+            <!-- No celular os filtros ficam recolhidos para o catálogo aparecer primeiro -->
+            <button
+              class="filters-toggle inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-sm font-semibold text-ink lg:hidden"
+              type="button"
+              aria-controls="filtros-corpo"
+              [attr.aria-expanded]="filtrosAbertos()"
+              (click)="filtrosAbertos.set(!filtrosAbertos())">
+              {{ filtrosAbertos() ? 'Ocultar' : 'Mostrar' }}
+              <mat-icon class="!size-5 !text-[20px]" aria-hidden="true">{{ filtrosAbertos() ? 'expand_less' : 'tune' }}</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <div id="filtros-corpo" class="lg:!block" [class.hidden]="!filtrosAbertos()">
+
+        <section class="filter-group border-b border-line-soft py-5" aria-labelledby="price-filter-title">
+          <h3 id="price-filter-title" class="m-0 mb-3 text-sm font-bold text-ink-soft">Preço</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="grid gap-1.5 text-[13px] text-subtle">
+              <span>Mínimo</span>
+              <span class="price-input flex h-10 items-center gap-1.5 rounded-lg border border-line-input bg-white px-2.5 text-[13px] focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/20">
+                <span aria-hidden="true">R$</span>
+                <input
+                  class="w-full min-w-0 border-0 bg-transparent p-0 font-data text-[13px] text-ink outline-none"
+                  type="number"
+                  name="precoMinimo"
+                  min="0"
+                  step="0.01"
+                  placeholder="0,00"
+                  aria-label="Preço mínimo"
+                  [(ngModel)]="precoMinimo"
+                  (ngModelChange)="marcarFiltrosAlterados()">
+              </span>
+            </label>
+            <label class="grid gap-1.5 text-[13px] text-subtle">
+              <span>Máximo</span>
+              <span class="price-input flex h-10 items-center gap-1.5 rounded-lg border border-line-input bg-white px-2.5 text-[13px] focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/20">
+                <span aria-hidden="true">R$</span>
+                <input
+                  class="w-full min-w-0 border-0 bg-transparent p-0 font-data text-[13px] text-ink outline-none"
+                  type="number"
+                  name="precoMaximo"
+                  min="0"
+                  step="0.01"
+                  placeholder="0,00"
+                  aria-label="Preço máximo"
+                  [(ngModel)]="precoMaximo"
+                  (ngModelChange)="marcarFiltrosAlterados()">
+              </span>
+            </label>
+          </div>
+        </section>
+
+        @for (group of filterGroups; track group.title; let index = $index) {
+          <section class="filter-group border-b border-line-soft py-5" [attr.aria-labelledby]="'home-filter-' + index">
+            <h3 class="m-0 mb-2 text-sm font-bold text-ink-soft" [id]="'home-filter-' + index">{{ group.title }}</h3>
+            <div class="grid gap-0.5">
+              @for (option of group.options; track option.value) {
+                <button
+                  class="filter-option flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-1 py-1.5 text-left text-sm text-muted transition-colors hover:bg-mist hover:text-ink"
+                  [class.selected]="selectedFilters.has(group.key + ':' + option.value)"
+                  [class.font-semibold]="selectedFilters.has(group.key + ':' + option.value)"
+                  [class.text-leaf-deep]="selectedFilters.has(group.key + ':' + option.value)"
+                  type="button"
+                  [attr.aria-pressed]="selectedFilters.has(group.key + ':' + option.value)"
+                  (click)="alternarFiltro(group.key, option.value)">
+                  <span
+                    class="filter-check grid size-[18px] shrink-0 place-items-center rounded border"
+                    [class.border-line-strong]="!selectedFilters.has(group.key + ':' + option.value)"
+                    [class.bg-white]="!selectedFilters.has(group.key + ':' + option.value)"
+                    [class.border-ink]="selectedFilters.has(group.key + ':' + option.value)"
+                    [class.bg-ink]="selectedFilters.has(group.key + ':' + option.value)"
+                    [class.text-lime-glow]="selectedFilters.has(group.key + ':' + option.value)"
+                    aria-hidden="true">
+                    @if (selectedFilters.has(group.key + ':' + option.value)) {
+                      <mat-icon aria-hidden="true">check</mat-icon>
+                    }
+                  </span>
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="filter-group py-5" aria-labelledby="features-filter-title">
+          <h3 id="features-filter-title" class="m-0 mb-2 text-sm font-bold text-ink-soft">Recursos</h3>
+          <div class="grid gap-0.5">
+            @for (feature of featureFilters; track feature.value) {
+              <label
+                class="feature-option flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm text-muted transition-colors hover:bg-mist hover:text-ink"
+                [class.font-semibold]="selectedFeatures.has(feature.value)"
+                [class.text-leaf-deep]="selectedFeatures.has(feature.value)">
+                <input
+                  class="peer sr-only"
+                  type="checkbox"
+                  [checked]="selectedFeatures.has(feature.value)"
+                  (change)="aoAlterarRecurso(feature.value, $event)">
+                <span
+                  class="filter-check grid size-[18px] shrink-0 place-items-center rounded border peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-leaf"
+                  [class.border-line-strong]="!selectedFeatures.has(feature.value)"
+                  [class.bg-white]="!selectedFeatures.has(feature.value)"
+                  [class.border-ink]="selectedFeatures.has(feature.value)"
+                  [class.bg-ink]="selectedFeatures.has(feature.value)"
+                  [class.text-lime-glow]="selectedFeatures.has(feature.value)"
+                  aria-hidden="true">
+                  @if (selectedFeatures.has(feature.value)) {
+                    <mat-icon aria-hidden="true">check</mat-icon>
+                  }
+                </span>
+                <span>{{ feature.label }}</span>
+              </label>
+            }
+          </div>
+        </section>
+
+        @if (hasActiveFilters) {
+          <p class="m-0 mb-2 text-[13px] text-subtle" aria-live="polite">
+            {{ totalSelectedFilters }} {{ totalSelectedFilters === 1 ? 'filtro selecionado' : 'filtros selecionados' }}
+          </p>
+        }
+
+        @if (filtrosPendentes()) {
+          <p class="m-0 mb-3 rounded-lg bg-mist-green px-3 py-2 text-[13px] font-medium text-leaf-deep" role="status">
+            Filtros alterados. Aplique para atualizar o catálogo.
+          </p>
+        }
+
+        <button
+          class="apply-filters h-12 w-full cursor-pointer rounded-xl border-0 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          [class.bg-lime]="filtrosPendentes()"
+          [class.text-ink]="filtrosPendentes()"
+          [class.hover:bg-lime-hover]="filtrosPendentes()"
+          [class.bg-ink]="!filtrosPendentes()"
+          [class.text-white]="!filtrosPendentes()"
+          [class.hover:bg-ink-soft]="!filtrosPendentes()"
+          type="button"
+          [disabled]="carregandoDrones()"
+          (click)="aplicarFiltros()">
+          Aplicar filtros
+        </button>
+        </div>
+      </aside>
+
+      <div class="products-area min-w-0">
+        <app-titulo-pagina
+          class="mb-7"
+          rotulo="Catálogo"
+          titulo="Escolha o seu drone"
+          idTitulo="catalog-title"
+          descricao="As barras comparam cada modelo ao maior valor entre os drones listados.">
+          <div class="no-scrollbar -mx-4 mt-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label="Atalhos por tipo de voo">
+            @for (tipo of tiposDeVoo; track tipo.id) {
+              <button
+                class="flight-type inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                [class.border-line-strong]="tipoDeVooAtivo() !== tipo.id"
+                [class.bg-white]="tipoDeVooAtivo() !== tipo.id"
+                [class.text-ink]="tipoDeVooAtivo() !== tipo.id"
+                [class.border-ink]="tipoDeVooAtivo() === tipo.id"
+                [class.bg-ink]="tipoDeVooAtivo() === tipo.id"
+                [class.text-white]="tipoDeVooAtivo() === tipo.id"
+                type="button"
+                [attr.aria-pressed]="tipoDeVooAtivo() === tipo.id"
+                [disabled]="carregandoDrones()"
+                (click)="aplicarTipoDeVoo(tipo)">
+                <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">{{ tipo.icone }}</mat-icon>
+                {{ tipo.titulo }}
+              </button>
+            }
+          </div>
+        </app-titulo-pagina>
+
+        @if (mensagemErroFavoritos()) {
+          <p class="catalog-state catalog-error mb-5 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{{ mensagemErroFavoritos() }}</p>
+        } @else if (mensagemSucessoFavoritos()) {
+          <p class="catalog-notice mb-5 rounded-xl border border-leaf-border bg-mist-green px-4 py-3 text-sm text-leaf-deep" role="status">{{ mensagemSucessoFavoritos() }}</p>
+        }
+
+        @if (carregandoDrones()) {
+          <div class="drone-grid grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Carregando drones">
+            @for (item of [1, 2, 3]; track item) {
+              <div class="h-[440px] animate-pulse rounded-[20px] border border-line bg-white"></div>
+            }
+          </div>
+        } @else if (mensagemErroDrones()) {
+          <div class="catalog-state catalog-error flex flex-col items-start gap-3 rounded-[20px] border border-danger-border bg-danger-soft p-6 text-danger" role="alert">
+            <p class="m-0 font-semibold">{{ mensagemErroDrones() }}</p>
+            <button class="h-11 cursor-pointer rounded-xl border border-danger bg-white px-4 text-sm font-semibold text-danger" type="button" (click)="aplicarFiltros()">Tentar novamente</button>
+          </div>
+        } @else if (drones().length === 0) {
+          <div class="catalog-state flex flex-col items-start gap-3 rounded-[20px] border border-line bg-white p-6">
+            <p class="m-0 font-semibold">Nenhum drone encontrado com esses filtros.</p>
+            @if (hasActiveFilters) {
+              <button class="h-11 cursor-pointer rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink" type="button" (click)="limparFiltros(); aplicarFiltros()">Limpar filtros</button>
+            }
+          </div>
+        } @else {
+          <div class="drone-grid grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            @for (drone of drones(); track drone.id) {
+              <article
+                class="drone-card card-reveal group relative flex flex-col overflow-hidden rounded-[20px] border border-line bg-white shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-editorial)] hover:-translate-y-1 hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
+                [style.--stagger]="$index">
+                <a
+                  class="drone-card-link absolute inset-0 z-[1] rounded-[20px]"
+                  [routerLink]="['/drone-info', drone.id]"
+                  [attr.aria-label]="'Ver detalhes de ' + drone.nome">
+                </a>
+                <div class="product-visual relative grid aspect-[4/3] place-items-center overflow-hidden bg-mist">
+                  @if (imagemPrincipal(drone); as imagem) {
+                    @if (!imagensComFalha.has(drone.id)) {
+                      <img
+                        class="product-image size-full object-contain p-6 transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:scale-[1.06]"
+                        loading="lazy"
+                        decoding="async"
+                        [src]="obterUrlImagem(imagem)"
+                        [alt]="drone.nome"
+                        (error)="marcarImagemComFalha(drone.id)"
+                      >
+                    } @else {
+                      <div class="image-placeholder grid size-full place-items-center" role="img" [attr.aria-label]="'Imagem indisponível para ' + drone.nome">
+                        <ng-container [ngTemplateOutlet]="droneMiniatura"></ng-container>
+                      </div>
+                    }
+                  } @else {
+                    <div class="image-placeholder grid size-full place-items-center" role="img" [attr.aria-label]="'Imagem indisponível para ' + drone.nome">
+                      <ng-container [ngTemplateOutlet]="droneMiniatura"></ng-container>
+                    </div>
+                  }
+
+                  <button
+                    class="compare-toggle absolute left-2.5 top-2.5 z-[2] inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3 text-[13px] font-semibold shadow-sm transition-[box-shadow,background-color,color] duration-200 hover:shadow-md"
+                    type="button"
+                    [class.bg-white]="!comparacao.contem(drone.id)"
+                    [class.text-ink]="!comparacao.contem(drone.id)"
+                    [class.bg-ink]="comparacao.contem(drone.id)"
+                    [class.text-white]="comparacao.contem(drone.id)"
+                    [attr.aria-pressed]="comparacao.contem(drone.id)"
+                    [attr.aria-label]="(comparacao.contem(drone.id) ? 'Remover ' : 'Adicionar ') + drone.nome + (comparacao.contem(drone.id) ? ' da comparação' : ' à comparação')"
+                    (click)="$event.stopPropagation(); alternarComparacao(drone)">
+                    <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">{{ comparacao.contem(drone.id) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                    Comparar
+                  </button>
+
+                  <button
+                    class="favorite-button absolute right-2.5 top-2.5 z-[2] grid size-11 cursor-pointer place-items-center rounded-xl border-0 bg-white text-ink shadow-sm transition-[color,box-shadow] duration-200 hover:text-red-700 hover:shadow-md disabled:opacity-50"
+                    type="button"
+                    [class.text-red-700]="favoritosIds().has(drone.id)"
+                    [disabled]="favoritosEmAtualizacao().has(drone.id)"
+                    [attr.aria-label]="favoritosIds().has(drone.id) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'"
+                    [attr.aria-pressed]="favoritosIds().has(drone.id)"
+                    (click)="$event.stopPropagation(); alternarFavorito(drone)">
+                    <mat-icon [class.pop-confirm]="favoritosIds().has(drone.id)" aria-hidden="true">{{ favoritosIds().has(drone.id) ? 'favorite' : 'favorite_border' }}</mat-icon>
+                  </button>
+                </div>
+
+                <div class="product-details flex flex-1 flex-col gap-3.5 p-5">
+                  <div>
+                    @if (drone.marca?.nome) {
+                      <p class="m-0 text-[13px] text-subtle">{{ drone.marca.nome }}</p>
+                    }
+                    <h2 class="product-name m-0 mt-0.5 font-display font-wide text-[19px] font-bold leading-snug">
+                      <span>{{ drone.nome }}</span>
+                      @if (drone.modelo?.nome) {
+                        <span class="product-model mt-0.5 block font-body text-[13px] font-normal text-subtle">{{ drone.modelo.nome }}</span>
+                      }
+                    </h2>
+                  </div>
+
+                  <dl class="m-0 flex flex-col gap-2.5">
+                    <div>
+                      <div class="flex justify-between text-[13px]"><dt class="text-subtle">Autonomia</dt><dd class="m-0 font-data font-semibold">{{ formatarNumero(drone.tempoVooPratico) }} min</dd></div>
+                      <div class="mt-1.5 h-1 overflow-hidden rounded-sm bg-mist" aria-hidden="true"><div class="telemetry-bar h-1 rounded-sm bg-ink" [style.width.%]="percentual(drone.tempoVooPratico, maximos().autonomia)"></div></div>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[13px]"><dt class="text-subtle">Alcance</dt><dd class="m-0 font-data font-semibold">{{ formatarAlcance(drone.alcanceTransmissao) }}</dd></div>
+                      <div class="mt-1.5 h-1 overflow-hidden rounded-sm bg-mist" aria-hidden="true"><div class="telemetry-bar h-1 rounded-sm bg-ink" [style.width.%]="percentual(drone.alcanceTransmissao, maximos().alcance)"></div></div>
+                    </div>
+                  </dl>
+
+                  <div class="product-pricing mt-auto pt-1">
+                    @if (possuiPromocaoVigente(drone)) {
+                      <div class="mb-1 flex flex-wrap items-center gap-2">
+                        @if (drone.percentualDesconto) {
+                          <span class="inline-flex items-center rounded-full bg-mist-green px-2.5 py-0.5 font-data text-xs font-semibold text-leaf-deep">
+                            -{{ drone.percentualDesconto }}%
+                          </span>
+                        }
+                        <span class="font-data text-xs text-subtle line-through">
+                          {{ formatarPreco(drone.preco) }}
+                        </span>
+                      </div>
+                    }
+                    <p class="current-price m-0 font-data text-[22px] font-semibold tracking-[-0.4px]">
+                      {{ formatarPreco(precoEfetivoDrone(drone)) }}
+                    </p>
+                    <p class="installment-price m-0 mt-0.5 text-[13px] text-muted">PIX instantâneo ou cartão via Asaas</p>
+                  </div>
+
+                    <button
+                    class="cart-button relative z-[2] inline-flex h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-white text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle disabled:hover:bg-paper disabled:hover:text-subtle"
+                    type="button"
+                    [disabled]="drone.quantidadeDisponivel <= 0"
+                    [attr.aria-label]="drone.quantidadeDisponivel <= 0 ? drone.nome + ' esgotado' : 'Adicionar ' + drone.nome + ' ao carrinho'"
+                    (click)="$event.stopPropagation(); adicionarAoCarrinho(drone)">
+                    @if (drone.quantidadeDisponivel > 0) {
+                      <mat-icon aria-hidden="true">shopping_cart</mat-icon>
+                      <span>Adicionar ao carrinho</span>
+                    } @else {
+                      <span>Esgotado</span>
+                    }
+                  </button>
+                  @if (mensagensCarrinho()[drone.id]) {
+                    <p class="m-0 text-xs text-muted" role="status">
+                      {{ mensagensCarrinho()[drone.id] }}
+                      @if (carrinho.quantidadeItens() > 0) {
+                        <a class="font-semibold underline" routerLink="/carrinho">Ver carrinho</a>
+                      }
+                    </p>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+
+          @if (totalPaginas() > 1) {
+            <nav class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6" aria-label="Paginação do catálogo">
+              <button
+                class="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-45"
+                type="button"
+                [disabled]="paginaAtual() === 0 || carregandoDrones()"
+                (click)="irParaPagina(paginaAtual() - 1)">
+                <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">arrow_back</mat-icon>
+                Anterior
+              </button>
+              <span class="font-data text-sm text-muted">
+                Página {{ paginaAtual() + 1 }} de {{ totalPaginas() }}
+              </span>
+              <button
+                class="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-45"
+                type="button"
+                [disabled]="paginaAtual() + 1 >= totalPaginas() || carregandoDrones()"
+                (click)="irParaPagina(paginaAtual() + 1)">
+                Próxima
+                <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+              </button>
+            </nav>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Seleção para comparar: a tabela fica na página /comparar -->
+  @if (comparacao.quantidade() > 0) {
+    <aside
+      class="compare-tray tray-reveal fixed inset-x-0 bottom-0 z-30 px-3 pt-2 md:px-6"
+      aria-label="Drones selecionados para comparar">
+      <div class="mx-auto flex max-w-[1000px] flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[var(--border-subtle-dark)] bg-ink px-3.5 py-2.5 text-white shadow-[var(--shadow-floating)] sm:gap-x-4 sm:px-5 sm:py-3">
+        <p class="m-0 shrink-0 text-sm font-semibold">
+          Comparar <span class="font-data text-lime-glow">{{ comparacao.quantidade() }}/{{ comparacao.limite }}</span>
+        </p>
+        <ul class="no-scrollbar m-0 flex min-w-0 flex-1 list-none flex-nowrap gap-2 overflow-x-auto p-0 sm:flex-wrap sm:overflow-visible">
+          @for (item of comparacao.itens(); track item.id) {
+            <li class="inline-flex min-h-11 max-w-[200px] shrink-0 items-center gap-1 rounded-lg bg-white/10 pl-3 pr-0.5 text-[13px] sm:max-w-[240px]">
+              <span class="truncate">{{ item.nome }}</span>
+              <button
+                class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-white/80 hover:bg-white/15 hover:text-white"
+                type="button"
+                [attr.aria-label]="'Remover ' + item.nome + ' da comparação'"
+                (click)="comparacao.remover(item.id)">
+                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">close</mat-icon>
+              </button>
+            </li>
+          }
+        </ul>
+        <div class="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
+          <button
+            class="h-10 cursor-pointer rounded-lg border-0 bg-transparent px-3 text-sm font-semibold text-white/80 hover:text-white hover:underline"
+            type="button"
+            (click)="comparacao.limpar(); mensagemComparacao.set('')">
+            Limpar
+          </button>
+          <a
+            class="compare-now inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-lime px-4 text-sm font-bold text-ink no-underline transition-colors hover:bg-lime-hover sm:flex-initial"
+            routerLink="/comparar"
+            appMagnetic
+            [magneticMax]="4">
+            {{ comparacao.quantidade() >= 2 ? 'Comparar agora' : 'Ver comparação' }}
+            <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+        </div>
+        @if (mensagemComparacao()) {
+          <p class="m-0 w-full text-[13px] text-white/75">{{ mensagemComparacao() }}</p>
+        }
+      </div>
+    </aside>
+  }
+</div>
+
+<ng-template #droneMiniatura>
+  <app-drone-mark class="w-[52%]" variante="ilustracao"></app-drone-mark>
+</ng-template>

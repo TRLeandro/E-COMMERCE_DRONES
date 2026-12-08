@@ -1,0 +1,49 @@
+services:
+  aws-emulator:
+    build:
+      context: ./docker/aws-emulator
+    container_name: drones-aws-emulator
+    ports:
+      - "127.0.0.1:9297:9297"
+    volumes:
+      - ./.aws-emulator:/root/.aws/emulator
+    mem_limit: 1g
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: drones-keycloak
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    ports:
+      - "127.0.0.1:8180:8180"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HEALTH_ENABLED: "true"
+    restart: unless-stopped
+
+  rabbitmq:
+    image: docker.io/library/rabbitmq:4-management-alpine
+    container_name: drones-rabbitmq
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-drones}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-drones123}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.24
+    container_name: drones-mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped

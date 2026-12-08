@@ -1,0 +1,367 @@
+<div class="drone-info-page">
+  <a class="back-link" routerLink="/home">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Voltar para a loja
+  </a>
+
+  @if (carregando()) {
+    <div class="grid gap-8 md:grid-cols-[1.15fr_0.85fr]" role="status">
+      <span class="sr-only">Carregando detalhes do drone...</span>
+      <div class="h-[420px] animate-pulse rounded-[24px] border border-line bg-white"></div>
+      <div class="grid gap-4">
+        <div class="h-6 w-32 animate-pulse rounded-lg bg-mist"></div>
+        <div class="h-12 w-3/4 animate-pulse rounded-xl bg-mist"></div>
+        <div class="h-10 w-44 animate-pulse rounded-xl bg-mist"></div>
+        <div class="h-12 w-full animate-pulse rounded-xl bg-mist"></div>
+        <div class="h-12 w-full animate-pulse rounded-xl bg-mist"></div>
+      </div>
+    </div>
+  } @else if (erro()) {
+    <section class="product-state product-error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <h1>Não foi possível exibir este produto</h1>
+      <p>{{ erro() }}</p>
+      <button type="button" (click)="carregarDrone()">Tentar novamente</button>
+    </section>
+  } @else if (drone(); as produto) {
+    <div class="product-page">
+      <section class="product-gallery" aria-label="Imagens do produto">
+        <div class="main-image" appTilt [tiltMaxX]="3.5" [tiltMaxY]="5">
+          <span class="tilt-glare" aria-hidden="true"></span>
+          @if (imagemPrincipal(); as imagem) {
+            @if (!imagensComFalha().has(imagem.id)) {
+              <img
+                fetchpriority="high"
+                decoding="async"
+                [src]="obterUrlImagem(imagem)"
+                [alt]="produto.nome"
+                (error)="marcarImagemComFalha(imagem.id)">
+            } @else {
+              <div class="image-fallback" role="img" [attr.aria-label]="'Imagem indisponível para ' + produto.nome">
+                <mat-icon aria-hidden="true">broken_image</mat-icon>
+                <span>Imagem indisponível</span>
+              </div>
+            }
+          } @else {
+            <div class="image-fallback" role="img" [attr.aria-label]="'Nenhuma imagem disponível para ' + produto.nome">
+              <app-drone-mark class="w-[140px]" variante="ilustracao"></app-drone-mark>
+              <span>Foto em breve</span>
+            </div>
+          }
+        </div>
+
+        @if (imagensOrdenadas().length > 1) {
+          <div class="image-thumbnails" aria-label="Escolher imagem do drone">
+            @for (imagem of imagensOrdenadas(); track imagem.id; let indice = $index) {
+              <button
+                type="button"
+                [class.selected]="imagemPrincipal()?.id === imagem.id"
+                [attr.aria-label]="'Exibir imagem ' + (indice + 1) + ' de ' + imagensOrdenadas().length"
+                [attr.aria-pressed]="imagemPrincipal()?.id === imagem.id"
+                (click)="selecionarImagem(imagem)">
+                @if (!imagensComFalha().has(imagem.id)) {
+                  <img
+                    [src]="obterUrlImagem(imagem)"
+                    [alt]="produto.nome + ' - imagem ' + (indice + 1)"
+                    (error)="marcarImagemComFalha(imagem.id)">
+                } @else {
+                  <mat-icon aria-hidden="true">broken_image</mat-icon>
+                }
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="product-purchase" aria-labelledby="product-name">
+        <div class="product-breadcrumb">
+          <a routerLink="/home">Loja</a>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+          <span>{{ produto.marca?.nome || 'Drone' }}</span>
+        </div>
+
+        <p class="product-brand">{{ produto.marca?.nome || 'Skyline Drones' }}</p>
+        <h1 id="product-name">{{ produto.nome }}</h1>
+        @if (produto.modelo?.nome) {
+          <p class="product-model">{{ produto.modelo.nome }}</p>
+        }
+
+        @if (possuiPromocaoVigente(produto)) {
+          <div class="mt-6 flex flex-wrap items-center gap-2.5">
+            @if (produto.percentualDesconto) {
+              <span class="inline-flex items-center rounded-full bg-mist-green px-3 py-1 font-data text-xs font-semibold text-leaf-deep">
+                -{{ produto.percentualDesconto }}%{{ produto.nomePromocao ? ' · ' + produto.nomePromocao : '' }}
+              </span>
+            }
+            <span class="font-data text-base text-subtle line-through">
+              {{ formatarPreco(produto.preco) }}
+            </span>
+          </div>
+          <p class="product-price !mt-2">{{ formatarPreco(precoEfetivoDrone(produto)) }}</p>
+        } @else {
+          <p class="product-price">{{ formatarPreco(produto.preco) }}</p>
+        }
+        <p class="installment-info">Pagamento via Asaas: PIX instantâneo ou cartão de crédito ao finalizar sua compra.</p>
+
+        <p class="stock-status" [class.out-of-stock]="produto.quantidadeDisponivel <= 0">
+          <mat-icon aria-hidden="true">{{ produto.quantidadeDisponivel > 0 ? 'check_circle' : 'error' }}</mat-icon>
+          @if (produto.quantidadeDisponivel > 0) {
+            Em estoque: {{ produto.quantidadeDisponivel }} disponível(is)
+          } @else {
+            Produto indisponível no momento
+          }
+        </p>
+
+        <div class="purchase-actions">
+          <button
+            class="cart-action"
+            type="button"
+            appMagnetic
+            [magneticMax]="4"
+            [disabled]="produto.quantidadeDisponivel <= 0"
+            (click)="adicionarAoCarrinho()">
+            @if (produto.quantidadeDisponivel > 0) {
+              <mat-icon aria-hidden="true">shopping_cart</mat-icon>
+              Adicionar ao carrinho
+            } @else {
+              Esgotado
+            }
+          </button>
+          <button
+            class="favorite-action"
+            type="button"
+            [disabled]="!favoritoPodeSerExibido() || atualizandoFavorito() || !!erroFavorito()"
+            [attr.aria-pressed]="favorito()"
+            (click)="alternarFavorito()">
+            <mat-icon [class.pop-confirm]="favorito()" aria-hidden="true">{{ favorito() ? 'favorite' : 'favorite_border' }}</mat-icon>
+            @if (carregandoFavorito()) {
+              Carregando favoritos...
+            } @else if (atualizandoFavorito()) {
+              Atualizando...
+            } @else {
+              {{ favorito() ? 'Remover dos favoritos' : 'Adicionar aos favoritos' }}
+            }
+          </button>
+        </div>
+
+        <div class="compare-actions mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <button
+            class="compare-toggle inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-3 font-semibold text-ink transition-colors hover:border-ink"
+            type="button"
+            [attr.aria-pressed]="comparacao.contem(produto.id)"
+            (click)="alternarComparacao(produto)">
+            <mat-icon aria-hidden="true">{{ comparacao.contem(produto.id) ? 'check_box' : 'compare_arrows' }}</mat-icon>
+            {{ comparacao.contem(produto.id) ? 'Na comparação' : 'Comparar com outros' }}
+          </button>
+          @if (comparacao.quantidade() > 0) {
+            <a class="font-semibold text-leaf underline-offset-2 hover:underline" routerLink="/comparar">
+              Ver comparação ({{ comparacao.quantidade() }}/{{ comparacao.limite }})
+            </a>
+          }
+          @if (mensagemComparacao()) {
+            <span class="w-full text-[13px] text-muted" role="status">{{ mensagemComparacao() }}</span>
+          }
+        </div>
+
+        @if (erroFavorito()) {
+          <div class="inline-error" role="alert">
+            <p>{{ erroFavorito() }}</p>
+            <button type="button" (click)="recarregarEstadoFavorito()">Tentar novamente</button>
+          </div>
+        } @else if (mensagemFavorito()) {
+          <p class="inline-success" role="status">{{ mensagemFavorito() }}</p>
+        }
+        @if (mensagemCarrinho()) {
+          <p class="inline-notice" role="status">
+            {{ mensagemCarrinho() }}
+            @if (carrinho.quantidadeItens() > 0) {
+              <a class="ml-1 font-semibold underline" routerLink="/carrinho">Ver carrinho</a>
+            }
+          </p>
+        }
+
+        <div class="delivery-note">
+          <mat-icon aria-hidden="true">local_shipping</mat-icon>
+          <div>
+            <strong>Entrega</strong>
+            <p>As opções de entrega serão apresentadas durante a finalização do pedido.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="technical-section" aria-labelledby="technical-title">
+      <div class="section-heading">
+        <span>INFORMAÇÕES DO PRODUTO</span>
+        <h2 id="technical-title">Ficha técnica</h2>
+        <p>Confira os detalhes e recursos deste drone.</p>
+      </div>
+
+      <div class="technical-grid">
+        <article class="technical-card">
+          <h3>Identificação</h3>
+          <dl>
+            <div><dt>Nome</dt><dd>{{ produto.nome }}</dd></div>
+            <div><dt>Marca</dt><dd>{{ produto.marca?.nome || 'Não informado' }}</dd></div>
+            <div><dt>Modelo</dt><dd>{{ produto.modelo?.nome || 'Não informado' }}</dd></div>
+          </dl>
+        </article>
+
+        <article class="technical-card">
+          <h3>Desempenho de voo</h3>
+          <dl>
+            <div><dt>Tempo de voo prático</dt><dd>{{ produto.tempoVooPratico }} min</dd></div>
+            <div><dt>Alcance de transmissão</dt><dd>{{ formatarNumero(produto.alcanceTransmissao) }} m</dd></div>
+            <div><dt>Altitude máxima</dt><dd>{{ formatarNumero(produto.altitudeMaxima) }} m</dd></div>
+            <div><dt>Velocidade máxima</dt><dd>{{ formatarNumero(produto.velocidadeMaxima) }} km/h</dd></div>
+            <div><dt>Peso de decolagem</dt><dd>{{ formatarNumero(produto.pesoDecolagem) }} g</dd></div>
+          </dl>
+        </article>
+
+        <article class="technical-card">
+          <h3>Câmera e conectividade</h3>
+          <dl>
+            <div><dt>Possui câmera</dt><dd>{{ produto.possuiCamera ? 'Sim' : 'Não' }}</dd></div>
+            @if (produto.camera; as camera) {
+              <div><dt>Resolução</dt><dd>{{ formatarResolucao(camera.resolucao) }}</dd></div>
+              <div><dt>Zoom</dt><dd>{{ formatarZoom(camera.zoom) }}</dd></div>
+              <div><dt>Estabilização</dt><dd>{{ camera.estabilizacao ? 'Sim' : 'Não' }}</dd></div>
+              <div><dt>Taxa de quadros</dt><dd>{{ formatarFps(camera.fps) }}</dd></div>
+              <div><dt>Marca da câmera</dt><dd>{{ camera.marca?.nome || 'Não informado' }}</dd></div>
+              <div><dt>Modelo da câmera</dt><dd>{{ camera.modelo?.nome || 'Não informado' }}</dd></div>
+            } @else if (produto.possuiCamera) {
+              <div><dt>Detalhes da câmera</dt><dd>Não informados</dd></div>
+            }
+            <div><dt>GPS</dt><dd>{{ produto.possuiGPS ? 'Possui' : 'Não possui' }}</dd></div>
+            <div><dt>Frequência Wi-Fi</dt><dd>{{ formatarFrequencia(produto.frequenciaWifi) }}</dd></div>
+          </dl>
+        </article>
+
+        <article class="technical-card">
+          <h3>Controle e bateria</h3>
+          <dl>
+            <div><dt>Quantidade de motores</dt><dd>{{ produto.quantidadeMotores }}</dd></div>
+            <div><dt>Controle remoto</dt><dd>{{ produto.comControleRemoto ? 'Incluído' : 'Não incluído' }}</dd></div>
+            <div><dt>Controle por aplicativo</dt><dd>{{ produto.controladoPorAplicativo ? 'Sim' : 'Não' }}</dd></div>
+            <div><dt>Quantidade de baterias</dt><dd>{{ produto.quantidadeBaterias }}</dd></div>
+            <div><dt>Duração da bateria</dt><dd>{{ formatarDuracaoBateria(produto.duracaoBateria) }}</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <section class="reviews-section" aria-labelledby="reviews-title">
+      <div class="section-heading">
+        <span>OPINIÕES DE CLIENTES</span>
+        <h2 id="reviews-title">Avaliações e comentários</h2>
+        <p>{{ totalAvaliacoes() }} {{ totalAvaliacoes() === 1 ? 'avaliação' : 'avaliações' }} para este drone.</p>
+      </div>
+
+      @if (usuarioAutenticado) {
+        <form class="review-form" [formGroup]="avaliacaoForm" (ngSubmit)="enviarAvaliacao()">
+          <h3>Deixe sua avaliação</h3>
+          <fieldset class="rating-field">
+            <legend>Sua nota</legend>
+            <div class="rating-selector" role="group" aria-label="Escolha uma nota de 1 a 5 estrelas">
+              @for (estrela of estrelas; track estrela) {
+                <button
+                  class="rating-option"
+                  type="button"
+                  [class.selected]="estrela <= (avaliacaoForm.controls.nota.value ?? 0)"
+                  [attr.aria-label]="estrela + (estrela === 1 ? ' estrela' : ' estrelas')"
+                  [attr.aria-pressed]="avaliacaoForm.controls.nota.value === estrela"
+                  (click)="selecionarNota(estrela)">
+                  <mat-icon aria-hidden="true">{{ estrela <= (avaliacaoForm.controls.nota.value ?? 0) ? 'star' : 'star_border' }}</mat-icon>
+                </button>
+              }
+            </div>
+            @if (avaliacaoForm.controls.nota.touched && avaliacaoForm.controls.nota.invalid) {
+              <span class="review-validation" role="alert">Selecione uma nota de 1 a 5 estrelas.</span>
+            }
+          </fieldset>
+
+          <label class="review-comment">
+            Comentário (opcional)
+            <textarea
+              formControlName="comentario"
+              rows="4"
+              maxlength="1000"
+              placeholder="Conte o que achou deste drone"></textarea>
+          </label>
+          <div class="review-form-footer">
+            <span>{{ avaliacaoForm.controls.comentario.value?.length ?? 0 }}/1000</span>
+            <button type="submit" [disabled]="enviandoAvaliacao()">
+              {{ enviandoAvaliacao() ? 'Enviando...' : 'Publicar avaliação' }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="review-login">
+          <p>Entre na sua conta para avaliar este drone.</p>
+          <a
+            routerLink="/login"
+            [queryParams]="{ returnUrl: '/drone-info/' + produto.id }">
+            Entrar para avaliar
+          </a>
+        </div>
+      }
+
+      @if (mensagemAvaliacao()) {
+        <p class="review-feedback review-success" role="status">{{ mensagemAvaliacao() }}</p>
+      }
+      @if (erroAvaliacoes()) {
+        <div class="review-feedback review-error" role="alert">
+          <span>{{ erroAvaliacoes() }}</span>
+          <button type="button" (click)="carregarPaginaAvaliacoes(paginaAvaliacoes())">Tentar novamente</button>
+        </div>
+      }
+
+      @if (carregandoAvaliacoes()) {
+        <p class="review-state" role="status">Carregando avaliações...</p>
+      } @else if (!erroAvaliacoes() && avaliacoes().length === 0) {
+        <p class="review-state">Ainda não há avaliações para este drone. Seja a primeira pessoa a avaliar.</p>
+      } @else if (avaliacoes().length > 0) {
+        <div class="review-list" aria-live="polite">
+          @for (avaliacao of avaliacoes(); track avaliacao.id) {
+            <article class="review-card">
+              <header class="review-card-header">
+                <div>
+                  <h3>{{ avaliacao.nomeCliente }}</h3>
+                  <time>{{ formatarDataAvaliacao(avaliacao.dataAvaliacao) }}</time>
+                </div>
+                <div class="review-stars" role="img" [attr.aria-label]="avaliacao.nota + ' de 5 estrelas'">
+                  @for (estrela of estrelas; track estrela) {
+                    <mat-icon aria-hidden="true">{{ estrela <= avaliacao.nota ? 'star' : 'star_border' }}</mat-icon>
+                  }
+                </div>
+              </header>
+              @if (avaliacao.comentario) {
+                <p class="review-comment-text">{{ avaliacao.comentario }}</p>
+              } @else {
+                <p class="review-comment-empty">Sem comentário.</p>
+              }
+            </article>
+          }
+        </div>
+      }
+
+      @if (totalPaginasAvaliacoes() > 1) {
+        <nav class="review-pagination" aria-label="Paginação das avaliações">
+          <button
+            type="button"
+            [disabled]="paginaAvaliacoes() === 0 || carregandoAvaliacoes()"
+            (click)="carregarPaginaAvaliacoes(paginaAvaliacoes() - 1)">
+            Anterior
+          </button>
+          <span>Página {{ paginaAvaliacoes() + 1 }} de {{ totalPaginasAvaliacoes() }}</span>
+          <button
+            type="button"
+            [disabled]="paginaAvaliacoes() + 1 >= totalPaginasAvaliacoes() || carregandoAvaliacoes()"
+            (click)="carregarPaginaAvaliacoes(paginaAvaliacoes() + 1)">
+            Próximas 5
+          </button>
+        </nav>
+      }
+    </section>
+  }
+</div>

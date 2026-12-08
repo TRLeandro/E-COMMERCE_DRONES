@@ -1,0 +1,38 @@
+/* Layout da loja estilizado com utilitários Tailwind (tokens em src/styles.css). */
+
+:host {
+  display: block;
+}
+
+.store-main:focus {
+  outline: none;
+}
+
+.search-form input:focus-visible {
+  outline: none;
+}
+
+.store-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.store-footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-drawer {
+    animation: mobile-drawer-in 200ms var(--ease-editorial) both;
+  }
+
+  @keyframes mobile-drawer-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

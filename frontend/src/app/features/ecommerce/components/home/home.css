@@ -1,0 +1,40 @@
+/* Home da loja estilizada com utilitários Tailwind (tokens em src/styles.css). */
+
+:host {
+  display: block;
+}
+
+.price-input input::-webkit-inner-spin-button,
+.price-input input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.filter-check mat-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+.price-input input:focus-visible {
+  outline: none;
+}
+
+.telemetry-bar {
+  transition: width 600ms var(--ease-editorial);
+}
+
+.compare-tray {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drone-card:hover {
+    transform: none;
+  }
+
+  .product-image,
+  .telemetry-bar {
+    transition: none;
+  }
+}

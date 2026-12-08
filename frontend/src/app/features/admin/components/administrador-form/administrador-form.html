@@ -1,0 +1,121 @@
+<app-admin-page-header
+  secao="Acesso"
+  [titulo]="form.value.id ? 'Editar administrador' : 'Novo administrador'"
+  descricao="Cadastre as credenciais de acesso de quem vai gerenciar a loja.">
+  <button actions type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink" (click)="voltar()">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Voltar
+  </button>
+</app-admin-page-header>
+
+<section class="max-w-[760px] rounded-[20px] border border-line bg-white" aria-label="Cadastro de administrador">
+  <div class="flex items-center gap-3.5 border-b border-line px-5 py-5 sm:px-7">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-mist text-leaf" aria-hidden="true">
+      <mat-icon aria-hidden="true">person_add</mat-icon>
+    </span>
+    <div class="min-w-0">
+      <h2 class="m-0 text-[17px] font-bold text-ink">Credenciais de acesso</h2>
+      <p class="m-0 mt-0.5 text-sm text-muted">O administrador entra no painel com o login ou e-mail e a senha definidos aqui.</p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" class="px-5 pt-6 sm:px-7" (ngSubmit)="salvar()">
+    <section aria-labelledby="secao-acesso">
+      <div class="mb-5 flex items-start gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-leaf" aria-hidden="true"><mat-icon class="!size-5 !text-[20px]">person</mat-icon></span>
+            <div>
+              <h3 id="secao-acesso" class="m-0 text-[15px] font-bold text-ink">Dados de acesso</h3>
+              <p class="m-0 mt-0.5 text-[13.5px] text-muted">Defina o login e o e-mail do administrador.</p>
+            </div>
+          </div>
+      <div class="grid grid-cols-1 gap-x-5 md:grid-cols-2 *:w-full *:min-w-0">
+        <mat-form-field appearance="outline">
+            <mat-label>Login</mat-label>
+            <mat-icon matPrefix aria-hidden="true">account_circle</mat-icon>
+            <input
+              matInput
+              formControlName="login"
+              placeholder="Digite o login"
+              autocomplete="username"
+            />
+
+            @if (form.controls['login'].hasError('required') && form.controls['login'].touched) {
+              <mat-error>Informe o login.</mat-error>
+            } @else if (form.controls['login'].hasError('minlength') || form.controls['login'].hasError('maxlength')) {
+              <mat-error>O login deve ter entre 3 e 40 caracteres.</mat-error>
+            } @else if (form.controls['login'].hasError('pattern')) {
+              <mat-error>O login não pode conter espaços.</mat-error>
+            }
+          </mat-form-field>
+
+        <mat-form-field appearance="outline">
+            <mat-label>E-mail</mat-label>
+            <mat-icon matPrefix aria-hidden="true">mail</mat-icon>
+            <input
+              matInput
+              type="email"
+              formControlName="email"
+              placeholder="admin@exemplo.com"
+              autocomplete="email"
+            />
+
+            @if (form.controls['email'].hasError('required') && form.controls['email'].touched) {
+              <mat-error>Informe o e-mail.</mat-error>
+            } @else if (form.controls['email'].hasError('email')) {
+              <mat-error>Informe um e-mail válido.</mat-error>
+            } @else if (form.controls['email'].hasError('maxlength')) {
+              <mat-error>O e-mail deve ter no máximo 254 caracteres.</mat-error>
+            }
+          </mat-form-field>
+      </div>
+    </section>
+
+    <section class="mt-2 border-t border-line pt-6" aria-labelledby="secao-seguranca">
+      <div class="mb-5 flex items-start gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-leaf" aria-hidden="true"><mat-icon class="!size-5 !text-[20px]">lock</mat-icon></span>
+            <div>
+              <h3 id="secao-seguranca" class="m-0 text-[15px] font-bold text-ink">Segurança</h3>
+              <p class="m-0 mt-0.5 text-[13.5px] text-muted">Crie uma senha para o primeiro acesso.</p>
+            </div>
+          </div>
+      <div class="grid grid-cols-1 gap-x-5 md:grid-cols-2 *:w-full *:min-w-0">
+        <mat-form-field appearance="outline">
+            <mat-label>Senha</mat-label>
+            <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
+            <input
+              matInput
+              type="password"
+              formControlName="senha"
+              placeholder="Digite a senha"
+              autocomplete="new-password"
+            />
+
+            <mat-hint>Mínimo de 6 caracteres.</mat-hint>
+
+            @if (form.controls['senha'].hasError('required') && form.controls['senha'].touched) {
+              <mat-error>Informe a senha.</mat-error>
+            } @else if (form.controls['senha'].hasError('minlength')) {
+              <mat-error>A senha deve ter pelo menos 6 caracteres.</mat-error>
+            } @else if (form.controls['senha'].hasError('maxlength')) {
+              <mat-error>A senha deve ter no máximo 100 caracteres.</mat-error>
+            }
+          </mat-form-field>
+      </div>
+    </section>
+  </form>
+
+  <div class="flex flex-col-reverse gap-3 border-t border-line px-5 py-5 sm:flex-row sm:items-center sm:px-7">
+    @if (form.value.id) {
+      <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-danger-border-soft bg-white px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40" (click)="excluir()" [disabled]="salvando">
+        <mat-icon aria-hidden="true">delete</mat-icon>
+        Excluir
+      </button>
+    }
+    <span class="hidden flex-1 sm:block"></span>
+    <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50" (click)="voltar()">Cancelar</button>
+    <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle" (click)="salvar()" [disabled]="form.invalid || salvando" [attr.aria-busy]="salvando">
+      <mat-icon [class.!text-lime-glow]="!(form.invalid || salvando)" aria-hidden="true">check</mat-icon>
+      {{ salvando ? 'Salvando...' : 'Salvar administrador' }}
+    </button>
+  </div>
+</section>

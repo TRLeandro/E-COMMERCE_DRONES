@@ -1,0 +1,19 @@
+/* Página de comparação estilizada com utilitários Tailwind (tokens em src/styles.css). */
+
+:host {
+  display: block;
+}
+
+/* Mantém a coluna de especificações fixa à esquerda ao deslizar horizontalmente no mobile */
+.compare-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  box-shadow: 1px 0 0 var(--color-line);
+}
+
+@media (min-width: 768px) {
+  .compare-sticky-col {
+    box-shadow: none;
+  }
+}

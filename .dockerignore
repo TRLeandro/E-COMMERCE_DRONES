@@ -1,5 +1,16 @@
-*
-!target/*-runner
-!target/*-runner.jar
-!target/lib/*
-!target/quarkus-app/*
+# Ignore VCS, segredos, backups e artefatos pesados fora do contexto de build
+.git/
+.vscode/
+.aws-emulator/
+.env
+.env.*
+!.env.vps.example
+backups/
+target/
+backend/target/
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+*.sql.gz

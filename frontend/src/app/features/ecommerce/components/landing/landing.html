@@ -1,0 +1,349 @@
+<div class="landing" fxScroll>
+
+  <!-- Cena 1 · Chão: a vontade, ainda parada -->
+  <section class="cena-chao mx-auto grid max-w-[1240px] items-center gap-7 px-4 py-7 sm:gap-10 sm:px-5 sm:py-12 md:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:py-16" data-fx-fundo="#f7f9f6" data-fx-tinta="#17211b" aria-labelledby="hero-title">
+    <div class="flex flex-col gap-5 sm:gap-7">
+      <p class="hero-kicker m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Skyline Drones · primeiro voo</p>
+      <h1 id="hero-title" class="m-0 font-display font-wide text-[clamp(2.25rem,1.4rem+4.6vw,5.25rem)] font-extrabold leading-[0.97] tracking-[-0.03em]">Você ainda não voou.</h1>
+      <p class="hero-lead m-0 max-w-[30rem] text-base leading-relaxed text-muted sm:text-[19px]">
+        Escolha o seu primeiro drone pela ficha técnica, guarde os favoritos e pague com PIX ou cartão. O resto é céu.
+      </p>
+      <div class="hero-actions flex flex-wrap items-center gap-x-7 gap-y-4">
+        <a class="landing-cta inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-ink px-6 text-base font-bold text-white no-underline shadow-[var(--shadow-card)] transition-[background-color,box-shadow] duration-200 hover:bg-ink-soft hover:shadow-[var(--shadow-lift)] sm:h-[54px] sm:w-auto" routerLink="/home" appMagnetic>
+          Ver catálogo
+          <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+        </a>
+        <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-sm text-muted sm:gap-x-5">
+          <li class="inline-flex items-center gap-1.5"><mat-icon class="!size-[18px] !text-[18px] text-leaf" aria-hidden="true">check</mat-icon>PIX</li>
+          <li class="inline-flex items-center gap-1.5"><mat-icon class="!size-[18px] !text-[18px] text-leaf" aria-hidden="true">check</mat-icon>Cartão</li>
+          <li class="inline-flex items-center gap-1.5"><mat-icon class="!size-[18px] !text-[18px] text-leaf" aria-hidden="true">check</mat-icon>Garantia nacional</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- O drone 3D flutua baixo no chão: a mesma paisagem que a decolagem vai deixar para trás -->
+    <figure class="chao-moldura relative m-0 aspect-[5/4] max-h-[calc(100dvh-var(--topo,64px)-72px)] w-full overflow-hidden rounded-[22px] bg-[#dfe9d6] shadow-[var(--shadow-lift)] sm:aspect-[4/5] sm:rounded-[28px] lg:justify-self-end">
+      <ng-container [ngTemplateOutlet]="paisagemChao"></ng-container>
+      <img
+        class="foto-chao hero-chao-foto absolute inset-0 size-full object-cover"
+        src="/landing/chao.webp"
+        alt=""
+        fetchpriority="high"
+        decoding="async"
+        (error)="esconderFoto($event)">
+      <div class="hero-drone-wrap absolute inset-x-0 bottom-[8%] flex flex-col items-center" data-fx-mouse="10">
+        <app-drone-3d-rig
+          class="drone-hover-idle w-[88%] max-w-[440px]"
+          modo="pronto"
+          alt="Drone 3D Skyline com hélices em marcha lenta, pronto para decolar"
+          [prioridadeAlta]="true">
+        </app-drone-3d-rig>
+        <span class="drone-chao-sombra mt-2 h-3.5 w-[44%] rounded-[50%] bg-ink/30 blur-[8px]" aria-hidden="true"></span>
+      </div>
+      <figcaption class="absolute left-4 top-4 inline-flex items-center gap-2 rounded-lg bg-white/88 px-3 py-1.5 font-data text-xs font-medium tracking-wide text-ink shadow-sm backdrop-blur-sm">
+        <span class="size-2 rounded-full bg-lime" aria-hidden="true"></span>
+        ALT 000 m · pronto
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Cena 2 · Decolagem (o pico): o drone 3D sobe, inclina conforme a velocidade e o chão vira mapa -->
+  <section #pico class="cena-pico" data-fx-fixa data-fx-altura="5" data-fx-etapas="4" data-fx-fundo="#121a15" data-fx-tinta="#f7f9f6" aria-labelledby="pico-titulo">
+    <div class="fx-palco">
+      <h2 id="pico-titulo" class="sr-only">A decolagem</h2>
+
+      <div class="pico-mundo absolute inset-0 overflow-hidden" data-fx-escala="0.62,1" data-fx-faixa="0,0.16">
+        <div class="absolute inset-0 bg-[#dfe9d6]" data-fx-opacidade="1,0" data-fx-faixa="0.34,0.5">
+          <div class="absolute inset-0" data-fx-escala="1.18,1" data-fx-faixa="0.12,0.5">
+            <ng-container [ngTemplateOutlet]="paisagemChao"></ng-container>
+            <img class="foto-chao absolute inset-0 size-full object-cover" src="/landing/chao.webp" alt="" loading="lazy" decoding="async" (error)="esconderFoto($event)">
+          </div>
+        </div>
+        <div class="absolute inset-0 bg-[#cfe0c2]" data-fx-opacidade="0,1" data-fx-faixa="0.34,0.5">
+          <div class="absolute inset-0" data-fx-escala="1.7,1" data-fx-faixa="0.34,1">
+            <ng-container [ngTemplateOutlet]="paisagemAerea"></ng-container>
+            <img class="absolute inset-0 size-full object-cover" src="/landing/aerea.webp" alt="" loading="lazy" decoding="async" (error)="esconderFoto($event)">
+          </div>
+        </div>
+        <div class="absolute inset-0" data-fx-opacidade="0,1" data-fx-faixa="0.5,0.9">
+          <svg class="absolute inset-0 size-full" data-fx-escala="1.45,1" data-fx-faixa="0.5,1" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="#17211b" stroke-opacity="0.28" stroke-width="1.4">
+              <path d="M-40 140 C 180 60, 380 220, 620 130 S 1060 60, 1240 150"></path>
+              <path d="M-40 230 C 200 150, 400 310, 640 220 S 1060 160, 1240 240"></path>
+              <path d="M-40 560 C 160 480, 420 640, 660 560 S 1040 500, 1240 580"></path>
+              <path d="M-40 650 C 190 570, 430 730, 680 650 S 1060 600, 1240 670"></path>
+              <ellipse cx="860" cy="400" rx="150" ry="90"></ellipse>
+              <ellipse cx="860" cy="400" rx="96" ry="56"></ellipse>
+              <ellipse cx="860" cy="400" rx="44" ry="24"></ellipse>
+              <ellipse cx="300" cy="400" rx="120" ry="70"></ellipse>
+              <ellipse cx="300" cy="400" rx="64" ry="36"></ellipse>
+            </g>
+            <g stroke="#17211b" stroke-opacity="0.45">
+              <line x1="600" y1="360" x2="600" y2="380"></line><line x1="600" y1="420" x2="600" y2="440"></line>
+              <line x1="560" y1="400" x2="580" y2="400"></line><line x1="620" y1="400" x2="640" y2="400"></line>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- O drone 3D vivo: 4 hélices reais aceleram com a rolagem, inclina em voo e projeta sombra dinâmica -->
+      <div class="pico-drone absolute inset-x-0 top-[18%] flex flex-col items-center sm:top-[22%]" data-fx-y="86,-30" data-fx-faixa="0.12,0.62">
+        <div class="flex flex-col items-center" data-fx-escala="1.06,0.64" data-fx-faixa="0.12,0.92">
+          <div #droneVoo class="pico-drone-rig relative w-[min(90vw,520px)]">
+            <span #droneAura class="pico-drone-aura" aria-hidden="true"></span>
+            <app-drone-3d-rig #rigVoo class="relative z-[1] block w-full" modo="voo"></app-drone-3d-rig>
+          </div>
+          <span #droneSombra class="pico-drone-sombra mt-4 h-4 w-[44%] rounded-[50%] bg-ink/35 blur-[12px]" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="pico-frases absolute left-1/2 grid w-[min(92vw,1176px)] -translate-x-1/2">
+        <p class="fx-etapa"><span class="pico-rotulo">Motores · ligados</span>Os motores ligam.</p>
+        <p class="fx-etapa"><span class="pico-rotulo">Subindo</span>O chão fica pequeno.</p>
+        <p class="fx-etapa"><span class="pico-rotulo">Vista de cima</span>A paisagem vira mapa.</p>
+        <p class="fx-etapa"><span class="pico-rotulo">Teto · 120 m</span>Pronto. Você está voando.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cena 3 · Os números viram sensação (dados reais do drone em destaque) -->
+  <section class="cena-ficha surface-grid-dark surface-grain bg-ink text-paper" data-fx-fundo="#17211b" data-fx-tinta="#f7f9f6" aria-labelledby="ficha-titulo">
+    <div class="relative z-[2] mx-auto grid max-w-[1240px] gap-10 px-4 py-14 sm:gap-14 sm:px-5 sm:py-20 md:px-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:items-end lg:py-32">
+      <div>
+        <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-lime-glow sm:text-[13px]">Ficha real · drone em destaque</p>
+        <h2 id="ficha-titulo" class="m-0 mt-3.5 max-w-[16ch] font-display font-wide text-[clamp(1.85rem,1.2rem+3.2vw,3.5rem)] font-extrabold leading-[1.03] tracking-[-0.025em] sm:mt-4" data-reveal-lines>Lá em cima, ficha técnica vira tempo de voo.</h2>
+
+        @if (destaque(); as drone) {
+          <dl class="ficha-numeros m-0 mt-8 flex flex-col sm:mt-12">
+            @if (valorFicha(drone.tempoVooPratico); as v) {
+              <div class="ficha-linha">
+                <dt class="ficha-legenda"><strong>minutos no ar</strong>por bateria, em voo prático</dt>
+                <dd class="ficha-numero"><span data-fx="contar" [attr.data-fx-fim]="v.fim" [attr.data-fx-decimais]="v.decimais">0</span></dd>
+              </div>
+            }
+            @if (alcanceFicha(drone.alcanceTransmissao); as v) {
+              <div class="ficha-linha">
+                <dt class="ficha-legenda"><strong>{{ v.unidade }} de alcance</strong>entre você e o drone</dt>
+                <dd class="ficha-numero"><span data-fx="contar" [attr.data-fx-fim]="v.fim" [attr.data-fx-decimais]="v.decimais" data-fx-atraso="150">0</span></dd>
+              </div>
+            }
+            @if (valorFicha(drone.pesoDecolagem); as v) {
+              <div class="ficha-linha">
+                <dt class="ficha-legenda"><strong>gramas</strong>de peso na decolagem</dt>
+                <dd class="ficha-numero"><span data-fx="contar" [attr.data-fx-fim]="v.fim" [attr.data-fx-decimais]="v.decimais">0</span></dd>
+              </div>
+            }
+          </dl>
+        } @else if (!carregandoDestaque()) {
+          <p class="m-0 mt-8 max-w-[36rem] text-lg leading-relaxed opacity-75">Cada modelo do catálogo mostra autonomia, alcance e peso lado a lado. É só comparar.</p>
+        }
+      </div>
+
+      @if (destaque(); as drone) {
+        <article class="featured-drone relative flex flex-col gap-5 overflow-hidden rounded-[28px] bg-paper p-6 text-ink shadow-[var(--shadow-floating)] md:p-8" data-fx="direita" appTilt [tiltMaxX]="4" [tiltMaxY]="6">
+          <span class="tilt-glare" aria-hidden="true"></span>
+          <div class="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[20px] bg-mist-green">
+            @if (imagemPrincipal(drone); as imagem) {
+              @if (!imagemComFalha()) {
+                <img class="size-full object-contain p-4 transition-transform duration-500 ease-[var(--ease-editorial)] hover:scale-[1.04]" loading="lazy" decoding="async" [src]="obterUrlImagem(imagem)" [alt]="drone.nome" (error)="imagemComFalha.set(true)">
+              } @else {
+                <app-drone-3d-rig class="w-[92%]" modo="estatico"></app-drone-3d-rig>
+              }
+            } @else {
+              <app-drone-3d-rig class="w-[92%]" modo="estatico"></app-drone-3d-rig>
+            }
+            @if (drone.possuiGPS) {
+              <span class="absolute right-3 top-3 inline-flex items-center gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 font-data text-xs font-medium backdrop-blur-sm"><span class="size-[7px] rounded-full bg-leaf" aria-hidden="true"></span>GPS</span>
+            }
+          </div>
+          <div>
+            <p class="m-0 truncate text-sm text-subtle">
+              {{ drone.marca?.nome }}@if (drone.marca?.nome && drone.modelo?.nome) { · }{{ drone.modelo?.nome }}
+            </p>
+            <a class="featured-link mt-1 block font-display font-wide text-2xl font-bold text-ink no-underline hover:underline" [routerLink]="['/drone-info', drone.id]">{{ drone.nome }}</a>
+          </div>
+          <div class="flex items-end justify-between gap-4 border-t border-line pt-5">
+            <div>
+              <p class="m-0 text-xs uppercase tracking-[0.08em] text-subtle">Preço</p>
+              <p class="m-0 mt-1 font-data text-2xl font-semibold">{{ formatarPreco(drone.preco) }}</p>
+            </div>
+            <a class="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink no-underline transition-colors hover:border-ink hover:bg-mist" [routerLink]="['/drone-info', drone.id]" appMagnetic [magneticMax]="4">
+              Ficha completa<mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+          </div>
+        </article>
+      } @else if (carregandoDestaque()) {
+        <div class="h-[420px] animate-pulse rounded-[28px] bg-white/10" role="status"><span class="sr-only">Carregando drone em destaque</span></div>
+      }
+    </div>
+  </section>
+
+  <!-- Cena 4 · Escolha o seu voo: trilho horizontal (swipe nativo com snap no mobile; guiado pela rolagem no desktop) -->
+  <section id="tipos-de-voo" class="cena-tipos" data-fx-fixa data-fx-mobile-livre data-fx-altura="3" data-fx-fundo="#f7f9f6" data-fx-tinta="#17211b" aria-labelledby="tipos-title">
+    <div class="fx-palco palco-tipos">
+      <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-5 md:px-8">
+        <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Quatro jeitos de voar</p>
+        <h2 id="tipos-title" class="m-0 mt-2.5 font-display font-wide text-[clamp(1.75rem,1.2rem+2.8vw,3.25rem)] font-extrabold leading-[1.03] tracking-[-0.025em] sm:mt-3" data-reveal-lines>Que voo você imagina?</h2>
+        <p class="m-0 mt-2.5 max-w-[34rem] text-[15px] text-muted sm:mt-3 sm:text-[17px]">Cada atalho abre o catálogo com os filtros de autonomia, alcance, câmera e recursos já aplicados.</p>
+      </div>
+      <ul class="trilho-tipos no-scrollbar m-0 mt-6 list-none gap-4 p-0 sm:mt-8 sm:gap-5 md:mt-10" data-fx="trilho">
+        @for (tipo of tiposDeVoo; track tipo.id) {
+          <li class="trilho-item flex w-[82vw] max-w-[330px] shrink-0 sm:w-[380px] sm:max-w-none xl:w-[440px]">
+            <a
+              class="flight-type-link group flex w-full flex-col overflow-hidden rounded-[22px] border border-line bg-white text-ink no-underline shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-editorial)] hover:-translate-y-1 hover:border-ink hover:shadow-[var(--shadow-lift)] sm:rounded-[24px]"
+              routerLink="/home"
+              [queryParams]="{ tipo: tipo.id }">
+              <span class="relative grid aspect-[16/10] place-items-center overflow-hidden bg-mist-green text-leaf">
+                <mat-icon class="!size-14 !text-[56px]" aria-hidden="true">{{ tipo.icone }}</mat-icon>
+                @if (fotoDoTipo(tipo.id); as foto) {
+                  <img class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[var(--ease-editorial)] group-hover:scale-[1.06]" [src]="foto" alt="" loading="lazy" decoding="async" (error)="esconderFoto($event)">
+                }
+              </span>
+              <span class="flex flex-1 flex-col gap-2 p-4 sm:gap-2.5 sm:p-6">
+                <span class="font-display font-wide text-[19px] font-bold sm:text-[22px]">{{ tipo.titulo }}</span>
+                <span class="text-sm leading-normal text-muted sm:text-[15px]">{{ tipo.descricao }}</span>
+                <span class="mt-auto flex items-center justify-between border-t border-dashed border-line-strong pt-3 font-data text-xs text-ink-soft sm:text-[13px]">
+                  {{ tipo.resumo }}
+                  <mat-icon class="text-leaf transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:translate-x-1.5" aria-hidden="true">arrow_forward</mat-icon>
+                </span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Cena 5 · Quem já voou (depoimento FICTÍCIO, ver DEPOIMENTO_FICTICIO em landing.ts) -->
+  <section class="cena-depoimento" data-fx-fundo="#eef3ea" data-fx-tinta="#17211b" aria-labelledby="depoimento-titulo">
+    <figure class="mx-auto m-0 flex max-w-[920px] flex-col items-center px-4 py-16 text-center sm:px-5 sm:py-24 md:px-8 lg:py-36">
+      <h2 id="depoimento-titulo" class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Quem já saiu do chão</h2>
+      <div class="mt-5 flex gap-1 text-leaf sm:mt-6" role="img" [attr.aria-label]="'Nota ' + depoimento.nota + ' de 5'">
+        @for (estrela of estrelas; track $index) {
+          <mat-icon aria-hidden="true">star</mat-icon>
+        }
+      </div>
+      <blockquote class="m-0 mt-5 sm:mt-6">
+        <p class="m-0 min-h-[4.5em] font-display font-wide text-[clamp(1.25rem,1rem+1.8vw,2.125rem)] font-bold leading-[1.28] tracking-[-0.015em] sm:min-h-[5.6em]" data-fx="digitar" data-fx-duracao="3200">{{ depoimento.texto }}</p>
+      </blockquote>
+      <figcaption class="mt-7 flex items-center gap-3 text-left sm:mt-8" data-fx="crescer" data-fx-atraso="400">
+        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-base font-bold text-lime-glow sm:size-12 sm:text-lg" aria-hidden="true">{{ depoimento.nome.charAt(0) }}</span>
+        <span class="flex flex-col">
+          <span class="font-bold">{{ depoimento.nome }}</span>
+          <span class="text-sm text-muted">{{ depoimento.contexto }}</span>
+        </span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Cena 6 · Da escolha ao voo: três passos (empilhados limpos no mobile; cena fixa no desktop) -->
+  <section #passos class="cena-passos" data-fx-fixa data-fx-mobile-livre data-fx-altura="3" data-fx-etapas="3" data-fx-fundo="#f7f9f6" data-fx-tinta="#17211b" aria-labelledby="como-funciona-title">
+    <div class="fx-palco">
+      <div class="mx-auto grid w-full max-w-[1240px] items-center gap-8 px-4 sm:gap-10 sm:px-5 md:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+        <div>
+          <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Descendo para comprar</p>
+          <h2 id="como-funciona-title" class="m-0 mt-2.5 font-display font-wide text-[clamp(1.75rem,1.2rem+2.8vw,3.25rem)] font-extrabold leading-[1.03] tracking-[-0.025em] sm:mt-3" data-reveal-lines>Da escolha ao voo, em três passos.</h2>
+          <ol class="passos-indice m-0 mt-6 hidden list-none gap-2 p-0 md:mt-8 md:flex" aria-hidden="true">
+            <li></li><li></li><li></li>
+          </ol>
+        </div>
+        <ol class="passos-pilha m-0 grid list-none p-0">
+          <li class="fx-etapa passo">
+            <span class="passo-numero">01</span>
+            <span class="passo-icone"><mat-icon aria-hidden="true">compare_arrows</mat-icon></span>
+            <h3>Compare</h3>
+            <p>Autonomia, alcance, peso e câmera de cada modelo, lado a lado. Sem jargão escondido.</p>
+          </li>
+          <li class="fx-etapa passo">
+            <span class="passo-numero">02</span>
+            <span class="passo-icone"><mat-icon aria-hidden="true">favorite</mat-icon></span>
+            <h3>Salve</h3>
+            <p>Guarde os favoritos na sua conta e volte para decidir com calma.</p>
+          </li>
+          <li class="fx-etapa passo">
+            <span class="passo-numero">03</span>
+            <span class="passo-icone"><mat-icon aria-hidden="true">payments</mat-icon></span>
+            <h3>Pague</h3>
+            <p>PIX ou cartão de crédito, com entrega no endereço que você escolher.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cena 7 · Pouso: a crença final e UMA chamada -->
+  <section #pouso class="cena-pouso surface-grain relative overflow-hidden" data-fx-fundo="#121a15" data-fx-tinta="#f7f9f6" aria-labelledby="cta-title">
+    <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="#b7ee75" stroke-opacity="0.1" stroke-width="1.2">
+        <path d="M0 470 C 240 390, 480 540, 720 450 S 1100 400, 1200 460"></path>
+        <path d="M0 540 C 250 460, 500 610, 740 520 S 1110 470, 1200 530"></path>
+        <path d="M0 610 C 260 530, 520 680, 760 590 S 1120 540, 1200 600"></path>
+      </g>
+    </svg>
+    <img class="absolute inset-0 size-full object-cover" src="/landing/pouso.webp" alt="" loading="lazy" decoding="async" (error)="esconderFoto($event)">
+    <div class="pouso-conteudo relative z-[2] mx-auto flex min-h-[72dvh] max-w-[1240px] flex-col justify-end px-4 pb-14 pt-24 sm:min-h-[calc(100dvh-var(--topo,64px))] sm:px-5 sm:pb-20 sm:pt-32 md:px-8 lg:pb-28">
+      <div class="pouso-protecao max-w-[720px]">
+        <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-lime-glow sm:text-[13px]">ALT 000 m · pouso</p>
+        <h2 id="cta-title" class="m-0 mt-3.5 font-display font-wide text-[clamp(2rem,1.25rem+4vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.025em] sm:mt-4" data-fx="palavras" data-fx-duracao="700">Voar está mais perto do que você pensava.</h2>
+        <p class="m-0 mt-4 max-w-[32rem] text-base leading-relaxed text-[#c3cfc6] sm:mt-5 sm:text-lg" data-fx="subir" data-fx-atraso="500">
+          @if (usuarioAutenticado) {
+            Seus favoritos estão salvos. Falta escolher qual vai decolar primeiro.
+          } @else {
+            Escolha pela ficha técnica, salve seus favoritos e pague com PIX ou cartão.
+          }
+        </p>
+        <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-8" data-fx="subir" data-fx-atraso="700">
+          <a class="landing-cta-final inline-flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[16px] bg-lime-glow px-7 text-base font-bold text-ink no-underline shadow-[var(--shadow-floating)] transition-[background-color,box-shadow] duration-200 hover:bg-[#c6f28c] sm:h-[58px] sm:w-auto sm:text-[17px]" routerLink="/home" appMagnetic>
+            Explorar catálogo
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+          @if (usuarioAutenticado) {
+            <a class="text-[15px] font-semibold text-white underline-offset-4 hover:underline" routerLink="/favoritos">Ver meus favoritos</a>
+          } @else {
+            <a class="text-[15px] font-semibold text-white underline-offset-4 hover:underline" routerLink="/register">ou crie sua conta</a>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Movimento-assinatura: altímetro da rolagem (decorativo) -->
+  <div #altimetro class="altimetro alt-oculto" aria-hidden="true">
+    <span class="alt-trilho"><span class="alt-marcador"></span></span>
+    <span class="flex flex-col leading-none">
+      <span class="alt-rotulo">ALT</span>
+      <span class="alt-leitura"><span class="alt-valor">000</span><small>m</small></span>
+      <span class="alt-rotulo alt-teto">teto 120 m</span>
+    </span>
+  </div>
+</div>
+
+<!-- Paisagem do chão desenhada: aparece quando a foto ainda não existe -->
+<ng-template #paisagemChao>
+  <svg class="absolute inset-0 size-full" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="400" height="500" fill="#e6efdf"></rect>
+    <circle cx="300" cy="150" r="46" fill="#f4e6b8"></circle>
+    <path d="M0 330 C 80 280, 150 300, 220 270 S 340 250, 400 280 V 500 H 0 Z" fill="#c9dbbd"></path>
+    <path d="M0 380 C 90 340, 170 370, 250 340 S 360 330, 400 350 V 500 H 0 Z" fill="#a9c695"></path>
+    <path d="M0 430 C 100 410, 200 440, 300 420 S 380 415, 400 420 V 500 H 0 Z" fill="#8cb174"></path>
+  </svg>
+</ng-template>
+
+<!-- Paisagem vista de cima (mosaico de campos): aparece quando a foto aérea ainda não existe -->
+<ng-template #paisagemAerea>
+  <svg class="absolute inset-0 size-full" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="1200" height="800" fill="#cfe0c2"></rect>
+    <g stroke="#f7f9f6" stroke-width="3">
+      <path d="M0 0 H 360 L 330 260 H 0 Z" fill="#bcd4a8"></path>
+      <path d="M360 0 H 760 L 720 210 L 330 260 Z" fill="#dbe7cf"></path>
+      <path d="M760 0 H 1200 V 300 L 720 210 Z" fill="#a9c695"></path>
+      <path d="M0 260 H 330 L 300 560 H 0 Z" fill="#dbe7cf"></path>
+      <path d="M720 210 L 1200 300 V 600 L 760 520 Z" fill="#bcd4a8"></path>
+      <path d="M0 560 H 300 L 280 800 H 0 Z" fill="#8cb174"></path>
+      <path d="M760 520 L 1200 600 V 800 H 790 Z" fill="#dbe7cf"></path>
+      <path d="M300 560 L 760 520 L 790 800 H 280 Z" fill="#a9c695"></path>
+    </g>
+    <path d="M330 260 C 420 330, 520 300, 600 380 S 700 470, 760 520" fill="none" stroke="#9fc0b8" stroke-width="16" stroke-linecap="round"></path>
+    <g fill="#8cb174"><circle cx="470" cy="420" r="16"></circle><circle cx="500" cy="440" r="12"></circle><circle cx="900" cy="380" r="14"></circle><circle cx="140" cy="380" r="18"></circle></g>
+  </svg>
+</ng-template>

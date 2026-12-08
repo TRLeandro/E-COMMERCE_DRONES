@@ -1,0 +1,150 @@
+<app-admin-page-header
+  secao="Catálogo"
+  titulo="Modelos"
+  descricao="Modelos de cada marca, usados no cadastro de drones e câmeras.">
+  <button actions type="button" class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border-0 bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft" (click)="novoModelo()">
+    <mat-icon class="!text-lime-glow" aria-hidden="true">add</mat-icon>
+    Novo modelo
+  </button>
+</app-admin-page-header>
+
+<section class="overflow-hidden rounded-[20px] border border-line bg-white" aria-label="Lista de modelos">
+  <!-- Busca e filtro ativo -->
+  <div class="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:px-5">
+    <form
+      class="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-line-input bg-paper pl-3.5 pr-1.5 transition focus-within:border-leaf focus-within:ring-4 focus-within:ring-leaf/20 sm:w-[420px]"
+      role="search"
+      (submit)="$event.preventDefault(); filtrarPorNome(input.value)">
+      <label class="sr-only" for="modelos-busca">Buscar modelos por nome</label>
+      <mat-icon class="shrink-0 !text-subtle" aria-hidden="true">search</mat-icon>
+      <input
+        #input
+        id="modelos-busca"
+        class="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-placeholder"
+        type="search"
+        [value]="filtroNome"
+        placeholder="Buscar por nome, ex.: Mini 4 Pro" />
+      <button
+        type="submit"
+        class="h-8 shrink-0 cursor-pointer rounded-lg border-0 bg-ink px-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft">
+        Buscar
+      </button>
+    </form>
+
+    @if (filtroNome) {
+      <span class="filtro-ativo inline-flex items-center gap-1.5 rounded-full bg-mist-green py-1 pl-3 pr-1 text-sm text-ink">
+        Nome: <strong class="font-semibold">{{ filtroNome }}</strong>
+        <button
+          type="button"
+          class="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted transition-colors hover:bg-white hover:text-ink"
+          aria-label="Limpar filtro"
+          (click)="limparFiltro(input)">
+          <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">close</mat-icon>
+        </button>
+      </span>
+    }
+
+    <span class="ml-auto font-data text-xs text-subtle" aria-live="polite">
+      {{ totalItems }} {{ totalItems === 1 ? 'modelo' : 'modelos' }}
+    </span>
+  </div>
+
+  <div class="h-1" aria-hidden="true">
+    @if (carregando) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+  </div>
+
+  <div class="overflow-x-auto">
+    <table mat-table [dataSource]="dataSource" class="admin-table min-w-[520px]" [attr.aria-busy]="carregando">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef class="w-[72px]">#</th>
+        <td mat-cell *matCellDef="let item" class="w-[72px] font-data text-[13px] text-subtle">{{ item.id }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="nome">
+        <th mat-header-cell *matHeaderCellDef>Modelo</th>
+        <td mat-cell *matCellDef="let item"><span class="font-semibold">{{ item.nome }}</span></td>
+      </ng-container>
+
+      <ng-container matColumnDef="marca">
+        <th mat-header-cell *matHeaderCellDef>Marca</th>
+        <td mat-cell *matCellDef="let item"><span class="text-muted">{{ item.marca?.nome || '—' }}</span></td>
+      </ng-container>
+
+      <ng-container matColumnDef="acao">
+        <th mat-header-cell *matHeaderCellDef class="w-[1%]"><span class="sr-only">Ações</span></th>
+        <td mat-cell *matCellDef="let item" class="w-[1%]">
+          <div class="flex items-center justify-end gap-1">
+            <button type="button"
+              class="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted no-underline transition-colors hover:bg-mist hover:text-ink"
+              (click)="$event.stopPropagation(); editarModelo(item)"
+              (keydown)="$event.stopPropagation()"
+              [attr.aria-label]="'Editar ' + item.nome"
+              matTooltip="Editar">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+              (click)="$event.stopPropagation(); excluirModelo(item)"
+              (keydown)="$event.stopPropagation()"
+              [attr.aria-label]="'Excluir ' + item.nome"
+              matTooltip="Excluir">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: displayedColumns"
+        class="linha-clicavel"
+        tabindex="0"
+        [attr.aria-label]="'Ver detalhes de ' + row.nome"
+        (click)="abrirDetalhes(row)"
+        (keydown.enter)="abrirDetalhes(row)"
+        (keydown.space)="$event.preventDefault(); abrirDetalhes(row)"
+      ></tr>
+
+      <tr class="mat-mdc-row" *matNoDataRow>
+        <td class="mat-mdc-cell" [attr.colspan]="displayedColumns.length">
+          <div class="flex flex-col items-center gap-2 px-6 py-14 text-center">
+            @if (carregando) {
+              <p class="m-0 text-sm text-muted">Carregando modelos...</p>
+            } @else if (erroCarregamento) {
+              <span class="grid size-12 place-items-center rounded-2xl bg-danger-soft text-danger"><mat-icon aria-hidden="true">cloud_off</mat-icon></span>
+              <p class="m-0 font-semibold text-ink">Não foi possível carregar os modelos</p>
+              <p class="m-0 text-sm text-muted">Verifique a conexão com o servidor e tente novamente.</p>
+            } @else {
+              <span class="grid size-12 place-items-center rounded-2xl bg-mist text-leaf"><mat-icon aria-hidden="true">category</mat-icon></span>
+              <p class="m-0 font-semibold text-ink">Nenhum modelo encontrado</p>
+              <p class="m-0 text-sm text-muted">
+                {{ filtroNome ? 'Ajuste a busca ou limpe o filtro para ver todos os registros.' : 'Cadastre o primeiro modelo para começar.' }}
+              </p>
+              @if (filtroNome) {
+                <button
+                  type="button"
+                  class="mt-2 inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+                  (click)="limparFiltro(input)">
+                  Limpar filtro
+                </button>
+              }
+            }
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <mat-paginator
+    [length]="totalItems"
+    [pageIndex]="pageIndex"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="[5, 10, 20]"
+    (page)="onPageChange($event)"
+    aria-label="Paginação de modelos">
+  </mat-paginator>
+</section>

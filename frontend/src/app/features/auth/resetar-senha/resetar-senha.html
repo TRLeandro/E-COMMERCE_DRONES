@@ -1,0 +1,179 @@
+<app-auth-shell
+  foto="/landing/chao.webp"
+  altitude="ALT 050 m · nova credencial"
+  frase="Defina uma nova senha para voltar a voar."
+  rotulo="Redefinir senha"
+  titulo="Informe o código e crie sua nova senha."
+  subtitulo="O código enviado para o seu e-mail possui 6 dígitos e expira em 5 minutos.">
+
+  <form class="flex flex-col gap-5" [formGroup]="form" (ngSubmit)="redefinir()" novalidate>
+    @if (avisoEnvio(); as aviso) {
+      <div
+        class="rounded-xl px-4 py-3 text-[15px]"
+        [class.bg-mist-green]="!codigoExpiradoVisual()"
+        [class.text-leaf-deep]="!codigoExpiradoVisual()"
+        [class.bg-amber-soft]="codigoExpiradoVisual()"
+        [class.text-amber-ink]="codigoExpiradoVisual()"
+        role="status"
+        aria-live="off">
+        <p class="m-0 font-medium" aria-live="polite">
+          {{ aviso }}
+          <span class="sr-only"> O código possui validade de 5 minutos.</span>
+        </p>
+        @if (tempoFormatado(); as tempo) {
+          @if (codigoExpiradoVisual()) {
+            <p class="m-0 mt-1 text-sm" aria-live="polite">O tempo de 5 minutos terminou. Solicite um novo código abaixo.</p>
+          } @else {
+            <p class="m-0 mt-1 text-sm" aria-live="off">
+              Expira em <span class="font-data font-bold">{{ tempo }}</span>.
+            </p>
+          }
+        }
+      </div>
+    }
+
+    @if (erro(); as mensagem) {
+      <p class="m-0 rounded-xl bg-danger-soft px-4 py-3 text-[15px] text-danger" role="alert">{{ mensagem }}</p>
+    }
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="email">E-mail cadastrado</label>
+      <input
+        id="email"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+        type="email"
+        autocomplete="email"
+        formControlName="email"
+        placeholder="voce@exemplo.com"
+        [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+        aria-describedby="email-erro">
+      <p id="email-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.email.touched) {
+          @if (form.controls.email.hasError('serverError')) {
+            {{ form.controls.email.getError('serverError') }}
+          } @else if (form.controls.email.hasError('required')) {
+            Informe seu e-mail.
+          } @else if (form.controls.email.hasError('email')) {
+            Informe um e-mail válido.
+          }
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-3">
+        <label class="text-sm font-semibold" for="token">Código de 6 dígitos</label>
+        <button
+          class="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-leaf underline-offset-4 hover:underline disabled:cursor-wait disabled:opacity-60"
+          type="button"
+          [disabled]="reenviando() || enviando()"
+          (click)="reenviarCodigo()">
+          {{ reenviando() ? 'Reenviando…' : 'Reenviar código' }}
+        </button>
+      </div>
+      <input
+        id="token"
+        class="h-12 rounded-xl border border-line-strong bg-white px-4 text-center font-data text-lg font-bold tracking-[0.28em] text-ink outline-none transition placeholder:font-normal placeholder:tracking-[0.28em] placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+        type="text"
+        inputmode="numeric"
+        maxlength="6"
+        autocomplete="one-time-code"
+        formControlName="token"
+        placeholder="000000"
+        (input)="aoDigitarCodigo($event)"
+        [attr.aria-invalid]="form.controls.token.invalid && form.controls.token.touched"
+        aria-describedby="token-erro">
+      <p id="token-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.token.touched) {
+          @if (form.controls.token.hasError('serverError')) {
+            {{ form.controls.token.getError('serverError') }}
+          } @else if (form.controls.token.hasError('required')) {
+            Informe o código recebido por e-mail.
+          } @else if (form.controls.token.hasError('pattern')) {
+            O código deve conter exatamente 6 dígitos numéricos.
+          }
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="novaSenha">Nova senha</label>
+      <div class="relative flex items-center">
+        <input
+          id="novaSenha"
+          class="h-12 w-full rounded-xl border border-line-strong bg-white pl-4 pr-12 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+          [type]="mostrarNovaSenha() ? 'text' : 'password'"
+          autocomplete="new-password"
+          formControlName="novaSenha"
+          placeholder="Pelo menos 6 caracteres"
+          [attr.aria-invalid]="form.controls.novaSenha.invalid && form.controls.novaSenha.touched"
+          aria-describedby="nova-senha-erro">
+        <button
+          type="button"
+          class="absolute right-1 grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+          [attr.aria-label]="mostrarNovaSenha() ? 'Ocultar nova senha' : 'Mostrar nova senha'"
+          [attr.aria-pressed]="mostrarNovaSenha()"
+          (click)="mostrarNovaSenha.set(!mostrarNovaSenha())">
+          <mat-icon aria-hidden="true">{{ mostrarNovaSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </div>
+      <p id="nova-senha-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.novaSenha.touched) {
+          @if (form.controls.novaSenha.hasError('serverError')) {
+            {{ form.controls.novaSenha.getError('serverError') }}
+          } @else if (form.controls.novaSenha.hasError('required')) {
+            Informe sua nova senha.
+          } @else if (form.controls.novaSenha.hasError('minlength')) {
+            A nova senha deve ter pelo menos 6 caracteres.
+          } @else if (form.controls.novaSenha.hasError('maxlength')) {
+            A nova senha deve ter no máximo 100 caracteres.
+          }
+        }
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-semibold" for="confirmarSenha">Confirmar nova senha</label>
+      <div class="relative flex items-center">
+        <input
+          id="confirmarSenha"
+          class="h-12 w-full rounded-xl border border-line-strong bg-white pl-4 pr-12 text-[16px] text-ink outline-none transition placeholder:text-placeholder focus:border-leaf focus:ring-4 focus:ring-leaf/20 aria-[invalid=true]:border-danger"
+          [type]="mostrarConfirmarSenha() ? 'text' : 'password'"
+          autocomplete="new-password"
+          formControlName="confirmarSenha"
+          placeholder="Repita a nova senha"
+          [attr.aria-invalid]="(form.controls.confirmarSenha.invalid || form.hasError('senhasDiferentes')) && form.controls.confirmarSenha.touched"
+          aria-describedby="confirmar-senha-erro">
+        <button
+          type="button"
+          class="absolute right-1 grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+          [attr.aria-label]="mostrarConfirmarSenha() ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'"
+          [attr.aria-pressed]="mostrarConfirmarSenha()"
+          (click)="mostrarConfirmarSenha.set(!mostrarConfirmarSenha())">
+          <mat-icon aria-hidden="true">{{ mostrarConfirmarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </div>
+      <p id="confirmar-senha-erro" class="m-0 text-sm text-danger" aria-live="polite">
+        @if (form.controls.confirmarSenha.touched) {
+          @if (form.controls.confirmarSenha.hasError('required')) {
+            Confirme sua nova senha.
+          } @else if (form.hasError('senhasDiferentes')) {
+            As senhas informadas não conferem.
+          }
+        }
+      </p>
+    </div>
+
+    <button
+      class="mt-1 inline-flex h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-0 bg-ink px-6 text-base font-bold text-white transition-colors hover:bg-ink-soft disabled:cursor-wait disabled:opacity-70"
+      type="submit"
+      [disabled]="enviando()">
+      {{ enviando() ? 'Redefinindo senha…' : 'Redefinir senha' }}
+    </button>
+
+    <div class="flex flex-col gap-2 border-t border-line pt-5 text-[15px] text-muted sm:flex-row sm:items-center sm:justify-between">
+      <a class="font-semibold text-leaf underline-offset-4 hover:underline" routerLink="/esqueci-senha">Usar outro e-mail</a>
+      <a class="font-semibold text-ink underline-offset-4 hover:underline" routerLink="/login">Voltar para o login</a>
+    </div>
+  </form>
+</app-auth-shell>

@@ -1,0 +1,212 @@
+<app-admin-page-header
+  secao="Comercial"
+  [titulo]="form.value.id ? 'Editar promoção' : 'Nova promoção'"
+  descricao="Configure o desconto, o período de vigência e os drones participantes.">
+  <button actions type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink" (click)="voltar()">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Voltar
+  </button>
+</app-admin-page-header>
+
+<section class="rounded-[20px] border border-line bg-white" aria-label="Cadastro de promoção">
+  <div class="flex items-center gap-3.5 border-b border-line px-5 py-5 sm:px-7">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-mist text-leaf" aria-hidden="true">
+      <mat-icon aria-hidden="true">campaign</mat-icon>
+    </span>
+    <div class="min-w-0">
+      <h2 class="m-0 text-[17px] font-bold text-ink">Campanha promocional</h2>
+      <p class="m-0 mt-0.5 text-sm text-muted">O desconto só aparece na loja enquanto a data atual estiver dentro da vigência.</p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" class="px-5 pt-6 sm:px-7">
+    <section aria-labelledby="secao-promocao">
+      <div class="mb-5 flex items-start gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-leaf" aria-hidden="true"><mat-icon class="!size-5 !text-[20px]">edit_note</mat-icon></span>
+            <div>
+              <h3 id="secao-promocao" class="m-0 text-[15px] font-bold text-ink">Informações da promoção</h3>
+              <p class="m-0 mt-0.5 text-[13.5px] text-muted">Defina o nome, o desconto e o período de validade.</p>
+            </div>
+          </div>
+      <div class="grid grid-cols-1 gap-x-5 md:grid-cols-3 *:w-full *:min-w-0">
+        <div class="md:col-span-3 *:w-full">
+          <mat-form-field appearance="outline">
+            <mat-label>Nome da promoção</mat-label>
+            <input
+              matInput
+              formControlName="nome"
+              placeholder="Ex.: Semana do Drone"
+            />
+            <mat-icon matSuffix aria-hidden="true">sell</mat-icon>
+
+            @if (form.controls['nome'].hasError('required') && form.controls['nome'].touched) {
+              <mat-error>Informe o nome da promoção.</mat-error>
+            } @else if (form.controls['nome'].hasError('pattern')) {
+              <mat-error>O nome não pode conter apenas espaços.</mat-error>
+            } @else if (form.controls['nome'].hasError('minlength') || form.controls['nome'].hasError('maxlength')) {
+              <mat-error>O nome deve ter entre 2 e 100 caracteres.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline">
+              <mat-label>Desconto</mat-label>
+              <input
+                matInput
+                type="number"
+                formControlName="percentualDesconto"
+                min="0"
+                max="100"
+                placeholder="Ex.: 15"
+              />
+              <span matTextSuffix>%</span>
+
+              @if (form.controls['percentualDesconto'].hasError('required') && form.controls['percentualDesconto'].touched) {
+                <mat-error>Informe o percentual de desconto.</mat-error>
+              } @else if (form.controls['percentualDesconto'].hasError('min') || form.controls['percentualDesconto'].hasError('max')) {
+                <mat-error>O desconto deve estar entre 0% e 100%.</mat-error>
+              }
+            </mat-form-field>
+
+        <mat-form-field appearance="outline">
+              <mat-label>Início da promoção</mat-label>
+              <input
+                matInput
+                type="datetime-local"
+                formControlName="dataInicio"
+              />
+              <mat-icon matSuffix aria-hidden="true">event</mat-icon>
+
+              @if (form.controls['dataInicio'].hasError('required') && form.controls['dataInicio'].touched) {
+                <mat-error>Informe a data e hora de início.</mat-error>
+              }
+            </mat-form-field>
+
+        <mat-form-field appearance="outline">
+              <mat-label>Fim da promoção</mat-label>
+              <input
+                matInput
+                type="datetime-local"
+                formControlName="dataFim"
+              />
+              <mat-icon matSuffix aria-hidden="true">event_available</mat-icon>
+
+              @if (form.controls['dataFim'].hasError('required') && form.controls['dataFim'].touched) {
+                <mat-error>Informe a data e hora de fim.</mat-error>
+              } @else if (form.hasError('intervaloInvalido') && form.controls['dataFim'].touched) {
+                <mat-error>O fim deve ser posterior ao início.</mat-error>
+              }
+            </mat-form-field>
+      </div>
+    </section>
+
+    <section class="mt-2 border-t border-line pb-6 pt-6" aria-labelledby="secao-drones">
+      <div class="mb-5 flex items-start gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-leaf" aria-hidden="true"><app-drone-mark class="w-5"></app-drone-mark></span>
+            <div>
+              <h3 id="secao-drones" class="m-0 text-[15px] font-bold text-ink">Drones participantes</h3>
+              <p class="m-0 mt-0.5 text-[13.5px] text-muted">Pesquise os drones disponíveis e adicione-os à promoção.</p>
+            </div>
+          </div>
+      <div class="*:w-full">
+        <mat-form-field appearance="outline">
+            <mat-label>Pesquisar drone</mat-label>
+            <input
+              matInput
+              #modelo
+              placeholder="Digite o nome, a marca ou o modelo"
+              (input)="pesquisarDrone(modelo.value)"
+            />
+            <mat-icon matSuffix aria-hidden="true">search</mat-icon>
+          </mat-form-field>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper" [attr.aria-busy]="pesquisandoDrones">
+            <div class="flex items-center justify-between border-b border-line bg-white px-4 py-3">
+              <h4 class="m-0 text-sm font-bold text-ink">Drones disponíveis</h4>
+              <span class="grid h-6 min-w-6 place-items-center rounded-full bg-mist px-2 font-data text-xs font-semibold text-muted">{{ dronesFiltrados.length }}</span>
+            </div>
+            <ul class="m-0 flex max-h-[340px] list-none flex-col gap-2 overflow-y-auto p-3">
+              @for (drone of dronesFiltrados; track drone.id) {
+                <li class="flex items-center gap-3 rounded-xl border border-line bg-white py-2 pl-3 pr-1.5">
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <strong class="truncate text-sm font-semibold text-ink">{{ drone.nome }}</strong>
+                    <span class="truncate text-[12.5px] text-subtle">{{ drone.marca?.nome }} · {{ drone.modelo?.nome }}</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-leaf transition-colors hover:bg-mist-green"
+                    (click)="adicionarDrone(drone)"
+                    [attr.aria-label]="'Adicionar ' + drone.nome">
+                    <mat-icon aria-hidden="true">add_circle</mat-icon>
+                  </button>
+                </li>
+              } @empty {
+                @if (pesquisandoDrones) {
+                  <li class="flex flex-col items-center gap-1.5 px-4 py-10 text-center" role="status">
+                    <p class="m-0 text-sm text-muted">Buscando drones...</p>
+                  </li>
+                } @else if (erroPesquisaDrones) {
+                  <li class="flex flex-col items-center gap-1.5 px-4 py-10 text-center" role="alert">
+                    <span class="grid size-10 place-items-center rounded-xl bg-danger-soft text-danger"><mat-icon aria-hidden="true">error_outline</mat-icon></span>
+                    <p class="m-0 text-sm font-semibold text-ink">Não foi possível buscar drones.</p>
+                  </li>
+                } @else {
+                  <li class="flex flex-col items-center gap-1.5 px-4 py-10 text-center">
+                    <mat-icon class="!text-subtle" aria-hidden="true">search_off</mat-icon>
+                    <p class="m-0 text-sm text-muted">Nenhum drone encontrado.</p>
+                  </li>
+                }
+              }
+            </ul>
+          </div>
+
+        <div class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper">
+            <div class="flex items-center justify-between border-b border-line bg-white px-4 py-3">
+              <h4 class="m-0 text-sm font-bold text-ink">Selecionados</h4>
+              <span class="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-2 font-data text-xs font-semibold text-lime-glow">{{ dronesSelecionados.length }}</span>
+            </div>
+            <ul class="m-0 flex max-h-[340px] list-none flex-col gap-2 overflow-y-auto p-3">
+              @for (drone of dronesSelecionados; track drone.id) {
+                <li class="flex items-center gap-3 rounded-xl border border-line bg-white py-2 pl-3 pr-1.5">
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <strong class="truncate text-sm font-semibold text-ink">{{ drone.nome }}</strong>
+                    <span class="truncate text-[12.5px] text-subtle">{{ drone.marca?.nome }} · {{ drone.modelo?.nome }}</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                    (click)="removerDrone(drone)"
+                    [attr.aria-label]="'Remover ' + drone.nome">
+                    <mat-icon aria-hidden="true">remove_circle</mat-icon>
+                  </button>
+                </li>
+              } @empty {
+                <li class="flex flex-col items-center gap-1.5 px-4 py-10 text-center">
+                  <mat-icon class="!text-subtle" aria-hidden="true">inventory_2</mat-icon>
+                  <p class="m-0 text-sm font-semibold text-ink">Nenhum drone selecionado</p>
+                  <p class="m-0 text-[13px] text-muted">Use o botão + para adicionar drones à campanha.</p>
+                </li>
+              }
+            </ul>
+          </div>
+      </div>
+    </section>
+  </form>
+
+  <div class="flex flex-col-reverse gap-3 border-t border-line px-5 py-5 sm:flex-row sm:items-center sm:px-7">
+    @if (form.value.id) {
+      <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-danger-border-soft bg-white px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40" (click)="excluir()" [disabled]="salvando">
+        <mat-icon aria-hidden="true">delete</mat-icon>
+        Excluir
+      </button>
+    }
+    <span class="hidden flex-1 sm:block"></span>
+    <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50" (click)="voltar()">Cancelar</button>
+    <button type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle" (click)="salvar()" [disabled]="form.invalid || salvando" [attr.aria-busy]="salvando">
+      <mat-icon [class.!text-lime-glow]="!(form.invalid || salvando)" aria-hidden="true">check</mat-icon>
+      {{ salvando ? 'Salvando...' : 'Salvar promoção' }}
+    </button>
+  </div>
+</section>
