@@ -101,4 +101,23 @@ describe('authInterceptor', () => {
     expect(localStorage.getItem('token')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login'], undefined);
   });
+
+  it('recognizes public catalog and auth endpoints under the /api production prefix', () => {
+    localStorage.setItem('token', 'expired-or-invalid-token');
+
+    TestBed.inject(HttpClient).get('/api/drones?page=0&pageSize=12').subscribe();
+    const catalogReq = httpTestingController.expectOne('/api/drones?page=0&pageSize=12');
+    expect(catalogReq.request.headers.has('Authorization')).toBe(false);
+    catalogReq.flush({ items: [], page: 0, pageSize: 12, totalItems: 0, totalPages: 0 });
+
+    TestBed.inject(HttpClient).post('/api/auth/login', { login: 'a', senha: 'b' }).subscribe();
+    const loginReq = httpTestingController.expectOne('/api/auth/login');
+    expect(loginReq.request.headers.has('Authorization')).toBe(false);
+    loginReq.flush({ token: 'new' });
+
+    TestBed.inject(HttpClient).get('/api/drones/admin').subscribe();
+    const adminReq = httpTestingController.expectOne('/api/drones/admin');
+    expect(adminReq.request.headers.get('Authorization')).toBe('Bearer expired-or-invalid-token');
+    adminReq.flush({ items: [], page: 0, pageSize: 10, totalItems: 0, totalPages: 0 });
+  });
 });

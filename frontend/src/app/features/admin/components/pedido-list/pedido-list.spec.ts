@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PedidoDetalhe } from '../../../../core/models/checkout/Checkout';
 import { PagedResponse } from '../../../../core/models/PagedResponse';
@@ -198,5 +199,40 @@ describe('PedidoList', () => {
     expect(filtroPago.getAttribute('aria-pressed')).toBe('true');
     expect(el.textContent).toContain('5 pedidos');
     expect(el.textContent).toContain('(Pagos)');
+  });
+
+  it('aplica o filtro inicial quando recebe ?status=PAGO via query param da URL', async () => {
+    const pago = criarPedido({ id: 30, statusPedido: 'PAGO' });
+    pedidoApi.listarTodosAdmin.mockReturnValue(
+      of({ items: [pago], page: 0, pageSize: 10, totalItems: 1, totalPages: 1 }),
+    );
+
+    await TestBed.configureTestingModule({
+      imports: [PedidoList],
+      providers: [
+        { provide: PedidoApiService, useValue: pedidoApi },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ status: 'PAGO' }) } },
+        },
+      ],
+    })
+      .overrideComponent(PedidoList, {
+        set: {
+          providers: [
+            { provide: MatDialog, useValue: dialogMock },
+            { provide: MatSnackBar, useValue: snackBarMock },
+          ],
+        },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(PedidoList);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(pedidoApi.listarTodosAdmin).toHaveBeenCalledWith(0, 10, 'PAGO');
+    expect(fixture.componentInstance.filtroStatus()).toBe('PAGO');
   });
 });

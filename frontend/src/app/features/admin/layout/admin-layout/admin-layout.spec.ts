@@ -53,11 +53,11 @@ describe('AdminLayoutComponent', () => {
     expect(fixture.nativeElement.querySelector('.admin-sidenav.collapsed')).toBeFalsy();
   });
 
-  it('agrupa a navegação em Catálogo, Comercial e Acesso com todos os destinos do painel', () => {
+  it('agrupa a navegação em Visão Geral, Catálogo, Comercial e Acesso com todos os destinos do painel', () => {
     const el: HTMLElement = fixture.nativeElement;
     const titulos = Array.from(el.querySelectorAll('.nav-list p')).map((p) => p.textContent?.trim());
-    expect(titulos).toEqual(['Catálogo', 'Comercial', 'Acesso']);
-    expect(el.querySelectorAll('.nav-list a.nav-link').length).toBe(8);
+    expect(titulos).toEqual(['Visão Geral', 'Catálogo', 'Comercial', 'Acesso']);
+    expect(el.querySelectorAll('.nav-list a.nav-link').length).toBe(9);
   });
 
   it('mostra o e-mail do administrador carregado do perfil', () => {
