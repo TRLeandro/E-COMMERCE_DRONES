@@ -1,7 +1,7 @@
 <div class="landing" fxScroll>
 
   <!-- Cena 1 · Chão: a vontade, ainda parada -->
-  <section class="cena-chao mx-auto grid max-w-[1240px] items-center gap-7 px-4 py-7 sm:gap-10 sm:px-5 sm:py-12 md:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:py-16" data-fx-fundo="#f7f9f6" data-fx-tinta="#17211b" aria-labelledby="hero-title">
+  <section class="cena-chao mx-auto grid max-w-[1240px] items-center gap-7 px-4 py-7 sm:gap-10 sm:px-5 sm:py-12 md:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:py-16" data-fx-fundo="var(--color-paper)" data-fx-tinta="var(--color-ink)" aria-labelledby="hero-title">
     <div class="flex flex-col gap-5 sm:gap-7">
       <p class="hero-kicker m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Skyline Drones · primeiro voo</p>
       <h1 id="hero-title" class="m-0 font-display font-wide text-[clamp(2.25rem,1.4rem+4.6vw,5.25rem)] font-extrabold leading-[0.97] tracking-[-0.03em]">Você ainda não voou.</h1>
@@ -48,7 +48,7 @@
   </section>
 
   <!-- Cena 2 · Decolagem (o pico): o drone 3D sobe, inclina conforme a velocidade e o chão vira mapa -->
-  <section #pico class="cena-pico" data-fx-fixa data-fx-altura="5" data-fx-etapas="4" data-fx-fundo="#121a15" data-fx-tinta="#f7f9f6" aria-labelledby="pico-titulo">
+  <section #pico class="cena-pico" data-fx-fixa data-fx-altura="5" data-fx-etapas="4" data-fx-fundo="var(--color-night)" data-fx-tinta="var(--color-on-brand-dark)" aria-labelledby="pico-titulo">
     <div class="fx-palco">
       <h2 id="pico-titulo" class="sr-only">A decolagem</h2>
 
@@ -107,7 +107,7 @@
   </section>
 
   <!-- Cena 3 · Os números viram sensação (dados reais do drone em destaque) -->
-  <section class="cena-ficha surface-grid-dark surface-grain bg-ink text-paper" data-fx-fundo="#17211b" data-fx-tinta="#f7f9f6" aria-labelledby="ficha-titulo">
+  <section class="cena-ficha surface-grid-dark surface-grain bg-scene-dark text-on-brand-dark" data-fx-fundo="var(--color-scene-dark)" data-fx-tinta="var(--color-on-brand-dark)" aria-labelledby="ficha-titulo">
     <div class="relative z-[2] mx-auto grid max-w-[1240px] gap-10 px-4 py-14 sm:gap-14 sm:px-5 sm:py-20 md:px-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:items-end lg:py-32">
       <div>
         <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-lime-glow sm:text-[13px]">Ficha real · drone em destaque</p>
@@ -179,7 +179,7 @@
   </section>
 
   <!-- Cena 4 · Escolha o seu voo: trilho horizontal (swipe nativo com snap no mobile; guiado pela rolagem no desktop) -->
-  <section id="tipos-de-voo" class="cena-tipos" data-fx-fixa data-fx-mobile-livre data-fx-altura="3" data-fx-fundo="#f7f9f6" data-fx-tinta="#17211b" aria-labelledby="tipos-title">
+  <section id="tipos-de-voo" class="cena-tipos" data-fx-fixa data-fx-mobile-livre data-fx-altura="3" data-fx-fundo="var(--color-paper)" data-fx-tinta="var(--color-ink)" aria-labelledby="tipos-title">
     <div class="fx-palco palco-tipos">
       <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-5 md:px-8">
         <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Quatro jeitos de voar</p>
@@ -215,7 +215,7 @@
   </section>
 
   <!-- Cena 5 · Quem já voou (depoimento FICTÍCIO, ver DEPOIMENTO_FICTICIO em landing.ts) -->
-  <section class="cena-depoimento" data-fx-fundo="#eef3ea" data-fx-tinta="#17211b" aria-labelledby="depoimento-titulo">
+  <section class="cena-depoimento" data-fx-fundo="var(--color-mist)" data-fx-tinta="var(--color-ink)" aria-labelledby="depoimento-titulo">
     <figure class="mx-auto m-0 flex max-w-[920px] flex-col items-center px-4 py-16 text-center sm:px-5 sm:py-24 md:px-8 lg:py-36">
       <h2 id="depoimento-titulo" class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">Quem já saiu do chão</h2>
       <div class="mt-5 flex gap-1 text-leaf sm:mt-6" role="img" [attr.aria-label]="'Nota ' + depoimento.nota + ' de 5'">
@@ -237,7 +237,7 @@
   </section>
 
   <!-- Cena 6 · Da escolha ao voo: três passos (empilhados limpos no mobile; cena fixa no desktop) -->
-  <section #passos class="cena-passos" data-fx-fixa data-fx-mobile-livre data-fx-altura="3" data-fx-etapas="3" data-fx-fundo="#f7f9f6" data-fx-tinta="#17211b" aria-labelledby="como-funciona-title">
+  <section #passos class="cena-passos" data-fx-fixa data-fx-mobile-livre data-fx-altura="3" data-fx-etapas="3" data-fx-fundo="var(--color-paper)" data-fx-tinta="var(--color-ink)" aria-labelledby="como-funciona-title">
     <div class="fx-palco">
       <div class="mx-auto grid w-full max-w-[1240px] items-center gap-8 px-4 sm:gap-10 sm:px-5 md:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
         <div>
@@ -272,7 +272,7 @@
   </section>
 
   <!-- Cena 7 · Pouso: a crença final e UMA chamada -->
-  <section #pouso class="cena-pouso surface-grain relative overflow-hidden" data-fx-fundo="#121a15" data-fx-tinta="#f7f9f6" aria-labelledby="cta-title">
+  <section #pouso class="cena-pouso surface-grain relative overflow-hidden" data-fx-fundo="var(--color-night)" data-fx-tinta="var(--color-on-brand-dark)" aria-labelledby="cta-title">
     <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <g fill="none" stroke="#b7ee75" stroke-opacity="0.1" stroke-width="1.2">
         <path d="M0 470 C 240 390, 480 540, 720 450 S 1100 400, 1200 460"></path>
@@ -293,7 +293,7 @@
           }
         </p>
         <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-8" data-fx="subir" data-fx-atraso="700">
-          <a class="landing-cta-final inline-flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[16px] bg-lime-glow px-7 text-base font-bold text-ink no-underline shadow-[var(--shadow-floating)] transition-[background-color,box-shadow] duration-200 hover:bg-[#c6f28c] sm:h-[58px] sm:w-auto sm:text-[17px]" routerLink="/home" appMagnetic>
+          <a class="landing-cta-final inline-flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[16px] bg-lime-glow px-7 text-base font-bold text-[#17211b] no-underline shadow-[var(--shadow-floating)] transition-[background-color,box-shadow] duration-200 hover:bg-[#c6f28c] sm:h-[58px] sm:w-auto sm:text-[17px]" routerLink="/home" appMagnetic>
             Explorar catálogo
             <mat-icon aria-hidden="true">arrow_forward</mat-icon>
           </a>

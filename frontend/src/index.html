@@ -9,6 +9,24 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <meta name="theme-color" content="#17211b" />
+    <script>
+      (() => {
+        try {
+          const salvo = localStorage.getItem('skyline.theme');
+          const prefereEscuro =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const tema = salvo === 'dark' || salvo === 'light' ? salvo : prefereEscuro ? 'dark' : 'light';
+          const html = document.documentElement;
+          html.dataset.theme = tema;
+          html.classList.toggle('dark', tema === 'dark');
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', tema === 'dark' ? '#0d1410' : '#17211b');
+          }
+        } catch {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

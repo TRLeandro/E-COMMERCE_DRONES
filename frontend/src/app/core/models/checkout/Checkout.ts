@@ -1,3 +1,5 @@
+import { ModalidadeFrete } from '../frete/Frete';
+
 export type MetodoPagamentoCheckout = 'PIX' | 'CARTAO';
 
 export type StatusPedido =
@@ -23,6 +25,8 @@ export interface CheckoutRequest {
   enderecoId: number;
   itens: { droneId: number; quantidade: number }[];
   metodoPagamento: MetodoPagamentoCheckout;
+  modalidadeFrete?: ModalidadeFrete;
+  codigoCupom?: string | null;
 }
 
 export interface ItemPedidoDetalhe {
@@ -50,6 +54,12 @@ export interface PagamentoResumo {
 
 export interface CheckoutPedido {
   id: number;
+  subtotalItens?: number;
+  valorDesconto?: number;
+  cupomCodigo?: string | null;
+  modalidadeFrete?: ModalidadeFrete | null;
+  valorFrete?: number;
+  prazoEntregaDias?: number | null;
   valorTotal: number;
   statusPedido: StatusPedido | string;
 }
@@ -57,6 +67,12 @@ export interface CheckoutPedido {
 export interface PedidoDetalhe {
   id: number;
   dataPedido: string;
+  subtotalItens?: number;
+  valorDesconto?: number;
+  cupomCodigo?: string | null;
+  modalidadeFrete?: ModalidadeFrete | null;
+  valorFrete?: number;
+  prazoEntregaDias?: number | null;
   valorTotal: number;
   statusPedido: StatusPedido;
   usuarioId: number | null;

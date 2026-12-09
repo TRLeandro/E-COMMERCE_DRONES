@@ -101,6 +101,35 @@
                   </li>
                 }
               </ul>
+              @if (pedido.subtotalItens !== undefined || (pedido.valorDesconto ?? 0) > 0 || pedido.modalidadeFrete) {
+                <div class="mt-3 grid gap-1 border-t border-line pt-2.5 text-xs text-muted">
+                  @if (pedido.subtotalItens !== undefined) {
+                    <div class="flex justify-between gap-3">
+                      <span>Subtotal dos itens</span>
+                      <span class="font-data text-ink">{{ formatarPreco(pedido.subtotalItens) }}</span>
+                    </div>
+                  }
+                  @if ((pedido.valorDesconto ?? 0) > 0) {
+                    <div class="flex justify-between gap-3 text-leaf-deep">
+                      <span>Desconto{{ pedido.cupomCodigo ? ' (' + pedido.cupomCodigo + ')' : '' }}</span>
+                      <span class="font-data font-semibold">-{{ formatarPreco(pedido.valorDesconto ?? 0) }}</span>
+                    </div>
+                  }
+                  @if (pedido.modalidadeFrete) {
+                    <div class="flex justify-between gap-3">
+                      <span>
+                        Frete ({{ pedido.modalidadeFrete === 'EXPRESSO' ? 'Expresso' : 'Econômico' }})
+                        @if (pedido.prazoEntregaDias) {
+                          · {{ pedido.prazoEntregaDias }} {{ pedido.prazoEntregaDias === 1 ? 'dia útil' : 'dias úteis' }}
+                        }
+                      </span>
+                      <span class="font-data text-ink">
+                        {{ (pedido.valorFrete ?? 0) <= 0 ? 'Grátis' : formatarPreco(pedido.valorFrete ?? 0) }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
             </div>
             <div class="min-w-0">
               <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Entrega</p>
@@ -150,7 +179,7 @@
                   <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
                     @if (pag?.pixQrCodeBase64) {
                       <img
-                        class="size-28 shrink-0 rounded-lg border border-line bg-white p-1.5 object-contain"
+                        class="pix-qr-box size-28 shrink-0 rounded-lg border border-line bg-white p-1.5 object-contain"
                         [src]="'data:image/png;base64,' + pag?.pixQrCodeBase64"
                         [alt]="'QR Code PIX do pedido ' + pedido.id" />
                     }

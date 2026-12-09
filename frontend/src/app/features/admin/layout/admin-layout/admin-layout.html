@@ -28,6 +28,7 @@
       <mat-icon class="!text-leaf" aria-hidden="true">storefront</mat-icon>
       <span class="hidden sm:inline">Ver loja</span>
     </a>
+    <app-theme-toggle variante="store"></app-theme-toggle>
   </header>
 
   <!-- Fundo escurecido da gaveta no celular -->
@@ -112,8 +113,10 @@
       }
     </nav>
 
-    <!-- Rodapé: loja, conta e sair -->
+    <!-- Rodapé: tema, loja, conta e sair -->
     <div class="border-t border-white/8 p-3">
+      <app-theme-toggle variante="admin-sidebar" [mostrarRotulo]="mostrarRotulos()"></app-theme-toggle>
+
       <a
         class="store-link mb-1 flex h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] font-medium text-[#c3cfc6] no-underline transition-colors hover:bg-white/6 hover:text-white"
         [class.justify-center]="!mostrarRotulos()"
@@ -136,7 +139,7 @@
           aria-label="Abrir minha conta"
           [matTooltip]="mostrarRotulos() ? '' : (emailUsuario || 'Minha conta')"
           matTooltipPosition="right">
-          <span class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-lime font-data text-[12px] font-bold text-ink" aria-hidden="true">{{ iniciais }}</span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-lime font-data text-[12px] font-bold text-[#17211b]" aria-hidden="true">{{ iniciais }}</span>
           @if (mostrarRotulos()) {
             <span class="flex min-w-0 flex-col">
               <span class="text-[13px] font-semibold">Minha conta</span>

@@ -12,9 +12,10 @@ import { CarrinhoService } from '../../../../core/services/CarrinhoService';
 import { ComparacaoService } from '../../../../core/services/ComparacaoService';
 import { EcommerceCatalogSearchService } from '../../../../core/services/EcommerceCatalogSearchService';
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
+import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle';
 
 @Component({
-  imports: [A11yModule, DroneMarkComponent, FormsModule, MatDividerModule, MatIconModule, MatMenuModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [A11yModule, DroneMarkComponent, FormsModule, MatDividerModule, MatIconModule, MatMenuModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent],
   selector: 'app-ecommerce-layout',
   styleUrl: './ecommerce-layout.css',
   templateUrl: './ecommerce-layout.html',

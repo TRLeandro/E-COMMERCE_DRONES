@@ -8,6 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../../../core/services/auth/AuthService';
 import { PerfilService } from '../../../../core/services/PerfilService';
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
+import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle';
 
 interface NavItem {
   label: string;
@@ -23,7 +24,7 @@ interface NavGroup {
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [A11yModule, DroneMarkComponent, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule, MatTooltipModule],
+  imports: [A11yModule, DroneMarkComponent, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule, MatTooltipModule, ThemeToggleComponent],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css',
 })
@@ -65,6 +66,7 @@ export class AdminLayoutComponent implements OnInit {
       titulo: 'Comercial',
       itens: [
         { label: 'Pedidos', route: '/admin/pedidos', icon: 'receipt_long' },
+        { label: 'Cupons', route: '/admin/cupons', icon: 'confirmation_number' },
         { label: 'Promoções', route: '/admin/promocoes', icon: 'local_offer' },
         { label: 'Fornecedores', route: '/admin/fornecedores', icon: 'business' },
       ],

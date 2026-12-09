@@ -84,18 +84,133 @@
             }
           </div>
           <a class="mt-4 inline-flex font-semibold text-leaf underline" routerLink="/minha-conta/enderecos">Gerenciar endereços</a>
+
+          <!-- Opções de frete para o endereço selecionado -->
+          <div class="mt-6 border-t border-line pt-5">
+            <h3 class="m-0 font-display text-base font-bold text-ink">Modalidade de entrega</h3>
+            @if (carregandoFrete()) {
+              <p class="mt-3 text-sm text-muted" role="status">Calculando opções de frete...</p>
+            } @else if (erroFrete()) {
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm text-danger" role="alert">
+                <span>{{ erroFrete() }}</span>
+                <button
+                  type="button"
+                  class="cursor-pointer border-0 bg-transparent font-semibold text-danger underline"
+                  (click)="calcularFreteParaEnderecoSelecionado()">
+                  Tentar novamente
+                </button>
+              </div>
+            } @else if (calculoFrete(); as frete) {
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                @for (opcao of frete.opcoes; track opcao.modalidade) {
+                  <label
+                    class="flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors"
+                    [class.border-ink]="modalidadeFrete() === opcao.modalidade"
+                    [class.bg-mist]="modalidadeFrete() === opcao.modalidade"
+                    [class.border-line]="modalidadeFrete() !== opcao.modalidade">
+                    <span class="flex items-start gap-2.5">
+                      <input
+                        type="radio"
+                        name="modalidadeFrete"
+                        [checked]="modalidadeFrete() === opcao.modalidade"
+                        [attr.aria-label]="opcao.nome"
+                        (change)="selecionarModalidadeFrete(opcao.modalidade)" />
+                      <span>
+                        <span class="block text-sm font-semibold text-ink">{{ opcao.nome }}</span>
+                        <span class="mt-0.5 block text-xs text-muted">
+                          {{ opcao.prazoDiasUteis }} {{ opcao.prazoDiasUteis === 1 ? 'dia útil' : 'dias úteis' }}
+                        </span>
+                      </span>
+                    </span>
+                    <span class="shrink-0 text-right font-data text-sm font-bold text-ink">
+                      @if (opcao.gratis) {
+                        <span class="inline-block rounded-full bg-mist-green px-2 py-0.5 text-xs font-bold text-leaf-deep">Grátis</span>
+                      } @else {
+                        {{ formatarPreco(opcao.valor) }}
+                      }
+                    </span>
+                  </label>
+                }
+              </div>
+            }
+          </div>
+
           <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap">
             <button type="button" class="h-11 w-full cursor-pointer rounded-xl border border-line-strong bg-white px-5 font-semibold text-ink sm:w-auto"
               (click)="etapa.set('carrinho')">Voltar ao carrinho</button>
             <button type="button" class="h-11 w-full cursor-pointer rounded-xl bg-ink px-5 font-semibold text-white disabled:opacity-50 sm:w-auto"
-              [disabled]="carregando()" (click)="continuarParaPagamento()">Continuar para pagamento</button>
+              [disabled]="carregando() || carregandoFrete()" (click)="continuarParaPagamento()">Continuar para pagamento</button>
           </div>
         }
       </div>
       <aside class="rounded-[20px] border border-line bg-white p-5" aria-labelledby="checkout-summary-title">
         <h2 id="checkout-summary-title" class="m-0 font-display text-xl font-bold">Resumo</h2>
-        <p class="mt-4 text-sm text-muted">{{ carrinho.quantidadeItens() }} item(ns)</p>
-        <p class="m-0 font-data text-xl font-bold">{{ formatarPreco(carrinho.subtotal()) }}</p>
+        <div class="mt-4 grid gap-2 border-b border-line pb-4 text-sm">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-muted">Itens ({{ carrinho.quantidadeItens() }})</span>
+            <span class="font-data font-semibold text-ink">{{ formatarPreco(carrinho.subtotal()) }}</span>
+          </div>
+          @if (cupomAplicado(); as cupom) {
+            <div class="flex items-center justify-between gap-3 text-leaf-deep">
+              <span>Desconto ({{ cupom.codigo }})</span>
+              <span class="font-data font-semibold">-{{ formatarPreco(cupom.valorDesconto) }}</span>
+            </div>
+          }
+          @if (opcaoFreteSelecionada(); as opFrete) {
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-muted">Frete ({{ opFrete.modalidade === 'EXPRESSO' ? 'Expresso' : 'Econômico' }})</span>
+              <span class="font-data font-semibold text-ink">
+                {{ opFrete.gratis ? 'Grátis' : formatarPreco(opFrete.valor) }}
+              </span>
+            </div>
+          }
+        </div>
+        <div class="flex items-center justify-between gap-3 py-4">
+          <span class="font-semibold text-ink">Total estimado</span>
+          <span class="m-0 font-data text-xl font-bold text-ink">{{ formatarPreco(totalEstimado()) }}</span>
+        </div>
+
+        <!-- Cupom de desconto -->
+        <div class="border-t border-line pt-4">
+          <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Cupom de desconto</p>
+          @if (cupomAplicado(); as cupom) {
+            <div class="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-leaf-border bg-mist-green px-3 py-2.5 text-xs text-leaf-deep">
+              <div class="min-w-0">
+                <strong class="font-data text-sm">{{ cupom.codigo }}</strong>
+                <p class="m-0 mt-0.5">{{ cupom.mensagem }}</p>
+              </div>
+              <button
+                type="button"
+                class="shrink-0 cursor-pointer border-0 bg-transparent font-semibold text-leaf-deep underline"
+                (click)="removerCupom()">
+                Remover
+              </button>
+            </div>
+          } @else {
+            <form class="mt-2.5 flex gap-2" (submit)="$event.preventDefault(); aplicarCupom()">
+              <label class="sr-only" for="cupom-endereco-input">Código do cupom</label>
+              <input
+                id="cupom-endereco-input"
+                type="text"
+                maxlength="40"
+                placeholder="Ex.: BEMVINDO10"
+                class="h-11 min-w-0 flex-1 rounded-xl border border-line-input bg-paper px-3 font-data text-sm uppercase text-ink outline-none placeholder:text-placeholder focus:border-leaf"
+                [value]="codigoCupomInput()"
+                (input)="atualizarCodigoCupomInput($any($event.target).value)" />
+              <button
+                type="submit"
+                class="h-11 shrink-0 cursor-pointer rounded-xl border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink hover:border-ink disabled:opacity-50"
+                [disabled]="validandoCupom()">
+                {{ validandoCupom() ? '...' : 'Aplicar' }}
+              </button>
+            </form>
+          }
+          @if (erroCupom()) {
+            <p class="m-0 mt-2 rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
+              {{ erroCupom() }}
+            </p>
+          }
+        </div>
       </aside>
     </div>
   } @else if (etapa() === 'pagamento') {
@@ -174,7 +289,7 @@
             <div class="mt-5 rounded-xl border border-line bg-paper p-5">
               <p class="m-0 font-semibold text-ink">Pague com PIX</p>
               @if (pag?.pixQrCodeBase64) {
-                <div class="mt-4 flex justify-center rounded-xl border border-line bg-white p-4">
+                <div class="pix-qr-box mt-4 flex justify-center rounded-xl border border-line bg-white p-4">
                   <img
                     class="size-48 object-contain"
                     [src]="'data:image/png;base64,' + pag?.pixQrCodeBase64"
@@ -252,10 +367,98 @@
         <h2 id="payment-summary-title" class="m-0 font-display text-xl font-bold">Resumo</h2>
         @if (pedidoFinalizado(); as finalizado) {
           <p class="mt-4 text-sm text-muted">Pedido #{{ finalizado.pedido.id }}</p>
-          <p class="m-0 font-data text-xl font-bold">{{ formatarPreco(finalizado.pedido.valorTotal) }}</p>
+          <div class="mt-3 grid gap-2 border-b border-line pb-3 text-sm">
+            @if (finalizado.pedido.subtotalItens !== undefined) {
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-muted">Subtotal</span>
+                <span class="font-data font-semibold text-ink">{{ formatarPreco(finalizado.pedido.subtotalItens) }}</span>
+              </div>
+            }
+            @if ((finalizado.pedido.valorDesconto ?? 0) > 0) {
+              <div class="flex items-center justify-between gap-3 text-leaf-deep">
+                <span>Desconto{{ finalizado.pedido.cupomCodigo ? ' (' + finalizado.pedido.cupomCodigo + ')' : '' }}</span>
+                <span class="font-data font-semibold">-{{ formatarPreco(finalizado.pedido.valorDesconto ?? 0) }}</span>
+              </div>
+            }
+            @if (finalizado.pedido.modalidadeFrete) {
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-muted">Frete ({{ finalizado.pedido.modalidadeFrete === 'EXPRESSO' ? 'Expresso' : 'Econômico' }})</span>
+                <span class="font-data font-semibold text-ink">
+                  {{ (finalizado.pedido.valorFrete ?? 0) <= 0 ? 'Grátis' : formatarPreco(finalizado.pedido.valorFrete ?? 0) }}
+                </span>
+              </div>
+            }
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-3">
+            <span class="font-semibold text-ink">Total</span>
+            <p class="m-0 font-data text-xl font-bold text-ink">{{ formatarPreco(finalizado.pedido.valorTotal) }}</p>
+          </div>
         } @else {
-          <p class="mt-4 text-sm text-muted">{{ carrinho.quantidadeItens() }} item(ns)</p>
-          <p class="m-0 font-data text-xl font-bold">{{ formatarPreco(carrinho.subtotal()) }}</p>
+          <div class="mt-4 grid gap-2 border-b border-line pb-4 text-sm">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-muted">Itens ({{ carrinho.quantidadeItens() }})</span>
+              <span class="font-data font-semibold text-ink">{{ formatarPreco(carrinho.subtotal()) }}</span>
+            </div>
+            @if (cupomAplicado(); as cupom) {
+              <div class="flex items-center justify-between gap-3 text-leaf-deep">
+                <span>Desconto ({{ cupom.codigo }})</span>
+                <span class="font-data font-semibold">-{{ formatarPreco(cupom.valorDesconto) }}</span>
+              </div>
+            }
+            @if (opcaoFreteSelecionada(); as opFrete) {
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-muted">Frete ({{ opFrete.modalidade === 'EXPRESSO' ? 'Expresso' : 'Econômico' }})</span>
+                <span class="font-data font-semibold text-ink">
+                  {{ opFrete.gratis ? 'Grátis' : formatarPreco(opFrete.valor) }}
+                </span>
+              </div>
+            }
+          </div>
+          <div class="flex items-center justify-between gap-3 py-4">
+            <span class="font-semibold text-ink">Total</span>
+            <p class="m-0 font-data text-xl font-bold text-ink">{{ formatarPreco(totalEstimado()) }}</p>
+          </div>
+
+          <div class="border-t border-line pt-4">
+            <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Cupom de desconto</p>
+            @if (cupomAplicado(); as cupom) {
+              <div class="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-leaf-border bg-mist-green px-3 py-2.5 text-xs text-leaf-deep">
+                <div class="min-w-0">
+                  <strong class="font-data text-sm">{{ cupom.codigo }}</strong>
+                  <p class="m-0 mt-0.5">{{ cupom.mensagem }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="shrink-0 cursor-pointer border-0 bg-transparent font-semibold text-leaf-deep underline"
+                  (click)="removerCupom()">
+                  Remover
+                </button>
+              </div>
+            } @else {
+              <form class="mt-2.5 flex gap-2" (submit)="$event.preventDefault(); aplicarCupom()">
+                <label class="sr-only" for="cupom-pagamento-input">Código do cupom</label>
+                <input
+                  id="cupom-pagamento-input"
+                  type="text"
+                  maxlength="40"
+                  placeholder="Ex.: BEMVINDO10"
+                  class="h-11 min-w-0 flex-1 rounded-xl border border-line-input bg-paper px-3 font-data text-sm uppercase text-ink outline-none placeholder:text-placeholder focus:border-leaf"
+                  [value]="codigoCupomInput()"
+                  (input)="atualizarCodigoCupomInput($any($event.target).value)" />
+                <button
+                  type="submit"
+                  class="h-11 shrink-0 cursor-pointer rounded-xl border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink hover:border-ink disabled:opacity-50"
+                  [disabled]="validandoCupom()">
+                  {{ validandoCupom() ? '...' : 'Aplicar' }}
+                </button>
+              </form>
+            }
+            @if (erroCupom()) {
+              <p class="m-0 mt-2 rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
+                {{ erroCupom() }}
+              </p>
+            }
+          </div>
         }
       </aside>
     </div>
@@ -334,6 +537,7 @@
         <a class="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-white font-semibold text-ink no-underline hover:border-ink" routerLink="/home">
           Continuar comprando
         </a>
+        <app-frete-simulador [itens]="itensFreteCarrinho()"></app-frete-simulador>
       </aside>
     </div>
   }

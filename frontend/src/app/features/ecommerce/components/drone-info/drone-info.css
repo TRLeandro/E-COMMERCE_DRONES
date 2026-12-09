@@ -237,7 +237,7 @@
 }
 
 .favorite-action {
-  background: #fff;
+  background: var(--color-surface);
   border-color: var(--color-line-strong) !important;
   color: var(--color-ink);
 }
@@ -254,9 +254,26 @@
   color: #fff;
 }
 
+:host-context([data-theme='dark']) .cart-action,
+:host-context([data-theme='dark']) .product-state button,
+:host-context([data-theme='dark']) .review-form-footer button,
+:host-context([data-theme='dark']) .review-pagination button,
+:host-context([data-theme='dark']) .review-login a {
+  background: var(--color-lime);
+  color: #0d1410;
+}
+
 .cart-action:hover:not(:disabled),
 .product-state button:hover {
   background: var(--color-ink-soft);
+}
+
+:host-context([data-theme='dark']) .cart-action:hover:not(:disabled),
+:host-context([data-theme='dark']) .product-state button:hover,
+:host-context([data-theme='dark']) .review-form-footer button:hover:not(:disabled),
+:host-context([data-theme='dark']) .review-pagination button:hover:not(:disabled),
+:host-context([data-theme='dark']) .review-login a:hover {
+  background: var(--color-lime-hover);
 }
 
 .purchase-actions button mat-icon {
@@ -315,7 +332,7 @@
   padding: 16px;
   border: 1px solid var(--color-line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .delivery-note > mat-icon {
@@ -348,7 +365,7 @@
 .review-card {
   border: 1px solid var(--color-line);
   border-radius: 20px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .review-form {
@@ -591,7 +608,7 @@
   padding: 20px;
   border: 1px solid var(--color-line);
   border-radius: 20px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: var(--shadow-card);
   transition: border-color 220ms ease, box-shadow 260ms var(--ease-editorial);
 }

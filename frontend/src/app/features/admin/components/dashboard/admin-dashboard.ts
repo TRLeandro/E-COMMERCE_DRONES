@@ -18,6 +18,7 @@ import {
   TipoRelatorioCsvSlug,
 } from '../../../../core/models/relatorios/DashboardRelatorio';
 import { RelatorioAdminService } from '../../../../core/services/RelatorioAdminService';
+import { ThemeService } from '../../../../core/services/ThemeService';
 import { MoedaBrlPipe } from '../../../../shared/pipes/moeda-brl.pipe';
 import { extrairMensagemErroApi } from '../../../../shared/utils/pedido-helpers';
 import { AdminPageHeader } from '../admin-page-header/admin-page-header';
@@ -29,6 +30,7 @@ interface PresetPeriodoOption {
 }
 
 const PALETA_MARCAS = ['#17211b', '#3f6a1e', '#8cc63f', '#e0a526', '#5e6b62', '#2e5114'];
+const PALETA_MARCAS_DARK = ['#b7ee75', '#8cc63f', '#f0b93e', '#5ea33a', '#95a79b', '#d4f6a7'];
 
 const FORMATADOR_BRL = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -54,6 +56,7 @@ const FORMATADOR_BRL = new Intl.NumberFormat('pt-BR', {
 })
 export class AdminDashboard implements OnInit {
   private readonly relatorioService = inject(RelatorioAdminService);
+  private readonly themeService = inject(ThemeService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -102,6 +105,14 @@ export class AdminDashboard implements OnInit {
     if (itens.length === 0) {
       return null;
     }
+    const escuro = this.themeService.isDark();
+    const corDestaque = escuro ? '#b7ee75' : '#17211b';
+    const corSecundaria = escuro ? '#8cc63f' : '#3f6a1e';
+    const corHover = escuro ? '#d4f6a7' : '#8cc63f';
+    const corGrade = escuro ? 'rgb(238 243 234 / 0.08)' : '#edf0ed';
+    const corTickX = escuro ? '#95a79b' : '#5e6b62';
+    const corTickY = escuro ? '#eef3ea' : '#17211b';
+
     return {
       type: 'bar',
       data: {
@@ -110,8 +121,8 @@ export class AdminDashboard implements OnInit {
           {
             label: 'Receita (R$)',
             data: itens.map((item) => item.receitaTotal),
-            backgroundColor: itens.map((_, idx) => (idx === 0 ? '#17211b' : '#3f6a1e')),
-            hoverBackgroundColor: '#8cc63f',
+            backgroundColor: itens.map((_, idx) => (idx === 0 ? corDestaque : corSecundaria)),
+            hoverBackgroundColor: corHover,
             borderRadius: 8,
             maxBarThickness: 28,
           },
@@ -135,15 +146,15 @@ export class AdminDashboard implements OnInit {
         },
         scales: {
           x: {
-            grid: { color: '#edf0ed' },
+            grid: { color: corGrade },
             ticks: {
-              color: '#5e6b62',
+              color: corTickX,
               callback: (val) => this.formatarMoedaCompacta(Number(val)),
             },
           },
           y: {
             grid: { display: false },
-            ticks: { color: '#17211b', font: { size: 12, weight: 600 } },
+            ticks: { color: corTickY, font: { size: 12, weight: 600 } },
           },
         },
       },
@@ -155,6 +166,8 @@ export class AdminDashboard implements OnInit {
     if (itens.length === 0) {
       return null;
     }
+    const escuro = this.themeService.isDark();
+    const paleta = escuro ? PALETA_MARCAS_DARK : PALETA_MARCAS;
     return {
       type: 'doughnut',
       data: {
@@ -162,8 +175,8 @@ export class AdminDashboard implements OnInit {
         datasets: [
           {
             data: itens.map((item) => item.receitaTotal),
-            backgroundColor: itens.map((_, idx) => PALETA_MARCAS[idx % PALETA_MARCAS.length]),
-            borderColor: '#ffffff',
+            backgroundColor: itens.map((_, idx) => paleta[idx % paleta.length]),
+            borderColor: escuro ? '#141e18' : '#ffffff',
             borderWidth: 2,
             hoverOffset: 6,
           },
@@ -177,7 +190,7 @@ export class AdminDashboard implements OnInit {
           legend: {
             position: 'bottom',
             labels: {
-              color: '#17211b',
+              color: escuro ? '#eef3ea' : '#17211b',
               usePointStyle: true,
               boxWidth: 10,
               padding: 14,
@@ -201,6 +214,7 @@ export class AdminDashboard implements OnInit {
     if (itens.length === 0) {
       return null;
     }
+    const escuro = this.themeService.isDark();
     return {
       type: 'bar',
       data: {
@@ -209,8 +223,8 @@ export class AdminDashboard implements OnInit {
           {
             label: 'Receita por UF (R$)',
             data: itens.map((item) => item.receitaTotal),
-            backgroundColor: '#3f6a1e',
-            hoverBackgroundColor: '#8cc63f',
+            backgroundColor: escuro ? '#8cc63f' : '#3f6a1e',
+            hoverBackgroundColor: escuro ? '#b7ee75' : '#8cc63f',
             borderRadius: 8,
             maxBarThickness: 28,
           },
@@ -234,15 +248,15 @@ export class AdminDashboard implements OnInit {
         },
         scales: {
           x: {
-            grid: { color: '#edf0ed' },
+            grid: { color: escuro ? 'rgb(238 243 234 / 0.08)' : '#edf0ed' },
             ticks: {
-              color: '#5e6b62',
+              color: escuro ? '#95a79b' : '#5e6b62',
               callback: (val) => this.formatarMoedaCompacta(Number(val)),
             },
           },
           y: {
             grid: { display: false },
-            ticks: { color: '#17211b', font: { size: 12, weight: 700 } },
+            ticks: { color: escuro ? '#eef3ea' : '#17211b', font: { size: 12, weight: 700 } },
           },
         },
       },

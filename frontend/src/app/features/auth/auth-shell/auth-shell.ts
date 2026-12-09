@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DroneMarkComponent } from '../../../shared/components/drone-mark/drone-mark';
+import { ThemeToggleComponent } from '../../../shared/components/theme-toggle/theme-toggle';
 
 /**
  * Moldura das telas de autenticação, na linguagem da landing "primeiro voo":
@@ -8,15 +9,15 @@ import { DroneMarkComponent } from '../../../shared/components/drone-mark/drone-
  * e o formulário projetado no conteúdo à direita.
  */
 @Component({
-  imports: [DroneMarkComponent, RouterLink],
+  imports: [DroneMarkComponent, RouterLink, ThemeToggleComponent],
   selector: 'app-auth-shell',
   template: `
     <div class="grid min-h-dvh bg-paper font-body text-ink antialiased lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
       <!-- Painel da paisagem: decorativo, o texto real está no formulário -->
-      <aside class="auth-paisagem relative isolate flex min-h-[144px] flex-col justify-between overflow-hidden bg-night px-4 py-4 text-paper sm:min-h-[220px] md:p-8 lg:sticky lg:top-0 lg:h-dvh lg:p-12">
+      <aside class="auth-paisagem relative isolate flex min-h-[144px] flex-col justify-between overflow-hidden bg-night px-4 py-4 text-on-brand-dark sm:min-h-[220px] md:p-8 lg:sticky lg:top-0 lg:h-dvh lg:p-12">
         <img class="absolute inset-0 -z-20 size-full object-cover" [src]="foto()" alt="" (error)="esconder($event)">
-        <a class="relative inline-flex w-fit items-center gap-2.5 rounded-xl text-paper no-underline sm:gap-3" routerLink="/" aria-label="Skyline Drones - página inicial">
-          <span class="grid size-10 place-items-center rounded-[12px] bg-ink text-lime-glow sm:size-11 sm:rounded-[13px]" aria-hidden="true">
+        <a class="relative inline-flex w-fit items-center gap-2.5 rounded-xl text-on-brand-dark no-underline sm:gap-3" routerLink="/" aria-label="Skyline Drones - página inicial">
+          <span class="grid size-10 place-items-center rounded-[12px] bg-[#17211b] text-lime-glow sm:size-11 sm:rounded-[13px]" aria-hidden="true">
             <app-drone-mark class="w-[24px] sm:w-[26px]"></app-drone-mark>
           </span>
           <span class="auth-sombra flex flex-col leading-none">
@@ -31,7 +32,7 @@ import { DroneMarkComponent } from '../../../shared/components/drone-mark/drone-
         </div>
       </aside>
 
-      <main class="flex items-start justify-center px-4 py-7 sm:px-6 sm:py-12 lg:items-center lg:px-12 lg:py-16">
+      <main class="relative flex items-start justify-center px-4 py-7 sm:px-6 sm:py-12 lg:items-center lg:px-12 lg:py-16">
         <div class="w-full max-w-[420px]">
           <p class="m-0 font-data text-xs font-semibold uppercase tracking-[0.12em] text-leaf sm:text-[13px]">{{ rotulo() }}</p>
           <h1 class="m-0 mt-2.5 font-display font-wide text-[clamp(1.75rem,1.25rem+2.5vw,2.625rem)] font-extrabold leading-[1.04] tracking-[-0.025em]">{{ titulo() }}</h1>
@@ -39,6 +40,9 @@ import { DroneMarkComponent } from '../../../shared/components/drone-mark/drone-
           <div class="mt-7 sm:mt-9">
             <ng-content></ng-content>
           </div>
+        </div>
+        <div class="absolute right-4 top-4 sm:right-6 sm:top-6">
+          <app-theme-toggle variante="auth"></app-theme-toggle>
         </div>
       </main>
     </div>
