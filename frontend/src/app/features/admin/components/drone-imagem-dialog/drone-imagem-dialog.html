@@ -4,7 +4,7 @@
   </div>
   <div class="dialog-heading">
     <h2 mat-dialog-title>Imagens do drone</h2>
-    <p>{{ drone.nome }} · {{ imagens.length }}/5 imagens</p>
+    <p>{{ droneAtual.nome }} · {{ imagens.length }}/5 imagens</p>
   </div>
   <button mat-icon-button type="button" aria-label="Fechar gerenciamento de imagens" (click)="fechar()">
     <mat-icon aria-hidden="true">close</mat-icon>
@@ -13,19 +13,28 @@
 
 <mat-dialog-content>
   @if (carregando) {
-    <div class="dialog-status">
+    <div class="dialog-status" role="status">
       <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
       <span>Carregando imagens...</span>
     </div>
   } @else {
     <section class="upload-section" aria-labelledby="upload-title">
       <h3 id="upload-title">Adicionar imagem</h3>
-      <p class="help-text">JPEG, PNG, GIF ou WebP. Até 8 MB por imagem.</p>
+      <p class="help-text">
+        JPEG, PNG, GIF ou WebP até 8 MB. Selecione uma foto para conferir como ela aparece na loja antes de salvar.
+      </p>
 
       <div class="upload-controls">
-        <label class="file-picker">
-          <mat-icon aria-hidden="true">attach_file</mat-icon>
-          <span>{{ arquivoSelecionado?.name || 'Selecionar imagem' }}</span>
+        <label
+          class="file-picker"
+          [class.dragging]="arrastandoArquivo"
+          [class.disabled]="imagens.length >= 5 || enviando"
+          (dragover)="aoArrastarSobre($event)"
+          (dragleave)="aoSairArraste($event)"
+          (drop)="aoSoltarArquivo($event)"
+        >
+          <mat-icon aria-hidden="true">{{ arquivoSelecionado ? 'image' : 'add_photo_alternate' }}</mat-icon>
+          <span>{{ arquivoSelecionado?.name || 'Selecionar ou arrastar imagem para pré-visualizar' }}</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/gif,image/webp"
@@ -33,26 +42,278 @@
             (change)="selecionarArquivo($event)"
           >
         </label>
-        <button
-          type="button"
-          [disabled]="!arquivoSelecionado || enviando || imagens.length >= 5"
-          (click)="enviarImagem()"
-        >
-          @if (enviando) {
-            Enviando...
-          } @else {
-            Enviar imagem
-          }
-        </button>
+
+        @if (!previewUrl) {
+          <button
+            class="btn-primary"
+            type="button"
+            [disabled]="!arquivoSelecionado || enviando || imagens.length >= 5"
+            (click)="enviarImagem()"
+          >
+            @if (enviando) {
+              Salvando...
+            } @else {
+              Salvar imagem
+            }
+          </button>
+        }
       </div>
 
-      <mat-checkbox [(ngModel)]="principal" [disabled]="enviando">
-        Definir como imagem principal
+      <mat-checkbox [ngModel]="principal" (ngModelChange)="alterarPrincipal($event)" [disabled]="enviando">
+        Definir como imagem principal (capa do catálogo)
       </mat-checkbox>
       @if (imagens.length >= 5) {
-        <p class="help-text">O limite de 5 imagens foi atingido.</p>
+        <p class="help-text limit-text">O limite de 5 imagens foi atingido.</p>
       }
     </section>
+
+    @if (previewUrl && arquivoSelecionado) {
+      <section class="store-preview" aria-labelledby="store-preview-title">
+        <div class="store-preview-header">
+          <div>
+            <div class="preview-kicker">
+              <span class="preview-pill">Prévia antes de salvar</span>
+              <span class="preview-meta">
+                {{ tamanhoArquivoFormatado }}
+                @if (previewDimensoes; as dim) {
+                  · {{ dim.largura }} × {{ dim.altura }} px
+                }
+              </span>
+            </div>
+            <h3 id="store-preview-title">Como vai aparecer na loja</h3>
+          </div>
+
+          <div class="preview-tabs" role="tablist" aria-label="Alternar contexto de prévia na loja">
+            <button
+              type="button"
+              role="tab"
+              id="tab-previa-catalogo"
+              aria-controls="panel-previa-catalogo"
+              [attr.aria-selected]="modoPrevia === 'catalogo'"
+              [class.active]="modoPrevia === 'catalogo'"
+              (click)="alternarModoPrevia('catalogo')"
+            >
+              <mat-icon aria-hidden="true">grid_view</mat-icon>
+              <span>Card do catálogo</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-previa-detalhes"
+              aria-controls="panel-previa-detalhes"
+              [attr.aria-selected]="modoPrevia === 'detalhes'"
+              [class.active]="modoPrevia === 'detalhes'"
+              (click)="alternarModoPrevia('detalhes')"
+            >
+              <mat-icon aria-hidden="true">web_asset</mat-icon>
+              <span>Página do produto</span>
+            </button>
+          </div>
+        </div>
+
+        @if (modoPrevia === 'catalogo') {
+          <div
+            id="panel-previa-catalogo"
+            class="preview-stage"
+            role="tabpanel"
+            aria-labelledby="tab-previa-catalogo"
+          >
+            @if (!principal) {
+              <p class="preview-hint" role="note">
+                <mat-icon aria-hidden="true">info_outline</mat-icon>
+                <span>
+                  @if (possuiImagemPrincipalSalva) {
+                    Prévia de enquadramento no card. Com <strong>Definir como imagem principal</strong> desmarcado, esta foto entrará apenas na galeria do produto.
+                  } @else {
+                    Marque <strong>Definir como imagem principal</strong> acima para exibir esta foto como capa no catálogo.
+                  }
+                </span>
+              </p>
+            }
+
+            <article class="preview-catalog-card" aria-label="Prévia do card do drone no catálogo da loja">
+              <div class="preview-card-visual">
+                <img
+                  class="preview-card-img"
+                  [src]="previewUrl"
+                  [alt]="'Prévia de ' + droneAtual.nome + ' no catálogo'"
+                  (load)="aoCarregarImagemPrevia($event)"
+                >
+                <span class="preview-floating-compare" aria-hidden="true">
+                  <mat-icon>check_box_outline_blank</mat-icon>
+                  Comparar
+                </span>
+                <span class="preview-floating-fav" aria-hidden="true">
+                  <mat-icon>favorite_border</mat-icon>
+                </span>
+                @if (principal) {
+                  <span class="preview-cover-badge">Capa do catálogo</span>
+                }
+              </div>
+
+              <div class="preview-card-body">
+                @if (droneAtual.marca?.nome) {
+                  <p class="preview-brand">{{ droneAtual.marca.nome }}</p>
+                }
+                <h4 class="preview-title">
+                  <span>{{ droneAtual.nome }}</span>
+                  @if (droneAtual.modelo?.nome) {
+                    <span class="preview-model">{{ droneAtual.modelo.nome }}</span>
+                  }
+                </h4>
+
+                <dl class="preview-specs">
+                  <div>
+                    <div class="preview-spec-row">
+                      <dt>Autonomia</dt>
+                      <dd>{{ formatarNumero(droneAtual.tempoVooPratico) }} min</dd>
+                    </div>
+                    <div class="preview-bar" aria-hidden="true"><span style="width: 72%"></span></div>
+                  </div>
+                  <div>
+                    <div class="preview-spec-row">
+                      <dt>Alcance</dt>
+                      <dd>{{ formatarAlcance(droneAtual.alcanceTransmissao) }}</dd>
+                    </div>
+                    <div class="preview-bar" aria-hidden="true"><span style="width: 64%"></span></div>
+                  </div>
+                </dl>
+
+                <div class="preview-pricing">
+                  @if (possuiPromocaoVigente(droneAtual)) {
+                    <div class="preview-promo-row">
+                      @if (droneAtual.percentualDesconto) {
+                        <span class="preview-discount">-{{ droneAtual.percentualDesconto }}%</span>
+                      }
+                      <span class="preview-old-price">{{ formatarPreco(droneAtual.preco) }}</span>
+                    </div>
+                  }
+                  <p class="preview-price">{{ formatarPreco(precoEfetivoDrone(droneAtual)) }}</p>
+                  <p class="preview-installment">PIX instantâneo ou cartão via Asaas</p>
+                </div>
+
+                <div class="preview-cta" [class.sold-out]="droneAtual.quantidadeDisponivel <= 0" aria-hidden="true">
+                  @if (droneAtual.quantidadeDisponivel > 0) {
+                    <mat-icon>shopping_cart</mat-icon>
+                    <span>Adicionar ao carrinho</span>
+                  } @else {
+                    <span>Esgotado</span>
+                  }
+                </div>
+              </div>
+            </article>
+          </div>
+        } @else {
+          <div
+            id="panel-previa-detalhes"
+            class="preview-stage"
+            role="tabpanel"
+            aria-labelledby="tab-previa-detalhes"
+          >
+            <div class="preview-detail-layout">
+              <div class="preview-detail-gallery">
+                @if (miniaturaAtivaPrevia; as ativa) {
+                  <div class="preview-detail-main">
+                    <img
+                      [src]="ativa.url"
+                      [alt]="ativa.alt"
+                      (load)="ativa.nova && aoCarregarImagemPrevia($event)"
+                    >
+                    <span class="preview-detail-badge" [class.saved]="!ativa.nova">
+                      {{ ativa.nova ? 'Nova imagem (não salva)' : 'Imagem já salva' }}
+                    </span>
+                  </div>
+                }
+
+                @if (miniaturasPrevia.length > 1) {
+                  <div class="preview-detail-thumbs" role="group" aria-label="Miniaturas da galeria na prévia">
+                    @for (miniatura of miniaturasPrevia; track miniatura.id) {
+                      <button
+                        type="button"
+                        class="preview-thumb-btn"
+                        [class.selected]="miniaturaAtivaPrevia?.id === miniatura.id"
+                        [attr.aria-pressed]="miniaturaAtivaPrevia?.id === miniatura.id"
+                        [attr.aria-label]="miniatura.alt"
+                        (click)="selecionarMiniaturaPrevia(miniatura.id)"
+                      >
+                        <img [src]="miniatura.url" [alt]="miniatura.alt">
+                        @if (miniatura.nova) {
+                          <span class="preview-thumb-tag">Nova</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="preview-detail-summary">
+                <p class="preview-detail-brand">{{ droneAtual.marca?.nome || 'Skyline Drones' }}</p>
+                <h4 class="preview-detail-name">{{ droneAtual.nome }}</h4>
+                @if (droneAtual.modelo?.nome) {
+                  <p class="preview-detail-model">{{ droneAtual.modelo.nome }}</p>
+                }
+                @if (possuiPromocaoVigente(droneAtual)) {
+                  <div class="preview-promo-row preview-detail-promo">
+                    @if (droneAtual.percentualDesconto) {
+                      <span class="preview-discount">-{{ droneAtual.percentualDesconto }}%</span>
+                    }
+                    <span class="preview-old-price">{{ formatarPreco(droneAtual.preco) }}</span>
+                  </div>
+                }
+                <p class="preview-detail-price">{{ formatarPreco(precoEfetivoDrone(droneAtual)) }}</p>
+                <p class="preview-detail-stock" [class.sold-out]="droneAtual.quantidadeDisponivel <= 0">
+                  <mat-icon aria-hidden="true">{{ droneAtual.quantidadeDisponivel > 0 ? 'check_circle' : 'error' }}</mat-icon>
+                  @if (droneAtual.quantidadeDisponivel > 0) {
+                    <span>Em estoque: {{ droneAtual.quantidadeDisponivel }} disponível(is)</span>
+                  } @else {
+                    <span>Produto indisponível no momento</span>
+                  }
+                </p>
+                <p class="preview-detail-note">
+                  Galeria simulada com {{ miniaturasPrevia.length }}
+                  {{ miniaturasPrevia.length === 1 ? 'foto' : 'fotos' }}.
+                  @if (miniaturasPrevia.length > 1) {
+                    Clique nas miniaturas para comparar com as imagens já cadastradas.
+                  }
+                </p>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="store-preview-actions">
+          <button
+            class="btn-secondary"
+            type="button"
+            [disabled]="enviando"
+            (click)="descartarPrevia()"
+          >
+            Descartar prévia
+          </button>
+          <button
+            class="btn-primary"
+            type="button"
+            [disabled]="!arquivoSelecionado || enviando || imagens.length >= 5"
+            (click)="enviarImagem()"
+          >
+            @if (enviando) {
+              <mat-spinner diameter="18" aria-hidden="true"></mat-spinner>
+              <span>Salvando...</span>
+            } @else {
+              <mat-icon aria-hidden="true">cloud_upload</mat-icon>
+              <span>Salvar imagem na loja</span>
+            }
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (mensagemSucesso) {
+      <div class="dialog-success" role="status">
+        <mat-icon aria-hidden="true">check_circle_outline</mat-icon>
+        <span>{{ mensagemSucesso }}</span>
+      </div>
+    }
 
     @if (mensagemErro) {
       <div class="dialog-error" role="alert">
@@ -69,7 +330,7 @@
         <div class="image-grid">
           @for (imagem of imagens; track imagem.id) {
             <article class="image-card">
-              <img [src]="obterUrlImagem(imagem)" [alt]="'Imagem do drone ' + drone.nome">
+              <img [src]="obterUrlImagem(imagem)" [alt]="'Imagem do drone ' + droneAtual.nome">
               <div class="image-info">
                 <span>{{ imagem.principal ? 'Imagem principal' : 'Imagem ' + (imagem.ordem + 1) }}</span>
                 <button
