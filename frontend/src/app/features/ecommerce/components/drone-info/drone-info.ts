@@ -156,6 +156,17 @@ export class DroneInfo implements OnInit {
     this.imagemSelecionadaId.set(imagem.id);
   }
 
+  navegarImagem(direcao: -1 | 1): void {
+    const imagens = this.imagensOrdenadas();
+    if (imagens.length <= 1) {
+      return;
+    }
+
+    const indiceAtual = imagens.findIndex((imagem) => imagem.id === this.imagemPrincipal()?.id);
+    const indiceDestino = (indiceAtual + direcao + imagens.length) % imagens.length;
+    this.selecionarImagem(imagens[indiceDestino]);
+  }
+
   marcarImagemComFalha(imagemId: number): void {
     this.imagensComFalha.update((atuais) => new Set(atuais).add(imagemId));
   }
