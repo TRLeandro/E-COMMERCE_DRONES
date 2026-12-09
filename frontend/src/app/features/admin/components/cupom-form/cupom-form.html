@@ -1,0 +1,141 @@
+<app-admin-page-header
+  secao="Comercial"
+  [titulo]="form.value.id ? 'Editar cupom' : 'Novo cupom'"
+  descricao="Defina código, regra de desconto, vigência e limites de uso.">
+  <button
+    actions
+    type="button"
+    class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink"
+    (click)="voltar()">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Voltar
+  </button>
+</app-admin-page-header>
+
+<section class="rounded-[20px] border border-line bg-white" aria-label="Formulário de cupom">
+  <div class="flex items-center gap-3.5 border-b border-line px-5 py-5 sm:px-7">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-mist text-leaf" aria-hidden="true">
+      <mat-icon aria-hidden="true">confirmation_number</mat-icon>
+    </span>
+    <div class="min-w-0">
+      <h2 class="m-0 text-[17px] font-bold text-ink">Configuração do cupom</h2>
+      <p class="m-0 mt-0.5 text-sm text-muted">O cupom incide sobre os itens com promoções aplicadas, preservando cobrança mínima de R$ 5,00 no Asaas.</p>
+    </div>
+  </div>
+
+  @if (erroApi()) {
+    <div class="mx-5 mt-5 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger sm:mx-7" role="alert">
+      {{ erroApi() }}
+    </div>
+  }
+
+  @if (carregando()) {
+    <p class="px-5 py-8 text-sm text-muted sm:px-7" role="status">Carregando dados do cupom...</p>
+  } @else {
+    <form [formGroup]="form" class="px-5 pb-6 pt-6 sm:px-7" (ngSubmit)="salvar()">
+      <div class="grid grid-cols-1 gap-x-5 md:grid-cols-3 *:w-full *:min-w-0">
+        <mat-form-field appearance="outline">
+          <mat-label>Código do cupom</mat-label>
+          <input matInput formControlName="codigo" placeholder="Ex.: BEMVINDO10" class="uppercase" />
+          @if (form.controls['codigo'].hasError('required') && form.controls['codigo'].touched) {
+            <mat-error>Informe o código.</mat-error>
+          } @else if (form.controls['codigo'].hasError('pattern')) {
+            <mat-error>Use apenas letras, números, hífen ou sublinhado.</mat-error>
+          } @else if (form.controls['codigo'].hasError('minlength') || form.controls['codigo'].hasError('maxlength')) {
+            <mat-error>Entre 3 e 40 caracteres.</mat-error>
+          } @else if (form.controls['codigo'].hasError('serverError')) {
+            <mat-error>{{ form.controls['codigo'].getError('serverError') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="md:col-span-2">
+          <mat-label>Descrição (opcional)</mat-label>
+          <input matInput formControlName="descricao" placeholder="Ex.: 10% de desconto na primeira missão" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Tipo de desconto</mat-label>
+          <mat-select formControlName="tipoDesconto">
+            <mat-option value="PERCENTUAL">Percentual (%)</mat-option>
+            <mat-option value="VALOR_FIXO">Valor fixo (R$)</mat-option>
+            <mat-option value="FRETE_GRATIS">Frete Econômico grátis</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        @if (tipoAtual() !== 'FRETE_GRATIS') {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ tipoAtual() === 'PERCENTUAL' ? 'Percentual de desconto' : 'Valor do desconto (R$)' }}</mat-label>
+            <input matInput type="number" step="0.01" formControlName="valorDesconto" />
+            <span matTextSuffix>{{ tipoAtual() === 'PERCENTUAL' ? '%' : 'R$' }}</span>
+            @if (form.controls['valorDesconto'].hasError('required') && form.controls['valorDesconto'].touched) {
+              <mat-error>Informe o valor.</mat-error>
+            } @else if (form.controls['valorDesconto'].hasError('min') || form.controls['valorDesconto'].hasError('max')) {
+              <mat-error>{{ tipoAtual() === 'PERCENTUAL' ? 'Entre 0,01% e 100%.' : 'Deve ser maior que zero.' }}</mat-error>
+            } @else if (form.controls['valorDesconto'].hasError('serverError')) {
+              <mat-error>{{ form.controls['valorDesconto'].getError('serverError') }}</mat-error>
+            }
+          </mat-form-field>
+        }
+
+        @if (tipoAtual() === 'PERCENTUAL') {
+          <mat-form-field appearance="outline">
+            <mat-label>Teto máximo (R$, opcional)</mat-label>
+            <input matInput type="number" step="0.01" formControlName="descontoMaximo" placeholder="Sem limite" />
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline">
+          <mat-label>Valor mínimo do pedido (R$)</mat-label>
+          <input matInput type="number" step="0.01" formControlName="valorMinimoPedido" placeholder="Opcional" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Início da vigência</mat-label>
+          <input matInput type="datetime-local" formControlName="dataInicio" />
+          @if (form.controls['dataInicio'].hasError('required') && form.controls['dataInicio'].touched) {
+            <mat-error>Informe a data de início.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Fim da vigência</mat-label>
+          <input matInput type="datetime-local" formControlName="dataFim" />
+          @if (form.controls['dataFim'].hasError('required') && form.controls['dataFim'].touched) {
+            <mat-error>Informe a data de término.</mat-error>
+          } @else if (form.hasError('intervaloInvalido') && form.controls['dataFim'].touched) {
+            <mat-error>Deve ser posterior ao início.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Limite total de usos (opcional)</mat-label>
+          <input matInput type="number" formControlName="limiteUsosTotal" placeholder="Ilimitado" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Limite por cliente (opcional)</mat-label>
+          <input matInput type="number" formControlName="limiteUsosPorCliente" placeholder="Ilimitado" />
+        </mat-form-field>
+      </div>
+
+      <div class="mt-2">
+        <mat-checkbox formControlName="ativo">Cupom ativo</mat-checkbox>
+      </div>
+
+      <div class="mt-6 flex flex-wrap justify-end gap-3 border-t border-line pt-5">
+        <button
+          type="button"
+          class="h-11 cursor-pointer rounded-xl border border-line-strong bg-white px-5 text-sm font-semibold text-ink hover:border-ink"
+          (click)="voltar()">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="h-11 cursor-pointer rounded-xl border-0 bg-ink px-6 text-sm font-semibold text-white hover:bg-ink-soft disabled:opacity-50"
+          [disabled]="salvando()">
+          {{ salvando() ? 'Salvando...' : (form.value.id ? 'Salvar alterações' : 'Criar cupom') }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

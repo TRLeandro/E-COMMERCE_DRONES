@@ -180,13 +180,7 @@
           </p>
         }
 
-        <div class="delivery-note">
-          <mat-icon aria-hidden="true">local_shipping</mat-icon>
-          <div>
-            <strong>Entrega</strong>
-            <p>As opções de entrega serão apresentadas durante a finalização do pedido.</p>
-          </div>
-        </div>
+        <app-frete-simulador [itens]="itensFrete()"></app-frete-simulador>
       </section>
     </div>
 

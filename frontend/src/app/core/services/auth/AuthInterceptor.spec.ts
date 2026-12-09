@@ -120,4 +120,16 @@ describe('authInterceptor', () => {
     expect(adminReq.request.headers.get('Authorization')).toBe('Bearer expired-or-invalid-token');
     adminReq.flush({ items: [], page: 0, pageSize: 10, totalItems: 0, totalPages: 0 });
   });
+
+  it('does not attach Authorization header on public POST /frete/calcular', () => {
+    localStorage.setItem('token', 'expired-token');
+
+    TestBed.inject(HttpClient)
+      .post('http://localhost:8080/frete/calcular', { cepDestino: '77001000', itens: [{ droneId: 1, quantidade: 1 }] })
+      .subscribe();
+
+    const freteReq = httpTestingController.expectOne('http://localhost:8080/frete/calcular');
+    expect(freteReq.request.headers.has('Authorization')).toBe(false);
+    freteReq.flush({ opcoes: [] });
+  });
 });

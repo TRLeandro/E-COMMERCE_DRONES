@@ -2,10 +2,13 @@ package drones.model.pedido;
 
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import drones.model.cupom.Cupom;
 import drones.model.usuario.Usuario;
 
 @Entity
@@ -54,6 +57,29 @@ public class Pedido {
     private LocalDateTime enviadoEm;
     private LocalDateTime entregueEm;
 
+    @Column(name = "subtotal_itens", nullable = false, columnDefinition = "double precision default 0")
+    private double subtotalItens;
+
+    @Column(name = "valor_desconto", nullable = false, columnDefinition = "double precision default 0")
+    private double valorDesconto;
+
+    @Column(name = "cupom_codigo", length = 40)
+    private String cupomCodigo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cupom_id")
+    private Cupom cupom;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modalidade_frete", length = 20)
+    private ModalidadeFrete modalidadeFrete;
+
+    @Column(name = "valor_frete", nullable = false, columnDefinition = "double precision default 0")
+    private double valorFrete;
+
+    @Column(name = "prazo_entrega_dias")
+    private Integer prazoEntregaDias;
+
     public LocalDateTime getDataPedido() {
         return dataPedido;
     }
@@ -98,12 +124,23 @@ public class Pedido {
         return id;
     }
 
-    public void calcularValorTotal(){
-        double total = 0;
-        for (ItemPedido item : itens){
-            total += item.getSubtotal();
+    public void calcularValorTotal() {
+        BigDecimal subtotal = BigDecimal.ZERO;
+        if (itens != null) {
+            for (ItemPedido item : itens) {
+                subtotal = subtotal.add(BigDecimal.valueOf(item.getSubtotal()));
+            }
         }
-        this.valorTotal = total;
+        subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
+        this.subtotalItens = subtotal.doubleValue();
+
+        BigDecimal desconto = BigDecimal.valueOf(Math.max(0.0, this.valorDesconto)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal frete = BigDecimal.valueOf(Math.max(0.0, this.valorFrete)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = subtotal.subtract(desconto).add(frete);
+        if (total.compareTo(BigDecimal.ZERO) < 0) {
+            total = BigDecimal.ZERO;
+        }
+        this.valorTotal = total.setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     public String getRuaEntrega() {
@@ -199,6 +236,62 @@ public class Pedido {
 
     public void setEntregueEm(LocalDateTime entregueEm) {
         this.entregueEm = entregueEm;
+    }
+
+    public double getSubtotalItens() {
+        return subtotalItens;
+    }
+
+    public void setSubtotalItens(double subtotalItens) {
+        this.subtotalItens = subtotalItens;
+    }
+
+    public double getValorDesconto() {
+        return valorDesconto;
+    }
+
+    public void setValorDesconto(double valorDesconto) {
+        this.valorDesconto = valorDesconto;
+    }
+
+    public String getCupomCodigo() {
+        return cupomCodigo;
+    }
+
+    public void setCupomCodigo(String cupomCodigo) {
+        this.cupomCodigo = cupomCodigo;
+    }
+
+    public Cupom getCupom() {
+        return cupom;
+    }
+
+    public void setCupom(Cupom cupom) {
+        this.cupom = cupom;
+    }
+
+    public ModalidadeFrete getModalidadeFrete() {
+        return modalidadeFrete;
+    }
+
+    public void setModalidadeFrete(ModalidadeFrete modalidadeFrete) {
+        this.modalidadeFrete = modalidadeFrete;
+    }
+
+    public double getValorFrete() {
+        return valorFrete;
+    }
+
+    public void setValorFrete(double valorFrete) {
+        this.valorFrete = valorFrete;
+    }
+
+    public Integer getPrazoEntregaDias() {
+        return prazoEntregaDias;
+    }
+
+    public void setPrazoEntregaDias(Integer prazoEntregaDias) {
+        this.prazoEntregaDias = prazoEntregaDias;
     }
     
 }

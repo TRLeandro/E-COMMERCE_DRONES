@@ -304,6 +304,23 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/components/promocao-form/promocao-form').then((m) => m.PromocaoForm),
         title: 'Editar Promoção',
       },
+
+      // Cupons de desconto
+      {
+        path: 'cupons',
+        loadComponent: () => import('./features/admin/components/cupom-list/cupom-list').then((m) => m.CupomList),
+        title: 'Cupons de desconto',
+      },
+      {
+        path: 'cupons/new',
+        loadComponent: () => import('./features/admin/components/cupom-form/cupom-form').then((m) => m.CupomForm),
+        title: 'Novo Cupom',
+      },
+      {
+        path: 'cupons/:id/edit',
+        loadComponent: () => import('./features/admin/components/cupom-form/cupom-form').then((m) => m.CupomForm),
+        title: 'Editar Cupom',
+      },
     ],
   },
   // Fallback

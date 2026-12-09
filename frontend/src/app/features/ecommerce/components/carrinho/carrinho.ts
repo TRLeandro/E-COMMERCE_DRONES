@@ -1,25 +1,31 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin, switchMap, take, takeWhile, timer } from 'rxjs';
 import {
+  CheckoutRequest,
   CheckoutResponse,
   MetodoPagamentoCheckout,
   PagamentoResumo,
   StatusPagamento,
 } from '../../../../core/models/checkout/Checkout';
+import { ValidarCupomResponse } from '../../../../core/models/cupom/Cupom';
 import { DroneImagem } from '../../../../core/models/drone/Drone';
 import { Endereco } from '../../../../core/models/endereco/Endereco';
+import { CalculoFreteResponse, ModalidadeFrete, OpcaoFrete } from '../../../../core/models/frete/Frete';
 import { AuthService } from '../../../../core/services/auth/AuthService';
 import { CarrinhoService } from '../../../../core/services/CarrinhoService';
 import { CheckoutApiService } from '../../../../core/services/CheckoutApiService';
+import { CupomService } from '../../../../core/services/CupomService';
 import { DroneService } from '../../../../core/services/DroneService';
 import { EnderecoApiService } from '../../../../core/services/EnderecoApiService';
+import { FreteService } from '../../../../core/services/FreteService';
 import { PedidoApiService } from '../../../../core/services/PedidoApiService';
 import { PerfilService } from '../../../../core/services/PerfilService';
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
+import { FreteSimuladorComponent } from '../../../../shared/components/frete-simulador/frete-simulador';
 import { TituloPagina } from '../../../../shared/components/titulo-pagina/titulo-pagina';
 import { formatarPreco } from '../../../../shared/utils/drone-formatters';
 import { extrairMensagemErroApi, urlExternaSegura } from '../../../../shared/utils/pedido-helpers';
@@ -27,7 +33,7 @@ import { extrairMensagemErroApi, urlExternaSegura } from '../../../../shared/uti
 type EtapaCheckout = 'carrinho' | 'endereco' | 'pagamento' | 'concluido';
 
 @Component({
-  imports: [DatePipe, DroneMarkComponent, MatIconModule, RouterLink, TituloPagina],
+  imports: [DatePipe, DroneMarkComponent, FreteSimuladorComponent, MatIconModule, RouterLink, TituloPagina],
   selector: 'app-carrinho',
   standalone: true,
   templateUrl: './carrinho.html',
@@ -49,9 +55,33 @@ export class Carrinho implements OnInit {
   readonly carregando = signal(false);
   readonly erro = signal('');
 
+  readonly calculoFrete = signal<CalculoFreteResponse | null>(null);
+  readonly carregandoFrete = signal(false);
+  readonly erroFrete = signal('');
+  readonly modalidadeFrete = signal<ModalidadeFrete>('ECONOMICO');
+
+  readonly codigoCupomInput = signal('');
+  readonly cupomAplicado = signal<ValidarCupomResponse | null>(null);
+  readonly validandoCupom = signal(false);
+  readonly erroCupom = signal('');
+
+  readonly itensFreteCarrinho = computed(() =>
+    this.carrinho.itens().map(({ droneId, quantidade }) => ({ droneId, quantidade })),
+  );
+  readonly opcaoFreteSelecionada = computed<OpcaoFrete | null>(() =>
+    this.calculoFrete()?.opcoes.find((op) => op.modalidade === this.modalidadeFrete()) ?? null,
+  );
+  readonly valorFreteAtual = computed(() => this.opcaoFreteSelecionada()?.valor ?? 0);
+  readonly valorDescontoAtual = computed(() => this.cupomAplicado()?.valorDesconto ?? 0);
+  readonly totalEstimado = computed(() =>
+    Math.max(0, Math.round((this.carrinho.subtotal() - this.valorDescontoAtual() + this.valorFreteAtual()) * 100) / 100),
+  );
+
   private readonly droneService = inject(DroneService);
   private readonly auth = inject(AuthService);
   private readonly checkoutApi = inject(CheckoutApiService);
+  private readonly freteService = inject(FreteService);
+  private readonly cupomService = inject(CupomService);
   private readonly pedidoApi = inject(PedidoApiService);
   private readonly enderecoApi = inject(EnderecoApiService);
   private readonly perfilService = inject(PerfilService);
@@ -137,6 +167,7 @@ export class Carrinho implements OnInit {
         this.enderecoSelecionado.set(principal?.id ?? enderecos.items[0]?.id ?? null);
         this.etapa.set('endereco');
         this.carregando.set(false);
+        this.calcularFreteParaEnderecoSelecionado();
       },
       error: (error: unknown) => {
         this.erro.set(extrairMensagemErroApi(error, 'Não foi possível carregar seus dados de entrega.'));
@@ -150,6 +181,18 @@ export class Carrinho implements OnInit {
       this.erro.set('Selecione um endereço de entrega para continuar.');
       return;
     }
+    if (this.carregandoFrete()) {
+      this.erro.set('Aguarde o cálculo do frete ser concluído.');
+      return;
+    }
+    if (this.erroFrete()) {
+      this.erro.set('Não foi possível calcular o frete para o endereço selecionado.');
+      return;
+    }
+    if (this.freteService.disponivel && !this.calculoFrete()) {
+      this.erro.set('Calcule o frete do endereço selecionado antes de continuar.');
+      return;
+    }
     this.erro.set('');
     this.etapa.set('pagamento');
   }
@@ -157,6 +200,132 @@ export class Carrinho implements OnInit {
   selecionarEndereco(enderecoId: number): void {
     this.enderecoSelecionado.set(enderecoId);
     this.erro.set('');
+    this.calcularFreteParaEnderecoSelecionado();
+  }
+
+  selecionarModalidadeFrete(modalidade: ModalidadeFrete): void {
+    this.modalidadeFrete.set(modalidade);
+    this.erro.set('');
+    this.revalidarCupomSeAplicado();
+  }
+
+  calcularFreteParaEnderecoSelecionado(): void {
+    const enderecoId = this.enderecoSelecionado();
+    if (!this.freteService.disponivel || enderecoId === null) {
+      return;
+    }
+    const endereco = this.enderecos().find((e) => e.id === enderecoId);
+    const itens = this.itensFreteCarrinho();
+    if (!endereco?.cep || itens.length === 0) {
+      this.calculoFrete.set(null);
+      return;
+    }
+
+    this.carregandoFrete.set(true);
+    this.erroFrete.set('');
+    this.freteService
+      .calcular({ cepDestino: endereco.cep, itens })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resposta) => {
+          this.calculoFrete.set(resposta);
+          this.carregandoFrete.set(false);
+          this.revalidarCupomSeAplicado();
+        },
+        error: (error: unknown) => {
+          this.calculoFrete.set(null);
+          this.carregandoFrete.set(false);
+          this.erroFrete.set(
+            extrairMensagemErroApi(error, 'Não foi possível calcular o frete para este endereço.'),
+          );
+        },
+      });
+  }
+
+  atualizarCodigoCupomInput(valor: string): void {
+    this.codigoCupomInput.set(valor.toUpperCase());
+    if (this.erroCupom()) {
+      this.erroCupom.set('');
+    }
+  }
+
+  aplicarCupom(): void {
+    if (!this.cupomService.disponivel || this.validandoCupom()) {
+      return;
+    }
+    const codigo = this.codigoCupomInput().trim().toUpperCase();
+    if (!codigo) {
+      this.erroCupom.set('Informe um código de cupom para aplicar.');
+      return;
+    }
+    const itens = this.itensFreteCarrinho();
+    if (itens.length === 0) {
+      return;
+    }
+
+    this.validandoCupom.set(true);
+    this.erroCupom.set('');
+    this.cupomService
+      .validar({
+        codigo,
+        itens,
+        enderecoId: this.enderecoSelecionado(),
+        modalidadeFrete: this.modalidadeFrete(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resposta) => {
+          this.cupomAplicado.set(resposta);
+          this.codigoCupomInput.set(resposta.codigo);
+          this.erroCupom.set('');
+          this.validandoCupom.set(false);
+        },
+        error: (error: unknown) => {
+          this.cupomAplicado.set(null);
+          this.erroCupom.set(extrairMensagemErroApi(error, 'Cupom inválido ou não elegível para este pedido.'));
+          this.validandoCupom.set(false);
+        },
+      });
+  }
+
+  removerCupom(): void {
+    this.cupomAplicado.set(null);
+    this.codigoCupomInput.set('');
+    this.erroCupom.set('');
+  }
+
+  private revalidarCupomSeAplicado(): void {
+    const aplicado = this.cupomAplicado();
+    if (!aplicado || !this.cupomService.disponivel) {
+      return;
+    }
+    const itens = this.itensFreteCarrinho();
+    if (itens.length === 0) {
+      return;
+    }
+    this.validandoCupom.set(true);
+    this.cupomService
+      .validar({
+        codigo: aplicado.codigo,
+        itens,
+        enderecoId: this.enderecoSelecionado(),
+        modalidadeFrete: this.modalidadeFrete(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resposta) => {
+          this.cupomAplicado.set(resposta);
+          this.erroCupom.set('');
+          this.validandoCupom.set(false);
+        },
+        error: (error: unknown) => {
+          this.cupomAplicado.set(null);
+          this.erroCupom.set(
+            extrairMensagemErroApi(error, 'O cupom aplicado não é mais válido para esta opção de entrega.'),
+          );
+          this.validandoCupom.set(false);
+        },
+      });
   }
 
   selecionarMetodo(metodo: MetodoPagamentoCheckout): void {
@@ -173,15 +342,28 @@ export class Carrinho implements OnInit {
     this.pixCopiado.set(false);
     this.mensagemCopiaPix.set(null);
     this.carregando.set(true);
-    this.checkoutApi.finalizar({
+
+    const payload: CheckoutRequest = {
       enderecoId,
       itens: this.carrinho.itens().map(({ droneId, quantidade }) => ({ droneId, quantidade })),
       metodoPagamento: this.metodoPagamento(),
-    })
+    };
+    if (this.calculoFrete()) {
+      payload.modalidadeFrete = this.modalidadeFrete();
+    }
+    const codigoCupom = this.cupomAplicado()?.codigo;
+    if (codigoCupom) {
+      payload.codigoCupom = codigoCupom;
+    }
+
+    this.checkoutApi.finalizar(payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: (resposta) => {
         this.carrinho.limpar();
+        this.cupomAplicado.set(null);
+        this.codigoCupomInput.set('');
+        this.erroCupom.set('');
         this.pedidoFinalizado.set(resposta);
         this.pagamentoAtual.set({
           id: resposta.pagamentoId,

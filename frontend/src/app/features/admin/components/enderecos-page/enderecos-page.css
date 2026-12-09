@@ -261,7 +261,7 @@
 .formulario-card {
   margin-top: 24px;
   padding: 24px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .formulario-header {

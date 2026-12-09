@@ -36,6 +36,23 @@
   transition: background-color 140ms ease;
 }
 
+:host-context([data-theme='dark']) .back-to-store,
+:host-context([data-theme='dark']) .favorites-empty a,
+:host-context([data-theme='dark']) .favorites-error button,
+:host-context([data-theme='dark']) .favorites-pagination button,
+:host-context([data-theme='dark']) .favorite-details button.favorite-cart-btn {
+  background: var(--color-lime);
+  color: #0d1410;
+}
+
+:host-context([data-theme='dark']) .back-to-store:hover,
+:host-context([data-theme='dark']) .favorites-empty a:hover,
+:host-context([data-theme='dark']) .favorites-error button:hover,
+:host-context([data-theme='dark']) .favorites-pagination button:hover:not(:disabled),
+:host-context([data-theme='dark']) .favorite-details button.favorite-cart-btn:hover:not(:disabled) {
+  background: var(--color-lime-hover);
+}
+
 .back-to-store:hover,
 .favorites-empty a:hover,
 .favorites-error button:hover,
@@ -62,7 +79,7 @@
   overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 20px;
-  background: #fff;
+  background: var(--color-surface);
   transition: border-color 180ms ease;
 }
 
@@ -187,7 +204,7 @@
   padding: 32px;
   border: 1px dashed var(--color-line-strong);
   border-radius: 20px;
-  background: #fff;
+  background: var(--color-surface);
   text-align: center;
 }
 

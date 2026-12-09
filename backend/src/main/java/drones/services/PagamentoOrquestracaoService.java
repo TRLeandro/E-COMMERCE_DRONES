@@ -61,6 +61,9 @@ public class PagamentoOrquestracaoService implements PagamentoOrquestracaoServic
     AsaasPaymentGateway asaasGateway;
 
     @Inject
+    CupomServiceInterface cupomService;
+
+    @Inject
     Event<ProcessarPagamentoEvent> processarPagamentoEvent;
 
     @Inject
@@ -271,6 +274,7 @@ public class PagamentoOrquestracaoService implements PagamentoOrquestracaoServic
             pagamento.setAtualizadoEm(agora);
             if (pedido.getStatusPedido() != StatusPedido.CANCELADO) {
                 pedido.setStatusPedido(StatusPedido.CANCELADO);
+                cupomService.estornarUsoPorPedido(pedido.getId());
                 String motivoEstorno = "Estorno confirmado pelo gateway de pagamento";
                 estornoEstoqueEvent.fire(new EstornoEstoqueEvent(
                         EstornoEstoqueMessage.criar(pedido.getId(), motivoEstorno)));

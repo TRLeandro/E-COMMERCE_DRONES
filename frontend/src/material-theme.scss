@@ -35,8 +35,29 @@ html {
   --mat-sys-on-error-container: #731d13;
 }
 
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --mat-sys-surface: #0d1410;
+  --mat-sys-surface-dim: #080d0a;
+  --mat-sys-surface-container: #141e18;
+  --mat-sys-surface-container-low: #111a15;
+  --mat-sys-surface-container-high: #1b2720;
+  --mat-sys-surface-container-highest: #233229;
+  --mat-sys-outline: #52685b;
+  --mat-sys-outline-variant: #26352c;
+  --mat-sys-on-surface: #eef3ea;
+  --mat-sys-on-surface-variant: #b4c3b8;
+  --mat-sys-primary: #8cc63f;
+  --mat-sys-on-primary: #0d1410;
+  --mat-sys-primary-container: #1c2e1c;
+  --mat-sys-on-primary-container: #d4f6a7;
+  --mat-sys-error: #f59489;
+  --mat-sys-error-container: #2c1513;
+  --mat-sys-on-error-container: #f59489;
+}
+
 body {
-  color-scheme: light;
+  color-scheme: inherit;
   background-color: var(--color-paper, #f7f9f6);
   color: var(--color-ink, #17211b);
   font-family: var(--font-body);
@@ -49,7 +70,7 @@ html {
   @include mat.dialog-overrides(
     (
       container-shape: 20px,
-      container-color: #ffffff,
+      container-color: var(--color-surface, #ffffff),
       headline-padding: 0,
       content-padding: 0,
       with-actions-content-padding: 0,
@@ -59,7 +80,7 @@ html {
 }
 
 // Painel administrativo e loja (Minha conta, diálogos de formulário): componentes Material
-// com os tokens da loja (ink #17211b, leaf #3f6a1e, lime #8cc63f, line #e3e9e3, paper #f7f9f6).
+// acompanhando os tokens claros/escuros da loja.
 .admin-shell,
 .storefront {
   $fonte-painel: #{"'Roboto Flex', 'Segoe UI', system-ui, sans-serif"};
@@ -67,27 +88,27 @@ html {
   @include mat.table-overrides(
     (
       row-item-label-text-font: $fonte-painel,
-      background-color: #ffffff,
+      background-color: var(--color-surface, #ffffff),
       header-container-height: 46px,
-      header-headline-color: #5e6b62,
+      header-headline-color: var(--color-subtle, #5e6b62),
       header-headline-size: 11px,
       header-headline-weight: 600,
       header-headline-tracking: 1.2px,
       header-headline-font: #{'JetBrains Mono', ui-monospace, monospace},
       row-item-container-height: 60px,
-      row-item-label-text-color: #17211b,
+      row-item-label-text-color: var(--color-ink, #17211b),
       row-item-label-text-size: 14px,
-      row-item-outline-color: #e3e9e3,
+      row-item-outline-color: var(--color-line, #e3e9e3),
     )
   );
 
   @include mat.paginator-overrides(
     (
-      container-background-color: #ffffff,
-      container-text-color: #4a574e,
+      container-background-color: var(--color-surface, #ffffff),
+      container-text-color: var(--color-muted, #4a574e),
       container-text-font: $fonte-painel,
-      enabled-icon-color: #17211b,
-      disabled-icon-color: #c9d3c8,
+      enabled-icon-color: var(--color-ink, #17211b),
+      disabled-icon-color: var(--color-line-strong, #c9d3c8),
     )
   );
 
@@ -97,16 +118,17 @@ html {
       container-text-font: $fonte-painel,
       outlined-label-text-font: $fonte-painel,
       subscript-text-font: $fonte-painel,
-      outlined-outline-color: #c9d3c8,
-      outlined-hover-outline-color: #4a574e,
-      outlined-focus-outline-color: #3f6a1e,
-      outlined-focus-label-text-color: #3f6a1e,
-      outlined-caret-color: #3f6a1e,
-      outlined-label-text-color: #4a574e,
-      outlined-input-text-placeholder-color: #627067,
-      leading-icon-color: #5e6b62,
-      trailing-icon-color: #5e6b62,
-      focus-select-arrow-color: #3f6a1e,
+      outlined-outline-color: var(--color-line-strong, #c9d3c8),
+      outlined-hover-outline-color: var(--color-muted, #4a574e),
+      outlined-focus-outline-color: var(--color-leaf, #3f6a1e),
+      outlined-focus-label-text-color: var(--color-leaf, #3f6a1e),
+      outlined-caret-color: var(--color-leaf, #3f6a1e),
+      outlined-label-text-color: var(--color-muted, #4a574e),
+      outlined-input-text-color: var(--color-ink, #17211b),
+      outlined-input-text-placeholder-color: var(--color-placeholder, #627067),
+      leading-icon-color: var(--color-subtle, #5e6b62),
+      trailing-icon-color: var(--color-subtle, #5e6b62),
+      focus-select-arrow-color: var(--color-leaf, #3f6a1e),
     )
   );
 
@@ -118,12 +140,12 @@ html {
 
   @include mat.button-overrides(
     (
-      filled-container-color: #17211b,
+      filled-container-color: var(--color-ink, #17211b),
       filled-label-text-color: #ffffff,
       filled-container-shape: 12px,
       filled-container-height: 44px,
       filled-horizontal-padding: 20px,
-      protected-container-color: #17211b,
+      protected-container-color: var(--color-ink, #17211b),
       protected-label-text-color: #ffffff,
       protected-container-shape: 12px,
       protected-container-height: 44px,
@@ -131,17 +153,17 @@ html {
       protected-hover-container-elevation-shadow: none,
       outlined-container-shape: 12px,
       outlined-container-height: 44px,
-      outlined-outline-color: #c9d3c8,
-      outlined-label-text-color: #17211b,
+      outlined-outline-color: var(--color-line-strong, #c9d3c8),
+      outlined-label-text-color: var(--color-ink, #17211b),
       text-container-shape: 12px,
       text-container-height: 44px,
-      text-label-text-color: #17211b,
+      text-label-text-color: var(--color-ink, #17211b),
     )
   );
 
   @include mat.icon-button-overrides(
     (
-      icon-color: #4a574e,
+      icon-color: var(--color-muted, #4a574e),
     )
   );
 
@@ -151,20 +173,20 @@ html {
       header-label-text-font: $fonte-painel,
       container-color: transparent,
       header-height: 64px,
-      header-icon-background-color: #e3e9e3,
-      header-icon-foreground-color: #4a574e,
-      header-selected-state-icon-background-color: #17211b,
-      header-selected-state-icon-foreground-color: #b7ee75,
-      header-done-state-icon-background-color: #3f6a1e,
+      header-icon-background-color: var(--color-line, #e3e9e3),
+      header-icon-foreground-color: var(--color-muted, #4a574e),
+      header-selected-state-icon-background-color: var(--color-ink, #17211b),
+      header-selected-state-icon-foreground-color: var(--color-lime-glow, #b7ee75),
+      header-done-state-icon-background-color: var(--color-leaf, #3f6a1e),
       header-done-state-icon-foreground-color: #ffffff,
-      header-edit-state-icon-background-color: #3f6a1e,
+      header-edit-state-icon-background-color: var(--color-leaf, #3f6a1e),
       header-edit-state-icon-foreground-color: #ffffff,
-      header-label-text-color: #5e6b62,
-      header-selected-state-label-text-color: #17211b,
+      header-label-text-color: var(--color-subtle, #5e6b62),
+      header-selected-state-label-text-color: var(--color-ink, #17211b),
       header-selected-state-label-text-weight: 600,
       header-hover-state-layer-shape: 12px,
       header-focus-state-layer-shape: 12px,
-      line-color: #e3e9e3,
+      line-color: var(--color-line, #e3e9e3),
     )
   );
 
@@ -172,28 +194,73 @@ html {
     (
       label-text-font: $fonte-painel,
       container-shape-radius: 999px,
-      outline-color: #c9d3c8,
-      label-text-color: #17211b,
+      outline-color: var(--color-line-strong, #c9d3c8),
+      label-text-color: var(--color-ink, #17211b),
     )
   );
 
   @include mat.checkbox-overrides(
     (
       label-text-font: $fonte-painel,
-      selected-icon-color: #3f6a1e,
-      selected-hover-icon-color: #3f6a1e,
-      selected-focus-icon-color: #3f6a1e,
-      selected-pressed-icon-color: #3f6a1e,
+      selected-icon-color: var(--color-leaf, #3f6a1e),
+      selected-hover-icon-color: var(--color-leaf, #3f6a1e),
+      selected-focus-icon-color: var(--color-leaf, #3f6a1e),
+      selected-pressed-icon-color: var(--color-leaf, #3f6a1e),
       selected-checkmark-color: #ffffff,
     )
   );
 
   @include mat.progress-bar-overrides(
     (
-      active-indicator-color: #8cc63f,
-      track-color: #eef5e6,
+      active-indicator-color: var(--color-lime, #8cc63f),
+      track-color: var(--color-mist-green, #eef5e6),
     )
   );
+}
+
+html[data-theme='dark'] .admin-shell,
+html[data-theme='dark'] .storefront {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--color-lime, #8cc63f),
+      filled-label-text-color: #0d1410,
+      protected-container-color: var(--color-lime, #8cc63f),
+      protected-label-text-color: #0d1410,
+    )
+  );
+
+  @include mat.stepper-overrides(
+    (
+      header-selected-state-icon-background-color: var(--color-lime, #8cc63f),
+      header-selected-state-icon-foreground-color: #0d1410,
+      header-done-state-icon-background-color: var(--color-leaf, #b7ee75),
+      header-done-state-icon-foreground-color: #0d1410,
+      header-edit-state-icon-background-color: var(--color-leaf, #b7ee75),
+      header-edit-state-icon-foreground-color: #0d1410,
+    )
+  );
+
+  @include mat.checkbox-overrides(
+    (
+      selected-checkmark-color: #0d1410,
+    )
+  );
+}
+
+html[data-theme='dark'] {
+  .mat-mdc-menu-panel,
+  .mat-mdc-select-panel,
+  .mat-mdc-autocomplete-panel,
+  .mat-mdc-dialog-surface,
+  .mat-datepicker-content {
+    background-color: var(--color-surface-elevated, #1b2720) !important;
+    color: var(--color-ink, #eef3ea) !important;
+  }
+
+  .mat-mdc-menu-item,
+  .mat-mdc-option {
+    color: var(--color-ink, #eef3ea) !important;
+  }
 }
 
 // Tabelas do painel: cabeçalho em caixa alta sobre fundo "paper",
@@ -202,7 +269,7 @@ html {
   width: 100%;
 
   .mat-mdc-header-row {
-    background-color: #f7f9f6;
+    background-color: var(--color-paper, #f7f9f6);
   }
 
   .mat-mdc-header-cell {
@@ -229,11 +296,11 @@ html {
   }
 
   tr.mat-mdc-row:hover {
-    background-color: #f4f7f1;
+    background-color: var(--color-surface-hover, #f4f7f1);
   }
 
   tr.mat-mdc-row:focus-visible {
-    outline: 2px solid #3f6a1e;
+    outline: 2px solid var(--color-leaf, #3f6a1e);
     outline-offset: -2px;
   }
 
@@ -243,7 +310,7 @@ html {
 }
 
 .admin-shell .mat-mdc-paginator {
-  border-top: 1px solid #e3e9e3;
+  border-top: 1px solid var(--color-line, #e3e9e3);
 }
 
 // Loja: cartões Material planos (sem sombra), como os cartões em Tailwind da vitrine
@@ -251,14 +318,14 @@ html {
   @include mat.card-overrides(
     (
       elevated-container-elevation: none,
-      elevated-container-color: #ffffff,
+      elevated-container-color: var(--color-surface, #ffffff),
       elevated-container-shape: 16px,
       outlined-container-shape: 16px,
-      outlined-outline-color: #e3e9e3,
+      outlined-outline-color: var(--color-line, #e3e9e3),
     )
   );
 
   .mat-mdc-card:not(.mat-mdc-card-outlined) {
-    border: 1px solid #e3e9e3;
+    border: 1px solid var(--color-line, #e3e9e3);
   }
 }

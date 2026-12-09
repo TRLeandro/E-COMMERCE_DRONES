@@ -1,0 +1,340 @@
+<section
+  class="rounded-2xl border border-line bg-paper p-4"
+  aria-labelledby="titulo-previa-loja"
+>
+  <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full bg-mist-green px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-leaf">
+          Prévia ao vivo
+        </span>
+        @if (imagemReferenciaDimensoes(); as ativa) {
+          <span class="font-data text-[11px] text-muted">
+            @if (ativa.tamanhoBytes) {
+              {{ formatarTamanho(ativa.tamanhoBytes) }}
+            }
+            @if (dimensoesAtivas(); as dim) {
+              {{ ativa.tamanhoBytes ? ' · ' : '' }}{{ dim.largura }} × {{ dim.altura }} px
+            }
+          </span>
+        }
+      </div>
+      <h3 id="titulo-previa-loja" class="m-0 mt-1 font-display text-base font-bold text-ink">
+        Prévia na loja
+      </h3>
+      <p class="m-0 text-xs text-muted">
+        Simulação em tempo real com os dados e fotos atuais deste formulário.
+      </p>
+    </div>
+
+    <div
+      class="inline-flex rounded-xl border border-line bg-surface p-1"
+      role="tablist"
+      aria-label="Alternar visualização da prévia na loja"
+    >
+      <button
+        type="button"
+        role="tab"
+        id="tab-form-previa-catalogo"
+        aria-controls="panel-form-previa-catalogo"
+        [attr.aria-selected]="modoPrevia() === 'catalogo'"
+        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-semibold transition-colors"
+        [class.bg-ink]="modoPrevia() === 'catalogo'"
+        [class.text-paper]="modoPrevia() === 'catalogo'"
+        [class.bg-transparent]="modoPrevia() !== 'catalogo'"
+        [class.text-muted]="modoPrevia() !== 'catalogo'"
+        (click)="alternarModoPrevia('catalogo')"
+      >
+        <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">grid_view</mat-icon>
+        <span>Card do catálogo</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        id="tab-form-previa-detalhes"
+        aria-controls="panel-form-previa-detalhes"
+        [attr.aria-selected]="modoPrevia() === 'detalhes'"
+        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-semibold transition-colors"
+        [class.bg-ink]="modoPrevia() === 'detalhes'"
+        [class.text-paper]="modoPrevia() === 'detalhes'"
+        [class.bg-transparent]="modoPrevia() !== 'detalhes'"
+        [class.text-muted]="modoPrevia() !== 'detalhes'"
+        (click)="alternarModoPrevia('detalhes')"
+      >
+        <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">web_asset</mat-icon>
+        <span>Página do produto</span>
+      </button>
+    </div>
+  </div>
+
+  @if (modoPrevia() === 'catalogo') {
+    <div id="panel-form-previa-catalogo" role="tabpanel" aria-labelledby="tab-form-previa-catalogo">
+      <article
+        class="mx-auto max-w-[340px] overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]"
+        aria-label="Prévia do card do drone no catálogo da loja"
+      >
+        <div class="relative aspect-[4/3] overflow-hidden bg-mist">
+          @if (imagemCapa(); as capa) {
+            <img
+              [src]="capa.url"
+              [alt]="capa.alt"
+              class="h-full w-full object-cover"
+              (load)="aoCarregarImagem(capa.chave, $event)"
+            />
+          } @else {
+            <div class="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-subtle">
+              <mat-icon class="!size-9 !text-[36px] text-leaf/70" aria-hidden="true">flight</mat-icon>
+              <span class="text-xs font-medium text-muted">
+                Anexe uma foto para visualizar a capa na loja
+              </span>
+            </div>
+          }
+
+          <span
+            class="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full border border-line bg-surface/90 px-2 py-0.5 text-[11px] font-medium text-ink"
+            aria-hidden="true"
+          >
+            <mat-icon class="!size-3.5 !text-[14px]">check_box_outline_blank</mat-icon>
+            Comparar
+          </span>
+
+          <span
+            class="absolute right-2.5 top-2.5 inline-flex size-7 items-center justify-center rounded-full border border-line bg-surface/90 text-ink"
+            aria-hidden="true"
+          >
+            <mat-icon class="!size-4 !text-[16px]">favorite_border</mat-icon>
+          </span>
+
+          <div class="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1.5">
+            @if (imagemCapa()?.principal) {
+              <span class="rounded-full bg-ink/85 px-2.5 py-0.5 text-[11px] font-semibold text-paper">
+                Capa do catálogo
+              </span>
+            }
+            @if (imagemCapa()?.nova) {
+              <span class="rounded-full bg-lime px-2.5 py-0.5 text-[11px] font-semibold text-on-lime">
+                Nova foto
+              </span>
+            }
+            @if (!ativa()) {
+              <span class="rounded-full bg-amber-soft px-2.5 py-0.5 text-[11px] font-semibold text-amber-ink">
+                Inativo na loja
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="p-4">
+          <p class="m-0 text-[11px] font-semibold uppercase tracking-wide text-leaf">
+            {{ marcaNome() || 'Marca do drone' }}
+          </p>
+
+          <h4 class="m-0 mt-1 font-display text-base font-bold leading-snug text-ink">
+            {{ nome().trim() || 'Nome do drone' }}
+          </h4>
+          @if (modeloNome()) {
+            <p class="m-0 mt-0.5 text-xs text-muted">{{ modeloNome() }}</p>
+          }
+
+          <dl class="m-0 mt-3 grid gap-2 border-y border-line-soft py-2.5 text-xs">
+            <div>
+              <div class="flex items-center justify-between">
+                <dt class="text-muted">Autonomia</dt>
+                <dd class="m-0 font-data font-semibold text-ink">
+                  {{ formatarNumero(tempoVooPratico()) }} min
+                </dd>
+              </div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+                <span class="block h-full rounded-full bg-lime" [style.width.%]="percentualAutonomia()"></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <dt class="text-muted">Alcance</dt>
+                <dd class="m-0 font-data font-semibold text-ink">
+                  {{ formatarAlcance(alcanceTransmissao()) }}
+                </dd>
+              </div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+                <span class="block h-full rounded-full bg-lime" [style.width.%]="percentualAlcance()"></span>
+              </div>
+            </div>
+          </dl>
+
+          <div class="mt-3">
+            @if (possuiPromocao()) {
+              <div class="flex items-center gap-2 text-xs">
+                @if (percentualDesconto(); as desconto) {
+                  <span class="rounded-md bg-mist-green px-1.5 py-0.5 font-data font-semibold text-leaf">
+                    -{{ desconto }}%
+                  </span>
+                }
+                <span class="font-data text-subtle line-through">
+                  {{ formatarPreco(preco()) }}
+                </span>
+              </div>
+            }
+            <p class="m-0 mt-0.5 font-data text-lg font-bold text-ink">
+              {{ formatarPreco(precoEfetivo()) }}
+            </p>
+            <p class="m-0 text-[11px] text-muted">PIX instantâneo ou cartão via Asaas</p>
+          </div>
+
+          <div
+            class="mt-3 flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold"
+            [class.bg-ink]="quantidadeDisponivel() > 0"
+            [class.text-paper]="quantidadeDisponivel() > 0"
+            [class.bg-mist]="quantidadeDisponivel() <= 0"
+            [class.text-subtle]="quantidadeDisponivel() <= 0"
+            aria-hidden="true"
+          >
+            @if (quantidadeDisponivel() > 0) {
+              <mat-icon class="!size-4 !text-[16px]">shopping_cart</mat-icon>
+              <span>Adicionar ao carrinho</span>
+            } @else {
+              <span>Esgotado</span>
+            }
+          </div>
+        </div>
+      </article>
+    </div>
+  } @else {
+    <div id="panel-form-previa-detalhes" role="tabpanel" aria-labelledby="tab-form-previa-detalhes">
+      <div class="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-surface p-3.5 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div>
+          <div class="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-mist">
+            @if (imagemDetalheAtiva(); as ativa) {
+              <img
+                [src]="ativa.url"
+                [alt]="ativa.alt"
+                class="h-full w-full object-cover"
+                (load)="aoCarregarImagem(ativa.chave, $event)"
+              />
+              <span
+                class="absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                [class.bg-lime]="ativa.nova"
+                [class.text-on-lime]="ativa.nova"
+                [class.bg-ink/85]="!ativa.nova"
+                [class.text-paper]="!ativa.nova"
+              >
+                {{ ativa.nova ? 'Foto pendente de envio' : 'Foto salva na loja' }}
+              </span>
+            } @else {
+              <div class="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-subtle">
+                <mat-icon class="!size-9 !text-[36px] text-leaf/70" aria-hidden="true">photo_camera</mat-icon>
+                <span class="text-xs text-muted">Nenhuma foto anexada ainda.</span>
+              </div>
+            }
+          </div>
+
+          @if (imagensOrdenadas().length > 1) {
+            <div
+              class="mt-2.5 flex flex-wrap gap-2"
+              role="group"
+              aria-label="Miniaturas da galeria na prévia do produto"
+            >
+              @for (miniatura of imagensOrdenadas(); track miniatura.chave) {
+                <button
+                  type="button"
+                  class="relative size-12 cursor-pointer overflow-hidden rounded-lg border-2 bg-mist p-0 transition-colors"
+                  [class.border-leaf]="imagemDetalheAtiva()?.chave === miniatura.chave"
+                  [class.border-line]="imagemDetalheAtiva()?.chave !== miniatura.chave"
+                  [attr.aria-pressed]="imagemDetalheAtiva()?.chave === miniatura.chave"
+                  [attr.aria-label]="miniatura.alt"
+                  (click)="selecionarMiniatura(miniatura.chave)"
+                >
+                  <img [src]="miniatura.url" [alt]="miniatura.alt" class="h-full w-full object-cover" />
+                  @if (miniatura.nova) {
+                    <span class="absolute inset-x-0 bottom-0 bg-lime/95 text-center text-[9px] font-bold text-on-lime">
+                      Nova
+                    </span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="min-w-0">
+          <p class="m-0 text-[11px] font-semibold uppercase tracking-wide text-leaf">
+            {{ marcaNome() || 'Skyline Drones' }}
+          </p>
+          <h4 class="m-0 mt-1 font-display text-base font-bold text-ink">
+            {{ nome().trim() || 'Nome do drone' }}
+          </h4>
+          @if (modeloNome()) {
+            <p class="m-0 mt-0.5 text-xs text-muted">{{ modeloNome() }}</p>
+          }
+
+          <div class="mt-3">
+            @if (possuiPromocao()) {
+              <div class="flex items-center gap-2 text-xs">
+                @if (percentualDesconto(); as desconto) {
+                  <span class="rounded-md bg-mist-green px-1.5 py-0.5 font-data font-semibold text-leaf">
+                    -{{ desconto }}%
+                  </span>
+                }
+                <span class="font-data text-subtle line-through">
+                  {{ formatarPreco(preco()) }}
+                </span>
+              </div>
+            }
+            <p class="m-0 mt-0.5 font-data text-xl font-bold text-ink">
+              {{ formatarPreco(precoEfetivo()) }}
+            </p>
+          </div>
+
+          <p
+            class="m-0 mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium"
+            [class.text-leaf]="quantidadeDisponivel() > 0"
+            [class.text-danger]="quantidadeDisponivel() <= 0"
+          >
+            <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">
+              {{ quantidadeDisponivel() > 0 ? 'check_circle' : 'error' }}
+            </mat-icon>
+            @if (quantidadeDisponivel() > 0) {
+              <span>Em estoque: {{ quantidadeDisponivel() }} disponível(is)</span>
+            } @else {
+              <span>Produto indisponível no momento</span>
+            }
+          </p>
+
+          <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+            @if (pesoDecolagem() > 0) {
+              <span class="rounded-full border border-line bg-paper px-2 py-0.5 font-medium text-ink">
+                {{ formatarPeso(pesoDecolagem()) }}
+              </span>
+            }
+            @if (possuiGPS()) {
+              <span class="rounded-full border border-leaf-border bg-mist-green px-2 py-0.5 font-medium text-leaf">
+                GPS
+              </span>
+            }
+            @if (comControleRemoto()) {
+              <span class="rounded-full border border-line bg-paper px-2 py-0.5 font-medium text-ink">
+                Controle remoto
+              </span>
+            }
+            @if (controladoPorAplicativo()) {
+              <span class="rounded-full border border-line bg-paper px-2 py-0.5 font-medium text-ink">
+                App
+              </span>
+            }
+            @if (!ativa()) {
+              <span class="rounded-full bg-amber-soft px-2 py-0.5 font-semibold text-amber-ink">
+                Inativo na loja
+              </span>
+            }
+          </div>
+
+          <p class="m-0 mt-3 text-xs text-muted">
+            Galeria simulada com {{ imagensOrdenadas().length }}
+            {{ imagensOrdenadas().length === 1 ? 'foto' : 'fotos' }}.
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+</section>

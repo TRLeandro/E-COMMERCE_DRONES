@@ -1,7 +1,7 @@
 <app-admin-page-header
   secao="Catálogo"
   [titulo]="form.value.id ? 'Editar drone' : 'Novo drone'"
-  descricao="Cadastre o produto em quatro etapas: dados comerciais, desempenho, componentes e recursos.">
+  descricao="Cadastre o produto em cinco etapas: dados comerciais, desempenho, componentes, fotos com recorte/prévia e revisão.">
   <button actions type="button" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink" (click)="voltar()">
     <mat-icon aria-hidden="true">arrow_back</mat-icon>
     Voltar
@@ -352,8 +352,242 @@
           </div>
         </mat-step>
 
-        <!-- ETAPA 4: RECURSOS E REVISÃO -->
-        <mat-step [stepControl]="stepControls[3]" [completed]="etapaCompleta(3)" [hasError]="etapaTemErro(3)">
+        <!-- ETAPA 4: FOTOS E PRÉVIA NA LOJA -->
+        <mat-step [stepControl]="stepControls[3]" [optional]="true" [completed]="etapaCompleta(3)" [hasError]="false">
+          <ng-template matStepLabel>
+            Fotos e prévia
+          </ng-template>
+
+          <div class="px-1 pb-2 pt-4 sm:px-3">
+            <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="m-0 font-display text-xl font-bold text-ink">Fotos e prévia na loja</h2>
+                <p class="m-0 mt-1 text-sm text-muted">
+                  Anexe até {{ maxImagens }} fotos, ajuste o recorte de cada imagem e confira como o produto aparecerá na vitrine antes de salvar.
+                </p>
+              </div>
+              <span class="rounded-full border border-line bg-paper px-3 py-1 font-data text-xs font-semibold text-ink">
+                {{ totalImagens }} / {{ maxImagens }} fotos
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+              <div class="min-w-0 space-y-5">
+                <label
+                  class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors"
+                  [class.border-leaf]="arrastandoArquivos"
+                  [class.bg-mist-green]="arrastandoArquivos"
+                  [class.border-line-strong]="!arrastandoArquivos"
+                  [class.bg-paper]="!arrastandoArquivos"
+                  [class.opacity-50]="totalImagens >= maxImagens || salvando"
+                  [class.cursor-not-allowed]="totalImagens >= maxImagens || salvando"
+                  (dragover)="aoArrastarSobre($event)"
+                  (dragleave)="aoSairDaAreaDeUpload($event)"
+                  (drop)="aoSoltarArquivos($event)"
+                >
+                  <div class="flex size-11 items-center justify-center rounded-xl bg-mist-green text-leaf" aria-hidden="true">
+                    <mat-icon>add_photo_alternate</mat-icon>
+                  </div>
+                  <div>
+                    <p class="m-0 text-sm font-semibold text-ink">
+                      Selecionar ou arrastar fotos do drone
+                    </p>
+                    <p class="m-0 mt-0.5 text-xs text-muted">
+                      JPEG, PNG, GIF ou WebP até 8 MB · {{ vagasRestantesImagens }}
+                      {{ vagasRestantesImagens === 1 ? 'vaga restante' : 'vagas restantes' }}
+                    </p>
+                  </div>
+                  <input
+                    type="file"
+                    multiple
+                    class="sr-only"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    [disabled]="totalImagens >= maxImagens || salvando"
+                    (change)="aoSelecionarArquivos($event)"
+                  />
+                </label>
+
+                @if (mensagemErroImagens) {
+                  <div
+                    class="flex items-center gap-2 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
+                    role="alert"
+                  >
+                    <mat-icon class="!size-5 !text-[20px]" aria-hidden="true">error_outline</mat-icon>
+                    <span>{{ mensagemErroImagens }}</span>
+                  </div>
+                }
+
+                @if (imagensPendentes.length > 0) {
+                  <div>
+                    <h3 class="m-0 mb-3 text-sm font-semibold text-ink">
+                      Fotos prontas para envio ({{ imagensPendentes.length }})
+                    </h3>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      @for (item of imagensPendentes; track item.idLocal; let idx = $index) {
+                        <article class="overflow-hidden rounded-2xl border border-line bg-surface">
+                          <div class="relative aspect-[4/3] bg-mist">
+                            <img
+                              [src]="item.previewUrl"
+                              [alt]="'Prévia da foto ' + item.arquivo.name"
+                              class="h-full w-full object-cover"
+                            />
+                            @if (item.principal) {
+                              <span class="absolute left-2.5 top-2.5 rounded-full bg-ink/85 px-2.5 py-0.5 text-[11px] font-semibold text-paper">
+                                Capa do catálogo
+                              </span>
+                            }
+                          </div>
+
+                          <div class="p-3">
+                            <p class="m-0 truncate text-xs font-semibold text-ink" [title]="item.arquivo.name">
+                              {{ item.arquivo.name }}
+                            </p>
+                            <p class="m-0 mt-0.5 font-data text-[11px] text-muted">
+                              {{ formatarTamanhoArquivo(item.arquivo.size) }}
+                            </p>
+
+                            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-line bg-paper px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
+                                [disabled]="salvando"
+                                (click)="abrirRecorteImagemPendente(item)"
+                              >
+                                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">crop</mat-icon>
+                                Cortar
+                              </button>
+
+                              @if (!item.principal) {
+                                <button
+                                  type="button"
+                                  class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-leaf-border bg-mist-green px-2.5 text-xs font-semibold text-leaf transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
+                                  [disabled]="salvando"
+                                  (click)="definirCapaPendente(item.idLocal)"
+                                >
+                                  <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">star_outline</mat-icon>
+                                  Usar como capa
+                                </button>
+                              }
+
+                              <button
+                                type="button"
+                                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                                aria-label="Mover foto para trás"
+                                [disabled]="idx === 0 || salvando"
+                                (click)="moverImagemPendente(item.idLocal, -1)"
+                              >
+                                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">arrow_back</mat-icon>
+                              </button>
+
+                              <button
+                                type="button"
+                                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                                aria-label="Mover foto para frente"
+                                [disabled]="idx === imagensPendentes.length - 1 || salvando"
+                                (click)="moverImagemPendente(item.idLocal, 1)"
+                              >
+                                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">arrow_forward</mat-icon>
+                              </button>
+
+                              <button
+                                type="button"
+                                class="ml-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-danger-border-soft bg-surface text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
+                                [attr.aria-label]="'Remover ' + item.arquivo.name"
+                                [disabled]="salvando"
+                                (click)="removerImagemPendente(item.idLocal)"
+                              >
+                                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">delete</mat-icon>
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (imagensSalvas.length > 0) {
+                  <div>
+                    <h3 class="m-0 mb-3 text-sm font-semibold text-ink">
+                      Fotos já salvas na loja ({{ imagensSalvas.length }})
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      @for (imagem of imagensSalvas; track imagem.id) {
+                        <article class="overflow-hidden rounded-2xl border border-line bg-surface">
+                          <div class="relative aspect-[4/3] bg-mist">
+                            <img
+                              [src]="obterUrlImagemSalva(imagem)"
+                              [alt]="'Imagem salva ' + (imagem.ordem + 1)"
+                              class="h-full w-full object-cover"
+                            />
+                            @if (imagem.principal) {
+                              <span class="absolute left-2 top-2 rounded-full bg-ink/85 px-2 py-0.5 text-[10px] font-semibold text-paper">
+                                Capa atual
+                              </span>
+                            }
+                          </div>
+                          <div class="flex items-center justify-between gap-2 px-2.5 py-2">
+                            <span class="text-xs font-medium text-muted">
+                              {{ imagem.principal ? 'Principal' : 'Imagem ' + (imagem.ordem + 1) }}
+                            </span>
+                            <button
+                              type="button"
+                              class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-danger-border-soft bg-surface text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
+                              [attr.aria-label]="'Remover imagem salva ' + (imagem.ordem + 1)"
+                              [disabled]="salvando || imagemExcluindoId !== null"
+                              (click)="excluirImagemSalva(imagem)"
+                            >
+                              @if (imagemExcluindoId === imagem.id) {
+                                <mat-spinner diameter="16" aria-hidden="true"></mat-spinner>
+                              } @else {
+                                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">delete</mat-icon>
+                              }
+                            </button>
+                          </div>
+                        </article>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <div class="min-w-0">
+                <app-drone-loja-preview
+                  [nome]="form.controls['nome'].value ?? ''"
+                  [marcaNome]="nomeMarcaSelecionada"
+                  [modeloNome]="nomeModeloSelecionado"
+                  [preco]="form.controls['preco'].value ?? 0"
+                  [precoPromocional]="droneEditando?.precoPromocional ?? null"
+                  [percentualDesconto]="droneEditando?.percentualDesconto ?? null"
+                  [quantidadeDisponivel]="form.controls['quantidadeDisponivel'].value ?? 0"
+                  [tempoVooPratico]="form.controls['tempoVooPratico'].value ?? 0"
+                  [alcanceTransmissao]="form.controls['alcanceTransmissao'].value ?? 0"
+                  [pesoDecolagem]="form.controls['pesoDecolagem'].value ?? 0"
+                  [possuiGPS]="!!form.controls['possuiGPS'].value"
+                  [comControleRemoto]="!!form.controls['comControleRemoto'].value"
+                  [controladoPorAplicativo]="!!form.controls['controladoPorAplicativo'].value"
+                  [ativa]="!!form.controls['ativa'].value"
+                  [imagens]="imagensPreviaLoja"
+                />
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
+              <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-muted transition-colors hover:bg-mist hover:text-ink" type="button" matStepperPrevious>
+                <mat-icon aria-hidden="true">arrow_back</mat-icon>
+                Voltar
+              </button>
+              <button class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle"
+                type="button" (click)="avancarEtapa(stepper, 3)">
+                Avançar para revisão
+                <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- ETAPA 5: RECURSOS E REVISÃO -->
+        <mat-step [stepControl]="stepControls[4]" [completed]="etapaCompleta(4)" [hasError]="etapaTemErro(4)">
           <ng-template matStepLabel>
             Recursos e revisão
           </ng-template>
@@ -381,6 +615,44 @@
                 Drone ativo
               </mat-checkbox>
             </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
+              <div class="flex items-center gap-2.5 text-ink">
+                <mat-icon class="text-leaf" aria-hidden="true">photo_library</mat-icon>
+                <span>
+                  @if (totalImagens > 0) {
+                    <strong>{{ totalImagens }}</strong> {{ totalImagens === 1 ? 'foto associada' : 'fotos associadas' }}
+                    @if (imagensPendentes.length > 0) {
+                      ({{ imagensPendentes.length }} {{ imagensPendentes.length === 1 ? 'pendente de envio' : 'pendentes de envio' }})
+                    }
+                  } @else {
+                    Nenhuma foto anexada ainda (opcional).
+                  }
+                </span>
+              </div>
+
+              <button
+                type="button"
+                class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-mist"
+                (click)="irParaEtapa(stepper, 3)"
+              >
+                <mat-icon class="!size-4 !text-[16px]" aria-hidden="true">tune</mat-icon>
+                Gerenciar fotos e prévia
+              </button>
+            </div>
+
+            @if (mensagemErroImagens) {
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+                <span>{{ mensagemErroImagens }}</span>
+                <button
+                  type="button"
+                  class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-3 text-xs font-semibold text-danger hover:bg-mist"
+                  (click)="irParaEtapa(stepper, 3)"
+                >
+                  Revisar fotos
+                </button>
+              </div>
+            }
 
             @if (form.invalid && etapasInvalidas().length > 0) {
               <div class="mt-5 rounded-xl border border-amber bg-amber-soft p-4 text-sm text-amber-ink" role="status">
@@ -426,7 +698,11 @@
                 [disabled]="form.invalid || salvando"
                 [attr.aria-busy]="salvando">
                 <mat-icon aria-hidden="true">save</mat-icon>
-                {{ salvando ? 'Salvando...' : 'Salvar drone' }}
+                {{
+                  salvando
+                    ? (progressoUpload ? 'Salvando... (' + progressoUpload.atual + '/' + progressoUpload.total + ')' : 'Salvando...')
+                    : 'Salvar drone'
+                }}
               </button>
             </div>
           </div>

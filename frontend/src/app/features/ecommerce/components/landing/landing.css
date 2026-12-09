@@ -221,7 +221,7 @@
   gap: 6px 20px;
   padding: 32px;
   border-radius: 28px;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-ink);
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-card);
@@ -470,12 +470,12 @@
   background: var(--cena-fundo);
   color: var(--cena-tinta);
 }
-:host-context(.fx-reduzido) .cena-pico { --cena-fundo: #121a15; --cena-tinta: #f7f9f6; }
-:host-context(.fx-reduzido) .cena-depoimento { --cena-fundo: #eef3ea; --cena-tinta: #17211b; }
-:host-context(.fx-reduzido) .cena-pouso { --cena-fundo: #121a15; --cena-tinta: #f7f9f6; }
-:host-context(.fx-reduzido) .cena-ficha { --cena-fundo: #17211b; --cena-tinta: #f7f9f6; }
+:host-context(.fx-reduzido) .cena-pico { --cena-fundo: var(--color-night); --cena-tinta: var(--color-on-brand-dark); }
+:host-context(.fx-reduzido) .cena-depoimento { --cena-fundo: var(--color-mist); --cena-tinta: var(--color-ink); }
+:host-context(.fx-reduzido) .cena-pouso { --cena-fundo: var(--color-night); --cena-tinta: var(--color-on-brand-dark); }
+:host-context(.fx-reduzido) .cena-ficha { --cena-fundo: var(--color-scene-dark); --cena-tinta: var(--color-on-brand-dark); }
 :host-context(.fx-reduzido) .cena-tipos,
-:host-context(.fx-reduzido) .cena-passos { --cena-fundo: #f7f9f6; --cena-tinta: #17211b; }
+:host-context(.fx-reduzido) .cena-passos { --cena-fundo: var(--color-paper); --cena-tinta: var(--color-ink); }
 
 :host-context(.fx-reduzido) .fx-palco {
   height: auto;

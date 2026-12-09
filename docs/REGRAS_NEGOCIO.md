@@ -59,10 +59,23 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
   - Campanha de desconto aplicável a produtos.
   - Atributos: `id`, `nome`, `percentualDesconto` (BigDecimal de desconto, ex: 10.00 para 10%), `dataInicio` (timestamp), `dataFim` (timestamp) e `drones` (lista de produtos vinculados).
 
+### 1.4.1 Cupons de Desconto (`drones.model.cupom`)
+- **`Cupom`**:
+  - Código promocional aplicável no checkout por clientes autenticados.
+  - Atributos: `id`, `codigo` (único, normalizado em maiúsculas), `descricao`, `tipoDesconto` (`PERCENTUAL`, `VALOR_FIXO`, `FRETE_GRATIS`), `valorDesconto`, `valorMinimoPedido` (opcional), `descontoMaximo` (teto em R$ opcional para `PERCENTUAL`), `dataInicio`, `dataFim`, `limiteUsosTotal`, `usosAtuais`, `limiteUsosPorCliente`, `ativo` e `versao` (`@Version`).
+- **`TipoDescontoCupom` (Enum)**:
+  - `PERCENTUAL`: desconto percentual sobre o subtotal dos itens (limitado por `descontoMaximo`, se configurado).
+  - `VALOR_FIXO`: desconto nominal em reais sobre o subtotal dos itens.
+  - `FRETE_GRATIS`: zera o frete `ECONOMICO` (ou concede desconto equivalente ao valor do `ECONOMICO` quando o cliente opta por `EXPRESSO`).
+- **`CupomUso`**:
+  - Rastreia cada aplicação de cupom por `cupom`, `usuario` e `pedido` (`valorDescontoAplicado`, `usadoEm`, `estornado`, `estornadoEm`) para controle de cota por cliente e estorno idempotente.
+
 ### 1.5 Pedidos e Checkout (`drones.model.pedido`)
+- **`ModalidadeFrete` (Enum)**:
+  - `ECONOMICO` (PAC) e `EXPRESSO` (SEDEX).
 - **`Pedido`**:
   - Transação de compra de um cliente.
-  - Atributos: `id`, `usuario` (ManyToOne), `dataPedido` (timestamp), `valorTotal` (calculado após descontos), `statusPedido` (Enum `StatusPedido`), `itens` (lista de `ItemPedido`, OneToMany), `pagamentos` (lista `1:N` de `Pagamento` ordenada da mais recente para a mais antiga), `estoqueEstornado` (boolean, controle de idempotência do estorno assíncrono), `expiraEm` (prazo de 24h para pagamento), `codigoRastreio`, `enviadoEm` e `entregueEm`.
+  - Atributos: `id`, `usuario` (ManyToOne), `dataPedido` (timestamp), `subtotalItens`, `valorDesconto`, `cupomCodigo`, `cupom` (ManyToOne opcional), `modalidadeFrete`, `valorFrete`, `prazoEntregaDias`, `valorTotal` ($\max(0, \text{subtotalItens} - \text{valorDesconto} + \text{valorFrete})$), `statusPedido` (Enum `StatusPedido`), `itens` (lista de `ItemPedido`, OneToMany), `pagamentos` (lista `1:N` de `Pagamento` ordenada da mais recente para a mais antiga), `estoqueEstornado` (boolean, controle de idempotência do estorno assíncrono), `expiraEm` (prazo de 24h para pagamento), `codigoRastreio`, `enviadoEm` e `entregueEm`.
   - Snapshot de entrega: `ruaEntrega`, `bairroEntrega`, `cidadeEntrega`, `estadoEntrega`, `cepEntrega`.
 - **`ItemPedido`**:
   - Item unitário da compra: `id`, `drone` (ManyToOne), `quantidade` (inteiro positivo), `precoUnitario` (preço unitário efetivamente cobrado na data do pedido) e método derivado `getSubtotal()`.
@@ -184,12 +197,17 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 4. **Congelamento do Preço Unitário**:
    - O preço unitário do item é calculado aplicando-se a promoção ativa (se houver) e gravado em `ItemPedido.precoUnitario`.
    - O valor do item passa a ser imutável, protegendo a compra contra oscilações de preço posteriores no catálogo.
-5. **Snapshot do Endereço de Entrega**:
-   - O checkout recebe o identificador de um endereço cadastrado e valida que pertence ao cliente autenticado. O fluxo legado de criação de pedido sem endereço selecionado utiliza o endereço principal.
-   - Os dados (`rua`, `bairro`, `cidade`, `estado`, `cep`) são copiados para as colunas de entrega da entidade `Pedido`.
-   - Desta forma, mesmo que o cliente mude de residência no futuro, o endereço para onde o pedido foi despachado permanece fiel e auditável.
-6. **Status Inicial e Janela de Pagamento**:
-   - O pedido é gravado com status inicial `StatusPedido.PENDENTE`, data/hora `dataPedido = LocalDateTime.now()` e prazo de pagamento `expiraEm = dataPedido.plusHours(24)`.
+5. **Snapshot do Endereço de Entrega e Cálculo de Frete**:
+   - O checkout recebe o identificador de um endereço cadastrado, valida que pertence ao cliente autenticado (fluxo legado usa o endereço principal) e grava o snapshot (`rua`, `bairro`, `cidade`, `estado`, `cep`) no `Pedido`.
+   - O frete é recalculado exclusivamente no servidor via `FreteService` a partir do CEP de destino e do peso total dos drones (`max(pesoDecolagem, 350g)` por unidade), oferecendo `ECONOMICO` (PAC) e `EXPRESSO` (SEDEX).
+   - Pedidos cujo `subtotalItens` atingir o valor mínimo configurável (`app.frete.valor-frete-gratis`, padrão **R$ 5.000,00**) recebem **Frete Econômico grátis automaticamente**.
+6. **Cupons de Desconto no Checkout (Concorrência e Mínimo Asaas)**:
+   - Cupons acumulam sobre o subtotal já com `Promocao` vigente aplicada.
+   - Cupons `PERCENTUAL` e `VALOR_FIXO` incidem apenas sobre `subtotalItens`; `FRETE_GRATIS` zera o frete `ECONOMICO` (rejeitado se já for grátis automático) ou concede desconto equivalente ao `ECONOMICO` na modalidade `EXPRESSO`.
+   - O desconto é limitado automaticamente para preservar a cobrança mínima aceita pelo Asaas (`app.pagamento.valor-minimo-asaas`, padrão **R$ 5,00**).
+   - A validação definitiva e o consumo do cupom ocorrem na mesma transação do pedido com lock pessimista (`SELECT ... FOR UPDATE` em `Cupom`), incrementando `usosAtuais` e registrando `CupomUso`.
+7. **Status Inicial e Janela de Pagamento**:
+   - O pedido é gravado com status inicial `StatusPedido.PENDENTE`, data/hora `dataPedido = LocalDateTime.now()`, prazo `expiraEm = dataPedido.plusHours(24)` e `valorTotal = subtotalItens - valorDesconto + valorFrete`.
 
 ### 2.7 Fluxo de Pagamento Real (Asaas Sandbox), Webhooks e Ciclo Logístico
 1. **Múltiplas Tentativas (`1:N`) e Exclusividade de Tentativa Ativa**:
@@ -207,7 +225,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
    - Eventos de recusa/vencimento marcam a tentativa como `RECUSADO`, mantêm o pedido `PENDENTE` com janela de 24h (`expiraEm`), e disparam e-mail `PAGAMENTO_RECUSADO` com link para retentativa.
    - `POST /pedidos/{id}/pagamentos/sincronizar` consulta o status diretamente no Asaas para ambientes locais sem túnel de webhook.
 5. **Expiração Automática (24h)**:
-   - A rotina agendada `PedidoExpiracaoScheduler` cancela pedidos `PENDENTE` com `expiraEm` vencido, cancela cobranças abertas no Asaas (`EXPIRADO`), muda o pedido para `CANCELADO` e publica em `estoque.estorno` + `notificacoes.email`.
+   - A rotina agendada `PedidoExpiracaoScheduler` cancela pedidos `PENDENTE` com `expiraEm` vencido, cancela cobranças abertas no Asaas (`EXPIRADO`), muda o pedido para `CANCELADO`, estorna o uso de cupom (quando aplicável) e publica em `estoque.estorno` + `notificacoes.email`.
 6. **Ciclo Logístico (Admin)**:
    - Administradores avançam o pedido via `PATCH /pedidos/admin/{id}/status`: `PAGO` → `EM_SEPARACAO` → `ENVIADO` (com `codigoRastreio` opcional e e-mail `PEDIDO_ENVIADO`) → `ENTREGUE` (com e-mail `PEDIDO_ENTREGUE`).
 7. **Impedimentos de Pagamento**:
@@ -221,6 +239,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
    - Se o pedido estiver `PENDENTE`: cobranças ativas (`PROCESSANDO`/`PENDENTE`) são canceladas no Asaas e marcadas como `CANCELADO`.
    - Se o pedido estiver `PAGO` ou `EM_SEPARACAO`: se houver cobrança `APROVADO` vinculada ao Asaas (`asaasPaymentId`), o backend aciona o estorno financeiro real (`POST /payments/{id}/refund`) e marca o pagamento como `ESTORNADO`.
    - O status do pedido é alterado para `StatusPedido.CANCELADO`.
+   - **Estorno Idempotente de Cupom**: caso o pedido tenha utilizado cupom (`CupomUso` com `estornado = false`), o registro é marcado como `estornado = true` e `Cupom.usosAtuais` é decrementado com lock pessimista (`FOR UPDATE`), devolvendo a cota global e do cliente (tanto em cancelamento manual quanto em expiração de 24h ou webhook `PAYMENT_REFUNDED`).
    - **Estorno Assíncrono e Idempotente de Estoque**: após o commit da transação (`AFTER_SUCCESS`), o sistema publica na fila `estoque.estorno` do RabbitMQ; o consumer verifica `EventoProcessado`, executa trava atômica condicional (`estoqueEstornado = true` onde `estoqueEstornado = false`), bloqueia os drones em ordem crescente de ID (`FOR UPDATE`) e devolve as unidades ao estoque:
      $$\text{drone.quantidadeDisponivel}_{\text{novo}} = \text{drone.quantidadeDisponivel} + \text{item.quantidade}$$
    - **Notificações por E-mail em HTML (Qute)**: criação de pedido, aprovação de pagamento, recusa de pagamento, envio, entrega, cancelamento/expiração e recuperação de senha publicam eventos pós-commit na fila `notificacoes.email`, com retry e encaminhamento para DLQ em falhas persistentes.
@@ -273,3 +292,5 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 | `DroneImage` | `count <= 5` por Drone | Limite máximo de 5 imagens por produto |
 | `Avaliacao.nota` | `1 <= nota <= 5` | Nota de avaliação deve ser entre 1 e 5 estrelas |
 | `Promocao.percentual` | `percentual > 0` e `<= 100` | Percentual de desconto deve ser entre 0% e 100% |
+| `Cupom.codigo` | `@NotBlank`, `^[A-Za-z0-9_-]+$`, tamanho `[3, 40]` | Código único normalizado em maiúsculas |
+| `Cupom.valorDesconto` | `PERCENTUAL`: `(0, 100]`; `VALOR_FIXO`: `> 0`; `FRETE_GRATIS`: `0` | Validado conforme `tipoDesconto`; `dataFim > dataInicio` |

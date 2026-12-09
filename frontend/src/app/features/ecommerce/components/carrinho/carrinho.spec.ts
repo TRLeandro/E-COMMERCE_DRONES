@@ -14,6 +14,7 @@ import { CarrinhoService } from '../../../../core/services/CarrinhoService';
 import { CheckoutApiService } from '../../../../core/services/CheckoutApiService';
 import { DroneService } from '../../../../core/services/DroneService';
 import { EnderecoApiService } from '../../../../core/services/EnderecoApiService';
+import { FreteService } from '../../../../core/services/FreteService';
 import { PedidoApiService } from '../../../../core/services/PedidoApiService';
 import { PerfilService } from '../../../../core/services/PerfilService';
 import { Carrinho } from './carrinho';
@@ -109,6 +110,37 @@ describe('Carrinho', () => {
   const droneService = {
     obterUrlImagem: vi.fn((imagem: { caminho: string }) => `http://localhost:8080${imagem.caminho}`),
   };
+  const freteService = {
+    disponivel: true,
+    calcular: vi.fn(() => of({
+      cepDestino: '01000-000',
+      ufDestino: 'SP',
+      regiaoDestino: 'Sudeste',
+      pesoTotalGramas: 350,
+      subtotalItens: 1500,
+      valorMinimoFreteGratis: 5000,
+      opcoes: [
+        {
+          modalidade: 'ECONOMICO' as const,
+          nome: 'Frete Econômico (PAC)',
+          valor: 49.9,
+          valorOriginal: 49.9,
+          gratis: false,
+          prazoDiasUteis: 7,
+          descricao: 'Entrega padrão',
+        },
+        {
+          modalidade: 'EXPRESSO' as const,
+          nome: 'Frete Expresso (SEDEX)',
+          valor: 89.9,
+          valorOriginal: 89.9,
+          gratis: false,
+          prazoDiasUteis: 3,
+          descricao: 'Entrega prioritária',
+        },
+      ],
+    })),
+  };
 
   beforeEach(async () => {
     localStorage.removeItem('skyline.carrinho');
@@ -121,6 +153,7 @@ describe('Carrinho', () => {
         { provide: CheckoutApiService, useValue: checkoutApi },
         { provide: PedidoApiService, useValue: pedidoApi },
         { provide: EnderecoApiService, useValue: enderecoApi },
+        { provide: FreteService, useValue: freteService },
         { provide: PerfilService, useValue: perfilService },
       ],
     }).compileComponents();
@@ -237,8 +270,9 @@ describe('Carrinho', () => {
       enderecoId: 21,
       itens: [{ droneId: 8, quantidade: 1 }],
       metodoPagamento: 'CARTAO',
+      modalidadeFrete: 'ECONOMICO',
     });
-    expect(Object.keys(request)).toEqual(['enderecoId', 'itens', 'metodoPagamento']);
+    expect(Object.keys(request)).toEqual(['enderecoId', 'itens', 'metodoPagamento', 'modalidadeFrete']);
     expect(service.itens()).toHaveLength(0);
     expect(pedidoApi.obterPagamentoAtual).toHaveBeenCalledWith(99);
     expect(fixture.nativeElement.textContent).toContain('Nenhum dado de cartão foi solicitado ou armazenado');

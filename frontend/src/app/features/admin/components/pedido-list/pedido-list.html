@@ -96,6 +96,14 @@
             <p class="m-0 mt-1 text-xs text-subtle">
               {{ pedido.itens.length }} {{ pedido.itens.length === 1 ? 'item' : 'itens' }} &bull;
               Entrega: {{ pedido.cidade }}/{{ pedido.estado }} ({{ pedido.cep }})
+              @if (pedido.modalidadeFrete) {
+                &bull; Frete {{ pedido.modalidadeFrete === 'EXPRESSO' ? 'Expresso' : 'Econômico' }}:
+                <strong class="font-data text-ink">{{ (pedido.valorFrete ?? 0) <= 0 ? 'Grátis' : (pedido.valorFrete ?? 0 | brl) }}</strong>
+              }
+              @if (pedido.cupomCodigo) {
+                &bull; Cupom <strong class="font-data text-leaf">{{ pedido.cupomCodigo }}</strong>
+                (-{{ pedido.valorDesconto ?? 0 | brl }})
+              }
               @if (pedido.codigoRastreio) {
                 &bull; Rastreio: <strong class="font-data text-ink">{{ pedido.codigoRastreio }}</strong>
               }

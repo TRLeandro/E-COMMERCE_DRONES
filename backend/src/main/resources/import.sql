@@ -388,3 +388,14 @@ VALUES (11);
 ALTER SEQUENCE pedido_id_seq RESTART WITH 12;
 ALTER SEQUENCE itempedido_id_seq RESTART WITH 13;
 ALTER SEQUENCE pagamento_id_seq RESTART WITH 12;
+
+-- ==============================================================================
+-- 10. Cupons de Desconto de Exemplo
+-- ==============================================================================
+INSERT INTO cupom (id, codigo, descricao, tipo_desconto, valor_desconto, valor_minimo_pedido, desconto_maximo, data_inicio, data_fim, limite_usos_total, usos_atuais, limite_usos_por_cliente, ativo, versao)
+VALUES
+    (1, 'BEMVINDO10', '10% de desconto na primeira missão (teto de R$ 500)', 'PERCENTUAL', 10.00, 500.00, 500.00, CURRENT_TIMESTAMP - INTERVAL '30 days', CURRENT_TIMESTAMP + INTERVAL '365 days', 500, 0, 1, true, 0),
+    (2, 'DRONE250', 'R$ 250,00 de desconto em pedidos acima de R$ 1.500', 'VALOR_FIXO', 250.00, 1500.00, NULL, CURRENT_TIMESTAMP - INTERVAL '30 days', CURRENT_TIMESTAMP + INTERVAL '365 days', 200, 0, 2, true, 0),
+    (3, 'FRETEZERO', 'Frete econômico grátis em pedidos a partir de R$ 300', 'FRETE_GRATIS', 0.00, 300.00, NULL, CURRENT_TIMESTAMP - INTERVAL '30 days', CURRENT_TIMESTAMP + INTERVAL '365 days', NULL, 0, 3, true, 0);
+
+ALTER SEQUENCE cupom_id_seq RESTART WITH 4;

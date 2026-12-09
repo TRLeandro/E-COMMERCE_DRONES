@@ -1,11 +1,14 @@
 package drones.services;
 
+import java.util.Locale;
+
 import drones.dto.pedidos.CheckoutRequestDTO;
 import drones.dto.pedidos.CheckoutResponseDTO;
 import drones.dto.pedidos.PedidoRequestDTO;
 import drones.exception.UnauthorizedException;
 import drones.exception.ValidationException;
 import drones.mapper.PedidoMapper;
+import drones.model.pedido.ModalidadeFrete;
 import drones.model.pedido.Pagamento;
 import drones.model.pedido.Pedido;
 import drones.model.usuario.Usuario;
@@ -43,10 +46,14 @@ public class CheckoutService implements CheckoutServiceInterface {
             throw new ValidationException("Usuário não encontrado", "usuario");
         }
 
+        ModalidadeFrete modalidadeFrete = resolverModalidade(dados.modalidadeFrete());
+
         Pedido pedido = pedidoService.criar(
                 usuario,
                 PedidoMapper.toEntity(new PedidoRequestDTO(dados.itens())),
-                dados.enderecoId());
+                dados.enderecoId(),
+                modalidadeFrete,
+                dados.codigoCupom());
 
         Pagamento pagamento = pagamentoOrquestracaoService.criarTentativaAssincrona(pedido, dados.metodoPagamento());
 
@@ -60,5 +67,16 @@ public class CheckoutService implements CheckoutServiceInterface {
                 null,
                 null,
                 pedido.getExpiraEm());
+    }
+
+    private ModalidadeFrete resolverModalidade(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return ModalidadeFrete.ECONOMICO;
+        }
+        try {
+            return ModalidadeFrete.valueOf(valor.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new ValidationException("A modalidade de frete deve ser ECONOMICO ou EXPRESSO", "modalidadeFrete");
+        }
     }
 }

@@ -131,6 +131,11 @@ public class EmailService {
                         .data("metodoPagamento", metodo)
                         .data("prazoPagamento", prazo)
                         .data("itens", itens)
+                        .data("subtotalItensFormatado", formatarMoedaSePositivo(m.subtotalItens()))
+                        .data("valorDescontoFormatado", formatarMoedaSePositivo(m.valorDesconto()))
+                        .data("cupomCodigo", textoOuNulo(m.cupomCodigo()))
+                        .data("valorFreteFormatado", formatarFreteEmail(m.valorFrete(), m.modalidadeFrete()))
+                        .data("rotuloFrete", formatarRotuloFrete(m.modalidadeFrete(), m.prazoEntregaDias()))
                         .data("valorTotalFormatado", valorFormatado != null ? valorFormatado : formatarMoeda(0.0))
                         .data("enderecoResumo", textoOuNulo(m.enderecoResumo()))
                         .render();
@@ -146,6 +151,11 @@ public class EmailService {
                         .data("pedidoId", m.pedidoId())
                         .data("metodoPagamento", metodo)
                         .data("itens", itens)
+                        .data("subtotalItensFormatado", formatarMoedaSePositivo(m.subtotalItens()))
+                        .data("valorDescontoFormatado", formatarMoedaSePositivo(m.valorDesconto()))
+                        .data("cupomCodigo", textoOuNulo(m.cupomCodigo()))
+                        .data("valorFreteFormatado", formatarFreteEmail(m.valorFrete(), m.modalidadeFrete()))
+                        .data("rotuloFrete", formatarRotuloFrete(m.modalidadeFrete(), m.prazoEntregaDias()))
                         .data("valorTotalFormatado", valorFormatado != null ? valorFormatado : formatarMoeda(0.0))
                         .data("enderecoResumo", textoOuNulo(m.enderecoResumo()))
                         .render();
@@ -251,6 +261,34 @@ public class EmailService {
             return null;
         }
         return NumberFormat.getCurrencyInstance(LOCALE_PT_BR).format(valor);
+    }
+
+    private String formatarMoedaSePositivo(Double valor) {
+        if (valor == null || valor <= 0.0) {
+            return null;
+        }
+        return formatarMoeda(valor);
+    }
+
+    private String formatarFreteEmail(Double valorFrete, String modalidade) {
+        if (valorFrete == null) {
+            return null;
+        }
+        if (valorFrete <= 0.0 && modalidade != null && !modalidade.isBlank()) {
+            return "Grátis";
+        }
+        if (valorFrete <= 0.0) {
+            return null;
+        }
+        return formatarMoeda(valorFrete);
+    }
+
+    private String formatarRotuloFrete(String modalidade, Integer prazoDias) {
+        String nome = "EXPRESSO".equalsIgnoreCase(modalidade) ? "Frete Expresso" : "Frete Econômico";
+        if (prazoDias != null && prazoDias > 0) {
+            return nome + " (" + prazoDias + (prazoDias == 1 ? " dia útil)" : " dias úteis)");
+        }
+        return nome;
     }
 
     private String textoOuPadrao(String valor, String padrao) {

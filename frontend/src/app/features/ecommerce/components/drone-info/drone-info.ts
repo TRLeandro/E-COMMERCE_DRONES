@@ -16,6 +16,7 @@ import { ComparacaoService } from '../../../../core/services/ComparacaoService';
 import { DroneService } from '../../../../core/services/DroneService';
 import { FavoritoService } from '../../../../core/services/FavoritoService';
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
+import { FreteSimuladorComponent } from '../../../../shared/components/frete-simulador/frete-simulador';
 import { MagneticDirective } from '../../../../shared/motion/magnetic.directive';
 import { TiltDirective } from '../../../../shared/motion/tilt.directive';
 import {
@@ -31,7 +32,7 @@ import {
 } from '../../../../shared/utils/drone-formatters';
 
 @Component({
-  imports: [DroneMarkComponent, MagneticDirective, MatIconModule, ReactiveFormsModule, RouterLink, TiltDirective],
+  imports: [DroneMarkComponent, FreteSimuladorComponent, MagneticDirective, MatIconModule, ReactiveFormsModule, RouterLink, TiltDirective],
   selector: 'app-drone-info',
   styleUrl: './drone-info.css',
   templateUrl: './drone-info.html',
@@ -89,6 +90,10 @@ export class DroneInfo implements OnInit {
   readonly favoritoPodeSerExibido = computed(() =>
     !this.authService.isAuthenticated() || !this.carregandoFavorito(),
   );
+  readonly itensFrete = computed(() => {
+    const atual = this.drone();
+    return atual ? [{ droneId: atual.id, quantidade: 1 }] : [];
+  });
 
   constructor(
     private readonly route: ActivatedRoute,

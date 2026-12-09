@@ -91,7 +91,12 @@ function isEndpointPublicoAuth(req: HttpRequest<unknown>): boolean {
   if (isEndpointAuthSemRefresh(req.url)) {
     return true;
   }
-  if (req.method === 'POST' && (path === '/clientes' || path === '/clientes/esqueci-senha' || path === '/clientes/resetar-senha')) {
+  if (req.method === 'POST' && (
+    path === '/clientes'
+    || path === '/clientes/esqueci-senha'
+    || path === '/clientes/resetar-senha'
+    || path === '/frete/calcular'
+  )) {
     return true;
   }
   return false;

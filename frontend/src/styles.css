@@ -4,6 +4,8 @@
 /* Motor de rolagem Sites Incríveis (efeitos data-fx-*; usado pela landing) */
 @import './app/shared/fx/sites-incriveis.css';
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * Tokens da identidade Skyline Drones.
  * Geram utilitários Tailwind: bg-ink, text-leaf, border-line, text-placeholder, font-display etc.
@@ -12,7 +14,13 @@
   --color-ink: #17211b;
   --color-ink-soft: #2a362e;
   --color-night: #121a15;
+  --color-scene-dark: #17211b;
+  --color-on-brand-dark: #f7f9f6;
+  --color-on-lime: #17211b;
   --color-paper: #f7f9f6;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-hover: #f4f7f1;
   --color-mist: #eef3ea;
   --color-mist-green: #eef5e6;
   --color-line: #e3e9e3;
@@ -70,6 +78,100 @@
   --glare-sheen: linear-gradient(112deg, transparent 28%, rgb(255 255 255 / 0.26) 49%, transparent 70%);
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #0d1410;
+  --color-surface: #141e18;
+  --color-surface-elevated: #1b2720;
+  --color-surface-hover: #1d2b22;
+  --color-night: #080d0a;
+  --color-scene-dark: #111a15;
+  --color-on-brand-dark: #eef3ea;
+  --color-on-lime: #0d1410;
+  --color-ink: #eef3ea;
+  --color-ink-soft: #d5e0d4;
+  --color-mist: #1a261f;
+  --color-mist-green: #1c2e1c;
+  --color-line: #26352c;
+  --color-line-soft: #1f2d25;
+  --color-line-input: #2d3e34;
+  --color-line-strong: #3c5145;
+  --color-muted: #b4c3b8;
+  --color-subtle: #95a79b;
+  --color-placeholder: #839589;
+  --color-lime: #8cc63f;
+  --color-lime-hover: #9fd650;
+  --color-lime-glow: #b7ee75;
+  --color-leaf: #b7ee75;
+  --color-leaf-deep: #d4f6a7;
+  --color-leaf-border: #335224;
+  --color-amber: #f0b93e;
+  --color-amber-soft: #2b2210;
+  --color-amber-ink: #f7cf72;
+  --color-danger: #f59489;
+  --color-danger-soft: #2c1513;
+  --color-danger-soft-hover: #3b1c19;
+  --color-danger-border: #6b2b24;
+  --color-danger-border-soft: #592520;
+
+  --color-brand-bg: #0d1410;
+  --color-brand-sidebar: #080d0a;
+  --color-brand-card: #141e18;
+  --color-brand-border: #26352c;
+
+  --shadow-card: 0 12px 28px -16px rgb(0 0 0 / 0.55), 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow-lift: 0 24px 48px -20px rgb(0 0 0 / 0.65), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+  --shadow-floating: 0 24px 52px -18px rgb(0 0 0 / 0.72), 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  --grid-line-light: color-mix(in srgb, var(--color-lime-glow) 5%, transparent);
+  --border-subtle-dark: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  --glare-sheen: linear-gradient(112deg, transparent 28%, rgb(183 238 117 / 0.14) 49%, transparent 70%);
+}
+
+/* Mapeamento semantico para utilitarios existentes no modo escuro Skyline Night */
+[data-theme='dark'] .bg-white:not(.pix-qr-box) {
+  background-color: var(--color-surface);
+}
+
+[data-theme='dark'] .bg-white\/95 {
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+}
+
+[data-theme='dark'] .bg-white\/90,
+[data-theme='dark'] .bg-white\/88,
+[data-theme='dark'] .bg-white\/85,
+[data-theme='dark'] .bg-white\/80 {
+  background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
+}
+
+[data-theme='dark'] .bg-ink.text-white {
+  background-color: var(--color-lime);
+  color: #0d1410;
+}
+
+[data-theme='dark'] .bg-ink.text-white:hover,
+[data-theme='dark'] .bg-ink.text-white.hover\:bg-ink-soft:hover {
+  background-color: var(--color-lime-hover);
+}
+
+[data-theme='dark'] .bg-ink.text-lime-glow {
+  background-color: #1b2720;
+  color: var(--color-lime-glow);
+  box-shadow: inset 0 0 0 1px rgb(183 238 117 / 0.25);
+}
+
+[data-theme='dark'] .pix-qr-box {
+  background-color: #ffffff !important;
+}
+
+[data-theme='dark'] .bg-danger.text-white {
+  background-color: #d94b3d;
+  color: #ffffff;
+}
+
+[data-theme='dark'] .bg-danger.text-white:hover {
+  background-color: #c23b2d;
 }
 
 html,
