@@ -30,6 +30,7 @@ import { Modelo } from '../../../../core/models/modelo/Modelo';
 import { MatStep, MatStepper, MatStepperModule } from '@angular/material/stepper';
 import {
   DroneImagemCropDialogComponent,
+  DroneImagemCropDialogData,
   ResultadoRecorteImagem,
 } from '../drone-imagem-crop-dialog/drone-imagem-crop-dialog';
 import {
@@ -113,6 +114,7 @@ export class DroneForm implements OnInit, OnDestroy {
   imagensSalvas: DroneImagem[] = [];
   imagensPendentes: ImagemPendenteCadastro[] = [];
   arrastandoArquivos = false;
+  processandoRecortes = false;
   mensagemErroImagens = '';
   imagemExcluindoId: number | null = null;
   progressoUpload: { atual: number; total: number } | null = null;
@@ -302,7 +304,7 @@ export class DroneForm implements OnInit, OnDestroy {
 
   aoArrastarSobre(evento: DragEvent): void {
     evento.preventDefault();
-    if (this.salvando || this.totalImagens >= MAXIMO_DE_IMAGENS) {
+    if (this.salvando || this.processandoRecortes || this.totalImagens >= MAXIMO_DE_IMAGENS) {
       return;
     }
     this.arrastandoArquivos = true;
@@ -318,7 +320,7 @@ export class DroneForm implements OnInit, OnDestroy {
   aoSoltarArquivos(evento: DragEvent): void {
     evento.preventDefault();
     this.arrastandoArquivos = false;
-    if (this.salvando) {
+    if (this.salvando || this.processandoRecortes) {
       this.cdr.markForCheck();
       return;
     }
@@ -328,14 +330,21 @@ export class DroneForm implements OnInit, OnDestroy {
 
   adicionarArquivos(arquivos: File[]): void {
     this.mensagemErroImagens = '';
+    if (this.salvando || this.processandoRecortes) {
+      this.mensagemErroImagens = 'Aguarde a conclusão do recorte atual antes de adicionar outras fotos.';
+      this.cdr.markForCheck();
+      return;
+    }
     if (arquivos.length === 0) {
       this.cdr.markForCheck();
       return;
     }
 
     const erros: string[] = [];
+    const arquivosValidos: File[] = [];
+    let vagasReservadas = this.vagasRestantesImagens;
     for (const arquivo of arquivos) {
-      if (this.totalImagens >= MAXIMO_DE_IMAGENS) {
+      if (vagasReservadas <= 0) {
         erros.push(`Limite máximo de ${MAXIMO_DE_IMAGENS} fotos por drone atingido.`);
         break;
       }
@@ -348,31 +357,54 @@ export class DroneForm implements OnInit, OnDestroy {
         continue;
       }
 
-      const previewUrl = this.criarPreviewUrl(arquivo);
-      if (!previewUrl) {
-        erros.push(`Não foi possível gerar a prévia de "${arquivo.name}".`);
-        continue;
-      }
-
-      const jaTemCapa =
-        this.imagensSalvas.some((img) => img.principal) ||
-        this.imagensPendentes.some((item) => item.principal);
-
-      this.imagensPendentes = [
-        ...this.imagensPendentes,
-        {
-          idLocal: `img-${this.proximoIdLocal++}`,
-          arquivo,
-          previewUrl,
-          principal: !jaTemCapa,
-        },
-      ];
+      arquivosValidos.push(arquivo);
+      vagasReservadas--;
     }
 
-    if (erros.length > 0) {
-      this.mensagemErroImagens = erros[0];
+    this.mensagemErroImagens = erros[0] ?? '';
+    if (arquivosValidos.length === 0) {
+      this.cdr.markForCheck();
+      return;
     }
+
+    this.processandoRecortes = true;
     this.cdr.markForCheck();
+
+    from(arquivosValidos)
+      .pipe(
+        concatMap((arquivo) => {
+          const dialogRef = this.dialog.open<
+            DroneImagemCropDialogComponent,
+            DroneImagemCropDialogData,
+            ResultadoRecorteImagem
+          >(DroneImagemCropDialogComponent, {
+            width: 'min(94vw, 820px)',
+            maxWidth: '94vw',
+            data: {
+              arquivo,
+              nomeDrone: (this.form.controls['nome'].value as string) || '',
+              proporcaoInicial: '1:1',
+            },
+          });
+
+          return dialogRef
+            .afterClosed()
+            .pipe(tap((resultado) => this.adicionarImagemRecortada(resultado)));
+        }),
+        last(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.processandoRecortes = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.processandoRecortes = false;
+          this.mensagemErroImagens = 'Não foi possível abrir o editor de recorte. Tente novamente.';
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   definirCapaPendente(idLocal: string): void {
@@ -459,6 +491,32 @@ export class DroneForm implements OnInit, OnDestroy {
         this.mensagemErroImagens = '';
         this.cdr.markForCheck();
       });
+  }
+
+  private adicionarImagemRecortada(resultado?: ResultadoRecorteImagem): void {
+    if (!resultado?.arquivo) {
+      return;
+    }
+
+    const previewUrl = this.criarPreviewUrl(resultado.arquivo);
+    if (!previewUrl) {
+      this.mensagemErroImagens = `Não foi possível gerar a prévia de "${resultado.arquivo.name}".`;
+      return;
+    }
+
+    const jaTemCapa =
+      this.imagensSalvas.some((img) => img.principal) ||
+      this.imagensPendentes.some((item) => item.principal);
+
+    this.imagensPendentes = [
+      ...this.imagensPendentes,
+      {
+        idLocal: `img-${this.proximoIdLocal++}`,
+        arquivo: resultado.arquivo,
+        previewUrl,
+        principal: !jaTemCapa,
+      },
+    ];
   }
 
   excluirImagemSalva(imagem: DroneImagem): void {

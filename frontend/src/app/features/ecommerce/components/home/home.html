@@ -220,7 +220,7 @@
                   @if (imagemPrincipal(drone); as imagem) {
                     @if (!imagensComFalha.has(drone.id)) {
                       <img
-                        class="product-image size-full object-contain p-6 transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:scale-[1.06]"
+                        class="product-image size-full object-contain transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:scale-[1.06]"
                         loading="lazy"
                         decoding="async"
                         [src]="obterUrlImagem(imagem)"
@@ -264,7 +264,7 @@
                   </button>
                 </div>
 
-                <div class="product-details flex flex-1 flex-col gap-3.5 p-5">
+                <div class="product-details flex flex-1 flex-col gap-3.5 px-5 pb-5 pt-0">
                   <div>
                     @if (drone.marca?.nome) {
                       <p class="m-0 text-[13px] text-subtle">{{ drone.marca.nome }}</p>
