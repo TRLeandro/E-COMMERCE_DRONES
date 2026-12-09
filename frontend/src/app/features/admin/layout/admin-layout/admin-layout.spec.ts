@@ -57,7 +57,7 @@ describe('AdminLayoutComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const titulos = Array.from(el.querySelectorAll('.nav-list p')).map((p) => p.textContent?.trim());
     expect(titulos).toEqual(['Visão Geral', 'Catálogo', 'Comercial', 'Acesso']);
-    expect(el.querySelectorAll('.nav-list a.nav-link').length).toBe(9);
+    expect(el.querySelectorAll('.nav-list a.nav-link').length).toBe(10);
   });
 
   it('mostra o e-mail do administrador carregado do perfil', () => {
