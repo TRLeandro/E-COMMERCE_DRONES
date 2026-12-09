@@ -21,14 +21,14 @@
     <section class="upload-section" aria-labelledby="upload-title">
       <h3 id="upload-title">Adicionar imagem</h3>
       <p class="help-text">
-        JPEG, PNG, GIF ou WebP até 8 MB. Selecione uma foto para conferir como ela aparece na loja antes de salvar.
+        JPEG, PNG, GIF ou WebP até 8 MB. Cada foto será recortada em 1:1 antes da prévia e do salvamento.
       </p>
 
       <div class="upload-controls">
         <label
           class="file-picker"
           [class.dragging]="arrastandoArquivo"
-          [class.disabled]="imagens.length >= 5 || enviando"
+          [class.disabled]="imagens.length >= 5 || enviando || recortando"
           (dragover)="aoArrastarSobre($event)"
           (dragleave)="aoSairArraste($event)"
           (drop)="aoSoltarArquivo($event)"
@@ -38,7 +38,7 @@
           <input
             type="file"
             accept="image/jpeg,image/png,image/gif,image/webp"
-            [disabled]="imagens.length >= 5 || enviando"
+            [disabled]="imagens.length >= 5 || enviando || recortando"
             (change)="selecionarArquivo($event)"
           >
         </label>
@@ -59,7 +59,7 @@
         }
       </div>
 
-      <mat-checkbox [ngModel]="principal" (ngModelChange)="alterarPrincipal($event)" [disabled]="enviando">
+      <mat-checkbox [ngModel]="principal" (ngModelChange)="alterarPrincipal($event)" [disabled]="enviando || recortando">
         Definir como imagem principal (capa do catálogo)
       </mat-checkbox>
       @if (imagens.length >= 5) {
@@ -285,7 +285,7 @@
           <button
             class="btn-secondary"
             type="button"
-            [disabled]="enviando"
+            [disabled]="enviando || recortando"
             (click)="descartarPrevia()"
           >
             Descartar prévia
@@ -293,7 +293,7 @@
           <button
             type="button"
             class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
-            [disabled]="!arquivoSelecionado || enviando"
+            [disabled]="!arquivoSelecionado || enviando || recortando"
             (click)="abrirRecorteImagem()"
           >
             <mat-icon aria-hidden="true">crop</mat-icon>
@@ -302,7 +302,7 @@
           <button
             class="btn-primary"
             type="button"
-            [disabled]="!arquivoSelecionado || enviando || imagens.length >= 5"
+            [disabled]="!arquivoSelecionado || enviando || recortando || imagens.length >= 5"
             (click)="enviarImagem()"
           >
             @if (enviando) {

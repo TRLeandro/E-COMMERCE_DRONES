@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Drone, DroneImagem } from '../../../../core/models/drone/Drone';
 import { DroneService } from '../../../../core/services/DroneService';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { DroneImagemCropDialogComponent } from '../drone-imagem-crop-dialog/drone-imagem-crop-dialog';
 import { DroneImagemDialog } from './drone-imagem-dialog';
 
 describe('DroneImagemDialog', () => {
@@ -87,9 +88,14 @@ describe('DroneImagemDialog', () => {
       obterUrlImagem: vi.fn((img: DroneImagem) => `http://localhost:8080${img.caminho}`),
     };
     dialogMock = {
-      open: vi.fn().mockReturnValue({
-        afterClosed: () => of(false),
-      }),
+      open: vi.fn((_component: unknown, config?: { data?: { arquivo?: File } }) => ({
+        afterClosed: () =>
+          of(
+            config?.data?.arquivo
+              ? { arquivo: config.data.arquivo, largura: 800, altura: 800 }
+              : undefined,
+          ),
+      })),
     };
     dialogRefMock = {
       close: vi.fn(),
@@ -168,6 +174,53 @@ describe('DroneImagemDialog', () => {
     const previewImg = previaSecao.querySelector('.preview-card-img') as HTMLImageElement;
     expect(previewImg).not.toBeNull();
     expect(previewImg.src).toContain('blob:http://localhost/previa-1');
+  });
+
+  it('só cria a prévia após confirmar o recorte inicial 1:1', async () => {
+    await montarComponente(criarDrone([imagemPrincipalSalva]));
+
+    const arquivoOriginal = criarArquivoImagem('falcon-original.png', 'image/png');
+    const arquivoRecortado = criarArquivoImagem('falcon-original.png', 'image/png', 1024);
+    const recorteEmEspera = new Subject<
+      { arquivo: File; largura: number; altura: number } | undefined
+    >();
+    dialogMock.open.mockReturnValueOnce({ afterClosed: () => recorteEmEspera });
+
+    simularSelecaoArquivo(arquivoOriginal);
+
+    expect(dialogMock.open).toHaveBeenCalledWith(
+      DroneImagemCropDialogComponent,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          arquivo: arquivoOriginal,
+          nomeDrone: 'Skyline Falcon Pro',
+          proporcaoInicial: '1:1',
+        }),
+      }),
+    );
+    expect(component.arquivoSelecionado).toBeNull();
+    expect(component.previewUrl).toBeNull();
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+
+    recorteEmEspera.next({ arquivo: arquivoRecortado, largura: 480, altura: 480 });
+    recorteEmEspera.complete();
+    fixture.detectChanges();
+
+    expect(component.arquivoSelecionado).toBe(arquivoRecortado);
+    expect(component.previewUrl).toBe('blob:http://localhost/previa-1');
+    expect(createObjectUrlSpy).toHaveBeenCalledWith(arquivoRecortado);
+  });
+
+  it('descartar o editor de recorte mantém a imagem fora da prévia e da fila de envio', async () => {
+    await montarComponente(criarDrone([imagemPrincipalSalva]));
+    dialogMock.open.mockReturnValueOnce({ afterClosed: () => of(undefined) });
+
+    simularSelecaoArquivo(criarArquivoImagem());
+
+    expect(component.arquivoSelecionado).toBeNull();
+    expect(component.previewUrl).toBeNull();
+    expect(droneServiceSpy.uploadImagem).not.toHaveBeenCalled();
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
   });
 
   it('alterna para prévia da página do produto e permite comparar com imagens já salvas', async () => {

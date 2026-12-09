@@ -12,6 +12,7 @@ import { DroneService } from '../../../../core/services/DroneService';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import {
   DroneImagemCropDialogComponent,
+  DroneImagemCropDialogData,
   ResultadoRecorteImagem,
 } from '../drone-imagem-crop-dialog/drone-imagem-crop-dialog';
 import {
@@ -67,6 +68,7 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
   modoPrevia: ModoPreviaLoja = 'catalogo';
   miniaturaSelecionadaId: number | 'nova' = 'nova';
   arrastandoArquivo = false;
+  recortando = false;
   carregando = true;
   enviando = false;
   imagemExcluindoId: number | null = null;
@@ -173,7 +175,7 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
   }
 
   aoArrastarSobre(event: DragEvent): void {
-    if (this.imagens.length >= MAXIMO_DE_IMAGENS || this.enviando) {
+    if (this.imagens.length >= MAXIMO_DE_IMAGENS || this.enviando || this.recortando) {
       return;
     }
     event.preventDefault();
@@ -194,7 +196,7 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
   aoSoltarArquivo(event: DragEvent): void {
     event.preventDefault();
     this.arrastandoArquivo = false;
-    if (this.imagens.length >= MAXIMO_DE_IMAGENS || this.enviando) {
+    if (this.imagens.length >= MAXIMO_DE_IMAGENS || this.enviando || this.recortando) {
       this.changeDetector.markForCheck();
       return;
     }
@@ -209,39 +211,11 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
   }
 
   abrirRecorteImagem(): void {
-    if (!this.arquivoSelecionado || this.enviando) {
+    if (!this.arquivoSelecionado || this.enviando || this.recortando) {
       return;
     }
 
-    const dialogRef = this.dialog.open(DroneImagemCropDialogComponent, {
-      width: 'min(94vw, 820px)',
-      maxWidth: '94vw',
-      data: {
-        arquivo: this.arquivoSelecionado,
-        nomeDrone: this.droneAtual.nome,
-      },
-    });
-
-    dialogRef
-      .afterClosed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((resultado?: ResultadoRecorteImagem) => {
-        if (!resultado?.arquivo) {
-          return;
-        }
-
-        this.revogarPreviewUrl();
-        this.arquivoSelecionado = resultado.arquivo;
-        this.previewUrl = this.criarPreviewUrl(resultado.arquivo);
-        this.previewDimensoes = {
-          largura: resultado.largura,
-          altura: resultado.altura,
-        };
-        this.miniaturaSelecionadaId = 'nova';
-        this.mensagemErro = '';
-        this.mensagemSucesso = '';
-        this.changeDetector.markForCheck();
-      });
+    this.abrirEditorRecorte(this.arquivoSelecionado);
   }
 
   alternarModoPrevia(modo: ModoPreviaLoja): void {
@@ -274,7 +248,12 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
   }
 
   enviarImagem(): void {
-    if (!this.arquivoSelecionado || this.enviando || this.imagens.length >= MAXIMO_DE_IMAGENS) {
+    if (
+      !this.arquivoSelecionado ||
+      this.enviando ||
+      this.recortando ||
+      this.imagens.length >= MAXIMO_DE_IMAGENS
+    ) {
       return;
     }
 
@@ -362,6 +341,10 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
   }
 
   private processarArquivo(arquivo: File | null): void {
+    if (this.recortando || this.enviando) {
+      return;
+    }
+
     this.mensagemErro = '';
     this.mensagemSucesso = '';
     this.limparSelecao();
@@ -378,12 +361,65 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
     } else if (arquivo.size > TAMANHO_MAXIMO_IMAGEM) {
       this.mensagemErro = 'A imagem deve ter no máximo 8 MB.';
     } else {
-      this.arquivoSelecionado = arquivo;
-      this.previewUrl = this.criarPreviewUrl(arquivo);
-      this.miniaturaSelecionadaId = 'nova';
+      this.abrirEditorRecorte(arquivo);
     }
 
     this.changeDetector.markForCheck();
+  }
+
+  private abrirEditorRecorte(arquivo: File): void {
+    this.recortando = true;
+    this.changeDetector.markForCheck();
+
+    this.dialog
+      .open<DroneImagemCropDialogComponent, DroneImagemCropDialogData, ResultadoRecorteImagem>(
+        DroneImagemCropDialogComponent,
+        {
+          width: 'min(94vw, 820px)',
+          maxWidth: '94vw',
+          data: {
+            arquivo,
+            nomeDrone: this.droneAtual.nome,
+            proporcaoInicial: '1:1',
+          },
+        },
+      )
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resultado) => {
+          this.recortando = false;
+          if (!resultado?.arquivo) {
+            this.changeDetector.markForCheck();
+            return;
+          }
+
+          const previewUrl = this.criarPreviewUrl(resultado.arquivo);
+          if (!previewUrl) {
+            this.mensagemErro = 'Não foi possível gerar a prévia da imagem recortada.';
+            this.changeDetector.markForCheck();
+            return;
+          }
+
+          this.revogarPreviewUrl();
+          this.arquivoSelecionado = resultado.arquivo;
+          this.previewUrl = previewUrl;
+          this.previewDimensoes = {
+            largura: resultado.largura,
+            altura: resultado.altura,
+          };
+          this.miniaturaSelecionadaId = 'nova';
+          this.mensagemErro = '';
+          this.mensagemSucesso = '';
+          this.changeDetector.markForCheck();
+        },
+        error: (error) => {
+          console.error('Erro ao abrir editor de recorte da imagem:', error);
+          this.recortando = false;
+          this.mensagemErro = 'Não foi possível abrir o editor de recorte. Tente novamente.';
+          this.changeDetector.markForCheck();
+        },
+      });
   }
 
   private limparSelecao(): void {
