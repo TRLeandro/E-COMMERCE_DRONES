@@ -324,9 +324,9 @@ export class DroneList implements OnInit {
         data: drone,
       });
     }
-    gerenciarImagens(drone: Drone): void {
+  gerenciarImagens(drone: Drone): void {
     this.dialog.open(DroneImagemDialog, {
-      width: '720px',
+      width: '880px',
       maxWidth: 'calc(100vw - 32px)',
       maxHeight: '90vh',
       data: drone,

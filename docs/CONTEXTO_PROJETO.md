@@ -204,7 +204,8 @@ E-COMMERCE_DRONES/
 - [x] Configuração inicial Angular 22, Tailwind CSS e Angular Material.
 - [x] Layout Administrativo completo com menu lateral, cabeçalho e navegação.
 - [x] Módulo de Autenticação: tela de Login (com atalho "Esqueci minha senha"), tela de Cadastro de Cliente (`Register`) e fluxo completo de Recuperação de Senha (`/esqueci-senha` e `/resetar-senha` com código de 6 dígitos, contagem regressiva de 5 minutos, reenvio de código e redefinição segura).
-- [x] Painel Admin - Gestão de Drones: Listagem paginada, formulário reativo de criação/edição, modal de detalhes e modal de upload/gerenciamento de imagens.
+- [x] Painel Admin - Gestão de Drones: Listagem paginada, formulário reativo de criação/edição, modal de detalhes e modal de upload/gerenciamento de imagens com prévia ao vivo na loja (Card do catálogo e Página do produto, com alternador de visualização, comparação com miniaturas salvas, drag-and-drop e descarte antes de salvar definitivamente).
+- [x] Favicon oficial Skyline Drones (`favicon.svg`, `favicon.ico` multi-resolução e `apple-touch-icon.png`) configurado em `frontend/src/index.html` com a marca quadricóptero em `#17211b` / `#b7ee75`.
 - [x] Painel Admin - Gestão de Marcas: Listagem, filtros por nome, criação e edição.
 - [x] Painel Admin - Gestão de Modelos: Listagem com marca vinculada, criação e edição.
 - [x] Painel Admin - Gestão de Câmeras: Listagem com especificações, criação e edição.
