@@ -2,6 +2,7 @@ package drones.services;
 
 import java.util.List;
 
+import drones.model.pedido.ModalidadeFrete;
 import drones.model.pedido.Pedido;
 import drones.model.pedido.StatusPedido;
 import drones.model.usuario.Usuario;
@@ -9,6 +10,7 @@ import drones.model.usuario.Usuario;
 public interface PedidoServiceInterface {
     Pedido criar(Usuario usuario, Pedido pedido);
     Pedido criar(Usuario usuario, Pedido pedido, Long enderecoId);
+    Pedido criar(Usuario usuario, Pedido pedido, Long enderecoId, ModalidadeFrete modalidadeFrete, String codigoCupom);
     Pedido buscarPorId(Long id);
     List<Pedido> buscarTodos();
     List<Pedido> buscarTodos(int page, int pageSize);

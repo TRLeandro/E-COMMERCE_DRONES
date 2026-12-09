@@ -6,6 +6,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -14,6 +16,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
 
+import drones.dto.frete.CalculoFreteResponseDTO;
+import drones.dto.frete.OpcaoFreteResponseDTO;
 import drones.exception.ValidationException;
 import drones.mapper.EmailNotificacaoMapper;
 import drones.messaging.dto.EstornoEstoqueMessage;
@@ -22,6 +26,7 @@ import drones.messaging.event.EstornoEstoqueEvent;
 import drones.model.drones.Drone;
 import drones.model.fornecedor.Endereco;
 import drones.model.pedido.ItemPedido;
+import drones.model.pedido.ModalidadeFrete;
 import drones.model.pedido.Pagamento;
 import drones.model.pedido.Pedido;
 import drones.model.pedido.StatusPagamento;
@@ -50,6 +55,12 @@ public class PedidoService implements PedidoServiceInterface {
     AsaasPaymentGateway asaasGateway;
 
     @Inject
+    FreteServiceInterface freteService;
+
+    @Inject
+    CupomServiceInterface cupomService;
+
+    @Inject
     Event<EmailNotificacaoEvent> emailNotificacaoEvent;
 
     @Inject
@@ -61,16 +72,32 @@ public class PedidoService implements PedidoServiceInterface {
     @Override
     @Transactional
     public Pedido criar(Usuario usuario, Pedido pedido) {
-        return criarComEndereco(usuario, pedido, null);
+        return criarComEndereco(usuario, pedido, null, ModalidadeFrete.ECONOMICO, null);
     }
 
     @Override
     @Transactional
     public Pedido criar(Usuario usuario, Pedido pedido, Long enderecoId) {
-        return criarComEndereco(usuario, pedido, enderecoId);
+        return criarComEndereco(usuario, pedido, enderecoId, ModalidadeFrete.ECONOMICO, null);
     }
 
-    private Pedido criarComEndereco(Usuario usuario, Pedido pedido, Long enderecoId) {
+    @Override
+    @Transactional
+    public Pedido criar(
+            Usuario usuario,
+            Pedido pedido,
+            Long enderecoId,
+            ModalidadeFrete modalidadeFrete,
+            String codigoCupom) {
+        return criarComEndereco(usuario, pedido, enderecoId, modalidadeFrete, codigoCupom);
+    }
+
+    private Pedido criarComEndereco(
+            Usuario usuario,
+            Pedido pedido,
+            Long enderecoId,
+            ModalidadeFrete modalidadeFrete,
+            String codigoCupom) {
         if (usuario.getNomeCompleto() == null || usuario.getNomeCompleto().isBlank()) {
             throw new ValidationException("Nome completo é obrigatório");
         }
@@ -118,8 +145,43 @@ public class PedidoService implements PedidoServiceInterface {
         pedido.setUsuario(usuario);
         LocalDateTime agora = LocalDateTime.now();
         pedido.getItens().forEach(item -> aplicarPromocao(item, agora));
-        pedido.calcularValorTotal();
         pedido.getItens().forEach(item -> item.setPedido(pedido));
+
+        double subtotalItens = BigDecimal.valueOf(
+                pedido.getItens().stream().mapToDouble(ItemPedido::getSubtotal).sum())
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+
+        ModalidadeFrete modalidadeEfetiva = modalidadeFrete != null ? modalidadeFrete : ModalidadeFrete.ECONOMICO;
+        CalculoFreteResponseDTO calculoFrete = freteService.calcularParaItens(
+                enderecoEntrega.getCep(),
+                pedido.getItens(),
+                subtotalItens);
+        OpcaoFreteResponseDTO opcaoFrete = freteService.selecionarModalidade(calculoFrete, modalidadeEfetiva);
+
+        pedido.setSubtotalItens(subtotalItens);
+        pedido.setModalidadeFrete(modalidadeEfetiva);
+        pedido.setValorFrete(opcaoFrete.valor());
+        pedido.setPrazoEntregaDias(opcaoFrete.prazoDiasUteis());
+        pedido.setValorDesconto(0.0);
+        pedido.setCupom(null);
+        pedido.setCupomCodigo(null);
+
+        CupomServiceInterface.ResultadoAplicacaoCupom resultadoCupom = null;
+        if (codigoCupom != null && !codigoCupom.isBlank()) {
+            resultadoCupom = cupomService.validarECalcularParaPedido(
+                    codigoCupom,
+                    usuario,
+                    subtotalItens,
+                    calculoFrete,
+                    modalidadeEfetiva,
+                    true);
+            pedido.setCupom(resultadoCupom.cupom());
+            pedido.setCupomCodigo(resultadoCupom.cupom().getCodigo());
+            pedido.setValorDesconto(resultadoCupom.valorDesconto());
+        }
+
+        pedido.calcularValorTotal();
         pedido.setStatusPedido(StatusPedido.PENDENTE);
         pedido.setDataPedido(agora);
         pedido.setExpiraEm(agora.plusHours(24));
@@ -129,6 +191,14 @@ public class PedidoService implements PedidoServiceInterface {
         pedido.setEstadoEntrega(enderecoEntrega.getCidade().getEstado().getNome());
         pedido.setCepEntrega(enderecoEntrega.getCep());
         pedidoRepository.persist(pedido);
+
+        if (resultadoCupom != null) {
+            cupomService.registrarUsoNoPedido(
+                    resultadoCupom.cupom(),
+                    usuario,
+                    pedido,
+                    resultadoCupom.valorDesconto());
+        }
 
         if (usuario.getEmail() != null && !usuario.getEmail().isBlank()) {
             emailNotificacaoEvent.fire(new EmailNotificacaoEvent(
@@ -329,6 +399,7 @@ public class PedidoService implements PedidoServiceInterface {
 
         pedido.setStatusPedido(StatusPedido.CANCELADO);
         pedidoRepository.persist(pedido);
+        cupomService.estornarUsoPorPedido(pedido.getId());
         inicializarAssociacoes(pedido);
 
         estornoEstoqueEvent.fire(new EstornoEstoqueEvent(
@@ -371,6 +442,7 @@ public class PedidoService implements PedidoServiceInterface {
         String motivo = "Prazo de 24 horas para pagamento expirado";
         pedido.setStatusPedido(StatusPedido.CANCELADO);
         pedidoRepository.persist(pedido);
+        cupomService.estornarUsoPorPedido(pedido.getId());
         inicializarAssociacoes(pedido);
 
         estornoEstoqueEvent.fire(new EstornoEstoqueEvent(

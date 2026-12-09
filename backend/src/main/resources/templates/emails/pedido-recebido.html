@@ -36,6 +36,24 @@
       <td align="right" style="padding:10px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;color:#17211b;border-bottom:1px solid #e3e9e3;">{item.subtotal}</td>
     </tr>
     {/for}
+    {#if subtotalItensFormatado??}
+    <tr>
+      <td colspan="2" align="right" style="padding:8px 12px;font-size:13px;color:#4a574e;border-bottom:1px solid #edf0ed;">Subtotal dos itens</td>
+      <td align="right" style="padding:8px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;color:#17211b;border-bottom:1px solid #edf0ed;">{subtotalItensFormatado}</td>
+    </tr>
+    {/if}
+    {#if valorDescontoFormatado??}
+    <tr>
+      <td colspan="2" align="right" style="padding:8px 12px;font-size:13px;color:#3f6a1e;border-bottom:1px solid #edf0ed;">Desconto{#if cupomCodigo??} ({cupomCodigo}){/if}</td>
+      <td align="right" style="padding:8px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;font-weight:600;color:#3f6a1e;border-bottom:1px solid #edf0ed;">-{valorDescontoFormatado}</td>
+    </tr>
+    {/if}
+    {#if valorFreteFormatado??}
+    <tr>
+      <td colspan="2" align="right" style="padding:8px 12px;font-size:13px;color:#4a574e;border-bottom:1px solid #edf0ed;">{rotuloFrete}</td>
+      <td align="right" style="padding:8px 12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;color:#17211b;border-bottom:1px solid #edf0ed;">{valorFreteFormatado}</td>
+    </tr>
+    {/if}
     <tr>
       <td colspan="2" align="right" style="padding:12px;font-size:14px;font-weight:700;color:#17211b;">Total do pedido</td>
       <td align="right" style="padding:12px;font-family:'JetBrains Mono',Consolas,monospace;font-size:15px;font-weight:700;color:#3f6a1e;">{valorTotalFormatado}</td>

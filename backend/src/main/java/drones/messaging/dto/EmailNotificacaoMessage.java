@@ -20,7 +20,13 @@ public record EmailNotificacaoMessage(
         String motivo,
         String prazoPagamento,
         String linkAcao,
-        String tokenRecuperacao) {
+        String tokenRecuperacao,
+        Double subtotalItens,
+        Double valorDesconto,
+        String cupomCodigo,
+        Double valorFrete,
+        String modalidadeFrete,
+        Integer prazoEntregaDias) {
 
     public static EmailNotificacaoMessage pedidoRecebido(
             String destinatario,
@@ -32,6 +38,28 @@ public record EmailNotificacaoMessage(
             List<ItemEmailDTO> itens,
             String prazoPagamento,
             String linkAcao) {
+        return pedidoRecebido(
+                destinatario, nomeDestinatario, pedidoId, valorTotal, metodoPagamento,
+                enderecoResumo, itens, prazoPagamento, linkAcao,
+                null, null, null, null, null, null);
+    }
+
+    public static EmailNotificacaoMessage pedidoRecebido(
+            String destinatario,
+            String nomeDestinatario,
+            Long pedidoId,
+            Double valorTotal,
+            String metodoPagamento,
+            String enderecoResumo,
+            List<ItemEmailDTO> itens,
+            String prazoPagamento,
+            String linkAcao,
+            Double subtotalItens,
+            Double valorDesconto,
+            String cupomCodigo,
+            Double valorFrete,
+            String modalidadeFrete,
+            Integer prazoEntregaDias) {
         return new EmailNotificacaoMessage(
                 UUID.randomUUID().toString(),
                 TipoEmailNotificacao.PEDIDO_RECEBIDO,
@@ -46,7 +74,13 @@ public record EmailNotificacaoMessage(
                 null,
                 prazoPagamento,
                 linkAcao,
-                null);
+                null,
+                subtotalItens,
+                valorDesconto,
+                cupomCodigo,
+                valorFrete,
+                modalidadeFrete,
+                prazoEntregaDias);
     }
 
     public static EmailNotificacaoMessage pedidoConfirmado(
@@ -58,6 +92,27 @@ public record EmailNotificacaoMessage(
             String enderecoResumo,
             List<ItemEmailDTO> itens,
             String linkAcao) {
+        return pedidoConfirmado(
+                destinatario, nomeDestinatario, pedidoId, valorTotal, metodoPagamento,
+                enderecoResumo, itens, linkAcao,
+                null, null, null, null, null, null);
+    }
+
+    public static EmailNotificacaoMessage pedidoConfirmado(
+            String destinatario,
+            String nomeDestinatario,
+            Long pedidoId,
+            Double valorTotal,
+            String metodoPagamento,
+            String enderecoResumo,
+            List<ItemEmailDTO> itens,
+            String linkAcao,
+            Double subtotalItens,
+            Double valorDesconto,
+            String cupomCodigo,
+            Double valorFrete,
+            String modalidadeFrete,
+            Integer prazoEntregaDias) {
         return new EmailNotificacaoMessage(
                 UUID.randomUUID().toString(),
                 TipoEmailNotificacao.PEDIDO_CONFIRMADO,
@@ -72,7 +127,13 @@ public record EmailNotificacaoMessage(
                 null,
                 null,
                 linkAcao,
-                null);
+                null,
+                subtotalItens,
+                valorDesconto,
+                cupomCodigo,
+                valorFrete,
+                modalidadeFrete,
+                prazoEntregaDias);
     }
 
     public static EmailNotificacaoMessage pagamentoRecusado(
@@ -98,6 +159,12 @@ public record EmailNotificacaoMessage(
                 motivo,
                 prazoPagamento,
                 linkAcao,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -122,6 +189,12 @@ public record EmailNotificacaoMessage(
                 null,
                 null,
                 linkAcao,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -145,6 +218,12 @@ public record EmailNotificacaoMessage(
                 null,
                 null,
                 linkAcao,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -169,6 +248,12 @@ public record EmailNotificacaoMessage(
                 motivo,
                 null,
                 linkAcao,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null);
     }
 
@@ -191,6 +276,12 @@ public record EmailNotificacaoMessage(
                 null,
                 null,
                 linkAcao,
-                tokenRecuperacao);
+                tokenRecuperacao,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 }

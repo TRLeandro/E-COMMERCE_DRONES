@@ -76,9 +76,16 @@ public class PedidoMapper {
                 : List.of();
         PagamentoResumoResponseDTO ultimo = pagamentosDto.isEmpty() ? null : pagamentosDto.get(0);
 
+        double subtotalExibicao = pedido.getSubtotalItens() > 0 ? pedido.getSubtotalItens() : pedido.getValorTotal();
         return new PedidoResponseDTO(
                 pedido.getId(),
                 pedido.getDataPedido(),
+                subtotalExibicao,
+                pedido.getValorDesconto(),
+                pedido.getCupomCodigo(),
+                pedido.getModalidadeFrete() != null ? pedido.getModalidadeFrete().name() : null,
+                pedido.getValorFrete(),
+                pedido.getPrazoEntregaDias(),
                 pedido.getValorTotal(),
                 pedido.getStatusPedido() != null ? pedido.getStatusPedido().name() : null,
                 pedido.getUsuario() != null ? pedido.getUsuario().getId() : null,
@@ -110,9 +117,16 @@ public class PedidoMapper {
 
     public static PedidoResponseAnaliseAdminDTO toResponseAnaliseAdminDTO(Pedido pedido) {
         PagamentoResumoResponseDTO ultimo = toPagamentoResumoDTO(pedido.getUltimoPagamento());
+        double subtotalExibicao = pedido.getSubtotalItens() > 0 ? pedido.getSubtotalItens() : pedido.getValorTotal();
         return new PedidoResponseAnaliseAdminDTO(
                 pedido.getId(),
                 pedido.getDataPedido(),
+                subtotalExibicao,
+                pedido.getValorDesconto(),
+                pedido.getCupomCodigo(),
+                pedido.getModalidadeFrete() != null ? pedido.getModalidadeFrete().name() : null,
+                pedido.getValorFrete(),
+                pedido.getPrazoEntregaDias(),
                 pedido.getValorTotal(),
                 pedido.getStatusPedido() != null ? pedido.getStatusPedido().name() : null,
                 pedido.getItens() != null

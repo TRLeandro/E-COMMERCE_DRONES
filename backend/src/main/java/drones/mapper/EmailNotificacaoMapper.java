@@ -29,7 +29,13 @@ public final class EmailNotificacaoMapper {
                 resumirEndereco(pedido),
                 mapearItens(pedido.getItens()),
                 prazoPagamento,
-                linkAcao);
+                linkAcao,
+                pedido.getSubtotalItens(),
+                pedido.getValorDesconto(),
+                pedido.getCupomCodigo(),
+                pedido.getValorFrete(),
+                pedido.getModalidadeFrete() != null ? pedido.getModalidadeFrete().name() : null,
+                pedido.getPrazoEntregaDias());
     }
 
     public static EmailNotificacaoMessage paraPedidoConfirmado(
@@ -44,7 +50,13 @@ public final class EmailNotificacaoMapper {
                 metodoPagamento,
                 resumirEndereco(pedido),
                 mapearItens(pedido.getItens()),
-                linkAcao);
+                linkAcao,
+                pedido.getSubtotalItens(),
+                pedido.getValorDesconto(),
+                pedido.getCupomCodigo(),
+                pedido.getValorFrete(),
+                pedido.getModalidadeFrete() != null ? pedido.getModalidadeFrete().name() : null,
+                pedido.getPrazoEntregaDias());
     }
 
     public static EmailNotificacaoMessage paraPedidoCancelado(
