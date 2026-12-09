@@ -11,6 +11,10 @@ import { Drone, DroneImagem } from '../../../../core/models/drone/Drone';
 import { DroneService } from '../../../../core/services/DroneService';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import {
+  DroneImagemCropDialogComponent,
+  ResultadoRecorteImagem,
+} from '../drone-imagem-crop-dialog/drone-imagem-crop-dialog';
+import {
   formatarAlcance,
   formatarNumero,
   formatarPreco,
@@ -202,6 +206,42 @@ export class DroneImagemDialog implements OnInit, OnDestroy {
     this.limparSelecao();
     this.mensagemErro = '';
     this.changeDetector.markForCheck();
+  }
+
+  abrirRecorteImagem(): void {
+    if (!this.arquivoSelecionado || this.enviando) {
+      return;
+    }
+
+    const dialogRef = this.dialog.open(DroneImagemCropDialogComponent, {
+      width: 'min(94vw, 820px)',
+      maxWidth: '94vw',
+      data: {
+        arquivo: this.arquivoSelecionado,
+        nomeDrone: this.droneAtual.nome,
+      },
+    });
+
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((resultado?: ResultadoRecorteImagem) => {
+        if (!resultado?.arquivo) {
+          return;
+        }
+
+        this.revogarPreviewUrl();
+        this.arquivoSelecionado = resultado.arquivo;
+        this.previewUrl = this.criarPreviewUrl(resultado.arquivo);
+        this.previewDimensoes = {
+          largura: resultado.largura,
+          altura: resultado.altura,
+        };
+        this.miniaturaSelecionadaId = 'nova';
+        this.mensagemErro = '';
+        this.mensagemSucesso = '';
+        this.changeDetector.markForCheck();
+      });
   }
 
   alternarModoPrevia(modo: ModoPreviaLoja): void {

@@ -1,8 +1,8 @@
 import { CommonModule, Location } from '@angular/common';
 import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { Subscription, concatMap, from, last, tap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,7 @@ import { AdminPageHeader } from '../admin-page-header/admin-page-header';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,12 +22,31 @@ import { MarcaService } from '../../../../core/services/MarcaService';
 import { ModeloService } from '../../../../core/services/ModeloService';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 
-
 import { Camera } from '../../../../core/models/camera/Camera';
+import { Drone, DroneImagem } from '../../../../core/models/drone/Drone';
 import { Fornecedor } from '../../../../core/models/fornecedor/FornecedorRequest';
 import { Marca } from '../../../../core/models/marca/Marca';
 import { Modelo } from '../../../../core/models/modelo/Modelo';
 import { MatStep, MatStepper, MatStepperModule } from '@angular/material/stepper';
+import {
+  DroneImagemCropDialogComponent,
+  ResultadoRecorteImagem,
+} from '../drone-imagem-crop-dialog/drone-imagem-crop-dialog';
+import {
+  DroneLojaPreviewComponent,
+  PreviewLojaImagem,
+} from '../drone-loja-preview/drone-loja-preview';
+
+const MAXIMO_DE_IMAGENS = 5;
+const TAMANHO_MAXIMO_IMAGEM = 8 * 1024 * 1024;
+const TIPOS_DE_IMAGEM = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+export interface ImagemPendenteCadastro {
+  idLocal: string;
+  arquivo: File;
+  previewUrl: string;
+  principal: boolean;
+}
 
 
 @Component({
@@ -38,12 +58,14 @@ import { MatStep, MatStepper, MatStepperModule } from '@angular/material/stepper
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
     MatIconModule,
     MatSnackBarModule,
     MatCheckboxModule,
     MatDialogModule,
     MatStepperModule,
+    DroneLojaPreviewComponent,
   ],
   providers: [{ provide: STEPPER_GLOBAL_OPTIONS, useValue: { showError: true } }],
   selector: 'app-drone-form',
@@ -51,10 +73,11 @@ import { MatStep, MatStepper, MatStepperModule } from '@angular/material/stepper
   templateUrl: './drone-form.html',
 
 })
-export class DroneForm implements OnInit {
+export class DroneForm implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   readonly form: FormGroup;
+  readonly maxImagens = MAXIMO_DE_IMAGENS;
   readonly etapasMeta: readonly { indice: number; titulo: string; campos: readonly string[] }[] = [
     {
       indice: 0,
@@ -73,6 +96,11 @@ export class DroneForm implements OnInit {
     },
     {
       indice: 3,
+      titulo: 'Fotos e prévia',
+      campos: [],
+    },
+    {
+      indice: 4,
       titulo: 'Recursos e revisão',
       campos: ['possuiGPS', 'comControleRemoto', 'controladoPorAplicativo', 'ativa'],
     },
@@ -82,7 +110,15 @@ export class DroneForm implements OnInit {
   fornecedores: Fornecedor[] = [];
   marcas: Marca[] = [];
   modelos: Modelo[] = [];
+  imagensSalvas: DroneImagem[] = [];
+  imagensPendentes: ImagemPendenteCadastro[] = [];
+  arrastandoArquivos = false;
+  mensagemErroImagens = '';
+  imagemExcluindoId: number | null = null;
+  progressoUpload: { atual: number; total: number } | null = null;
+  droneEditando: Drone | null = null;
   salvando = false;
+  private proximoIdLocal = 1;
   private modelosSub?: Subscription;
   private readonly location = inject(Location);
 
@@ -168,13 +204,19 @@ export class DroneForm implements OnInit {
         }
       });
 
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
+
     this.carregarMarcas();
     this.carregarCameras();
     this.carregarFornecedores();
 
-    const drone = this.activatedRoute.snapshot.data['drone'];
+    const drone = this.activatedRoute.snapshot.data['drone'] as Drone | undefined;
 
     if (drone) {
+      this.droneEditando = drone;
+      this.imagensSalvas = [...(drone.imagens ?? [])].sort((a, b) => a.ordem - b.ordem);
       const marcaIdInicial = drone.marca?.id ?? null;
       const modeloIdInicial = drone.modelo?.id ?? null;
 
@@ -193,6 +235,294 @@ export class DroneForm implements OnInit {
         this.carregarModelosPorMarca(marcaIdInicial, modeloIdInicial);
       }
     }
+  }
+
+  ngOnDestroy(): void {
+    for (const item of this.imagensPendentes) {
+      this.revogarPreviewUrl(item.previewUrl);
+    }
+    this.imagensPendentes = [];
+  }
+
+  get totalImagens(): number {
+    return this.imagensSalvas.length + this.imagensPendentes.length;
+  }
+
+  get vagasRestantesImagens(): number {
+    return Math.max(0, MAXIMO_DE_IMAGENS - this.totalImagens);
+  }
+
+  get nomeMarcaSelecionada(): string {
+    const marcaId = this.form.controls['marcaId'].value;
+    return this.marcas.find((m) => m.id === marcaId)?.nome ?? this.droneEditando?.marca?.nome ?? '';
+  }
+
+  get nomeModeloSelecionado(): string {
+    const modeloId = this.form.controls['modeloId'].value;
+    return this.modelos.find((m) => m.id === modeloId)?.nome ?? this.droneEditando?.modelo?.nome ?? '';
+  }
+
+  get imagensPreviaLoja(): PreviewLojaImagem[] {
+    const nomeAtual = (this.form.controls['nome'].value as string) || 'Drone';
+    const haCapaPendente = this.imagensPendentes.some((item) => item.principal);
+
+    const salvas: PreviewLojaImagem[] = [...this.imagensSalvas]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((imagem, indice) => ({
+        chave: `salva-${imagem.id}`,
+        url: this.obterUrlImagemSalva(imagem),
+        alt: `${nomeAtual} - foto salva ${indice + 1}`,
+        principal: imagem.principal && !haCapaPendente,
+        nova: false,
+      }));
+
+    const pendentes: PreviewLojaImagem[] = this.imagensPendentes.map((item, indice) => ({
+      chave: `nova-${item.idLocal}`,
+      url: item.previewUrl,
+      alt: `${nomeAtual} - nova foto ${indice + 1}`,
+      principal: item.principal,
+      nova: true,
+      nomeArquivo: item.arquivo.name,
+      tamanhoBytes: item.arquivo.size,
+    }));
+
+    return [...salvas, ...pendentes];
+  }
+
+  aoSelecionarArquivos(evento: Event): void {
+    const input = evento.target as HTMLInputElement | null;
+    const arquivos = input?.files ? Array.from(input.files) : [];
+    if (input) {
+      input.value = '';
+    }
+    if (arquivos.length > 0) {
+      this.adicionarArquivos(arquivos);
+    }
+  }
+
+  aoArrastarSobre(evento: DragEvent): void {
+    evento.preventDefault();
+    if (this.salvando || this.totalImagens >= MAXIMO_DE_IMAGENS) {
+      return;
+    }
+    this.arrastandoArquivos = true;
+    this.cdr.markForCheck();
+  }
+
+  aoSairDaAreaDeUpload(evento: DragEvent): void {
+    evento.preventDefault();
+    this.arrastandoArquivos = false;
+    this.cdr.markForCheck();
+  }
+
+  aoSoltarArquivos(evento: DragEvent): void {
+    evento.preventDefault();
+    this.arrastandoArquivos = false;
+    if (this.salvando) {
+      this.cdr.markForCheck();
+      return;
+    }
+    const arquivos = evento.dataTransfer?.files ? Array.from(evento.dataTransfer.files) : [];
+    this.adicionarArquivos(arquivos);
+  }
+
+  adicionarArquivos(arquivos: File[]): void {
+    this.mensagemErroImagens = '';
+    if (arquivos.length === 0) {
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const erros: string[] = [];
+    for (const arquivo of arquivos) {
+      if (this.totalImagens >= MAXIMO_DE_IMAGENS) {
+        erros.push(`Limite máximo de ${MAXIMO_DE_IMAGENS} fotos por drone atingido.`);
+        break;
+      }
+      if (!TIPOS_DE_IMAGEM.includes(arquivo.type)) {
+        erros.push(`"${arquivo.name}" tem formato inválido. Use JPEG, PNG, GIF ou WebP.`);
+        continue;
+      }
+      if (arquivo.size > TAMANHO_MAXIMO_IMAGEM) {
+        erros.push(`"${arquivo.name}" excede o tamanho máximo de 8 MB.`);
+        continue;
+      }
+
+      const previewUrl = this.criarPreviewUrl(arquivo);
+      if (!previewUrl) {
+        erros.push(`Não foi possível gerar a prévia de "${arquivo.name}".`);
+        continue;
+      }
+
+      const jaTemCapa =
+        this.imagensSalvas.some((img) => img.principal) ||
+        this.imagensPendentes.some((item) => item.principal);
+
+      this.imagensPendentes = [
+        ...this.imagensPendentes,
+        {
+          idLocal: `img-${this.proximoIdLocal++}`,
+          arquivo,
+          previewUrl,
+          principal: !jaTemCapa,
+        },
+      ];
+    }
+
+    if (erros.length > 0) {
+      this.mensagemErroImagens = erros[0];
+    }
+    this.cdr.markForCheck();
+  }
+
+  definirCapaPendente(idLocal: string): void {
+    this.imagensPendentes = this.imagensPendentes.map((item) => ({
+      ...item,
+      principal: item.idLocal === idLocal,
+    }));
+    this.cdr.markForCheck();
+  }
+
+  moverImagemPendente(idLocal: string, direcao: -1 | 1): void {
+    const indice = this.imagensPendentes.findIndex((item) => item.idLocal === idLocal);
+    const destino = indice + direcao;
+    if (indice < 0 || destino < 0 || destino >= this.imagensPendentes.length) {
+      return;
+    }
+
+    const copia = [...this.imagensPendentes];
+    const [movido] = copia.splice(indice, 1);
+    copia.splice(destino, 0, movido);
+    this.imagensPendentes = copia;
+    this.cdr.markForCheck();
+  }
+
+  removerImagemPendente(idLocal: string): void {
+    const alvo = this.imagensPendentes.find((item) => item.idLocal === idLocal);
+    if (!alvo) {
+      return;
+    }
+
+    this.revogarPreviewUrl(alvo.previewUrl);
+    this.imagensPendentes = this.imagensPendentes.filter((item) => item.idLocal !== idLocal);
+
+    const aindaTemCapa =
+      this.imagensSalvas.some((img) => img.principal) ||
+      this.imagensPendentes.some((item) => item.principal);
+
+    if (!aindaTemCapa && this.imagensPendentes.length > 0) {
+      this.imagensPendentes = this.imagensPendentes.map((item, indice) => ({
+        ...item,
+        principal: indice === 0,
+      }));
+    }
+
+    this.mensagemErroImagens = '';
+    this.cdr.markForCheck();
+  }
+
+  abrirRecorteImagemPendente(item: ImagemPendenteCadastro): void {
+    if (this.salvando) {
+      return;
+    }
+
+    const dialogRef = this.dialog.open(DroneImagemCropDialogComponent, {
+      width: 'min(94vw, 820px)',
+      maxWidth: '94vw',
+      data: {
+        arquivo: item.arquivo,
+        nomeDrone: (this.form.controls['nome'].value as string) || '',
+      },
+    });
+
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((resultado?: ResultadoRecorteImagem) => {
+        if (!resultado?.arquivo) {
+          return;
+        }
+
+        const novaUrl = this.criarPreviewUrl(resultado.arquivo);
+        if (!novaUrl) {
+          this.mensagemErroImagens = 'Não foi possível atualizar a prévia após o recorte.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        this.revogarPreviewUrl(item.previewUrl);
+        this.imagensPendentes = this.imagensPendentes.map((atual) =>
+          atual.idLocal === item.idLocal
+            ? { ...atual, arquivo: resultado.arquivo, previewUrl: novaUrl }
+            : atual,
+        );
+        this.mensagemErroImagens = '';
+        this.cdr.markForCheck();
+      });
+  }
+
+  excluirImagemSalva(imagem: DroneImagem): void {
+    const droneId = this.form.controls['id'].value as number | null;
+    if (!droneId || this.salvando || this.imagemExcluindoId !== null) {
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        titulo: 'Remover imagem',
+        mensagem: 'Deseja realmente remover esta imagem do drone?',
+      },
+    });
+
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmado) => {
+        if (!confirmado || this.imagemExcluindoId !== null) {
+          return;
+        }
+
+        this.imagemExcluindoId = imagem.id;
+        this.mensagemErroImagens = '';
+        this.cdr.markForCheck();
+
+        this.droneService
+          .excluirImagem(droneId, imagem.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.imagensSalvas = this.imagensSalvas.filter((atual) => atual.id !== imagem.id);
+              const aindaTemCapa =
+                this.imagensSalvas.some((img) => img.principal) ||
+                this.imagensPendentes.some((item) => item.principal);
+              if (!aindaTemCapa && this.imagensPendentes.length > 0) {
+                this.imagensPendentes = this.imagensPendentes.map((item, indice) => ({
+                  ...item,
+                  principal: indice === 0,
+                }));
+              }
+              this.imagemExcluindoId = null;
+              this.cdr.markForCheck();
+            },
+            error: (error) => {
+              console.error('Erro ao excluir imagem do drone:', error);
+              this.mensagemErroImagens = 'Não foi possível remover a imagem salva. Tente novamente.';
+              this.imagemExcluindoId = null;
+              this.cdr.markForCheck();
+            },
+          });
+      });
+  }
+
+  obterUrlImagemSalva(imagem: DroneImagem): string {
+    return this.droneService.obterUrlImagem?.(imagem) ?? imagem.caminho;
+  }
+
+  formatarTamanhoArquivo(bytes: number): string {
+    if (bytes < 1024 * 1024) {
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
 
@@ -304,19 +634,102 @@ export class DroneForm implements OnInit {
       : this.droneService.create(drone);
 
     resultado.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.salvando = false;
-        this.cdr.markForCheck();
-        this.exibirMensagem('Drone salvo com sucesso!');
-        this.router.navigate(['/admin/drones']);
+      next: (droneSalvo) => {
+        if (this.imagensPendentes.length === 0) {
+          this.salvando = false;
+          this.cdr.markForCheck();
+          this.exibirMensagem('Drone salvo com sucesso!');
+          this.router.navigate(['/admin/drones']);
+          return;
+        }
+
+        const droneId = drone.id ?? droneSalvo?.id;
+        if (!droneId) {
+          this.salvando = false;
+          this.mensagemErroImagens = 'Não foi possível identificar o drone salvo para enviar as fotos.';
+          this.cdr.markForCheck();
+          this.exibirMensagem('Erro ao enviar as fotos do drone.');
+          return;
+        }
+
+        if (!drone.id) {
+          this.form.controls['id'].setValue(droneId, { emitEvent: false });
+          this.droneEditando = droneSalvo ?? null;
+        }
+
+        this.enviarImagensPendentes(droneId);
       },
       error: (error) => {
         this.salvando = false;
+        this.progressoUpload = null;
         this.cdr.markForCheck();
         console.error('Erro ao salvar drone:', error);
         this.exibirMensagem('Erro ao salvar o drone.');
       }
     });
+  }
+
+  private enviarImagensPendentes(droneId: number): void {
+    const fila = [...this.imagensPendentes];
+    const ordemBase =
+      this.imagensSalvas.length > 0
+        ? Math.max(...this.imagensSalvas.map((imagem) => imagem.ordem)) + 1
+        : 0;
+
+    from(fila)
+      .pipe(
+        concatMap((item, indice) => {
+          this.progressoUpload = { atual: indice + 1, total: fila.length };
+          this.cdr.markForCheck();
+          return this.droneService.uploadImagem(droneId, item.arquivo, item.principal, ordemBase + indice).pipe(
+            tap((droneAtualizado) => {
+              this.revogarPreviewUrl(item.previewUrl);
+              this.imagensPendentes = this.imagensPendentes.filter((p) => p.idLocal !== item.idLocal);
+              if (droneAtualizado?.imagens) {
+                this.imagensSalvas = [...droneAtualizado.imagens].sort((a, b) => a.ordem - b.ordem);
+              }
+              this.cdr.markForCheck();
+            }),
+          );
+        }),
+        last(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.salvando = false;
+          this.progressoUpload = null;
+          this.mensagemErroImagens = '';
+          this.cdr.markForCheck();
+          this.exibirMensagem('Drone e fotos salvos com sucesso!');
+          this.router.navigate(['/admin/drones']);
+        },
+        error: (error) => {
+          console.error('Erro ao enviar imagens do drone:', error);
+          this.salvando = false;
+          this.progressoUpload = null;
+          this.mensagemErroImagens =
+            error?.error?.detail ||
+            error?.error?.mensagem ||
+            error?.error?.message ||
+            'Não foi possível enviar todas as fotos. Revise e clique em "Salvar drone" novamente.';
+          this.cdr.markForCheck();
+          this.exibirMensagem('Drone salvo, mas houve erro ao enviar uma ou mais fotos.');
+        },
+      });
+  }
+
+  private criarPreviewUrl(arquivo: File): string {
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      return URL.createObjectURL(arquivo);
+    }
+    return '';
+  }
+
+  private revogarPreviewUrl(url: string): void {
+    if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
   }
 
 
