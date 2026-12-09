@@ -159,6 +159,42 @@ package "drones.model.promocao" {
     }
 }
 
+package "drones.model.cupom" {
+    enum TipoDescontoCupom {
+        PERCENTUAL
+        VALOR_FIXO
+        FRETE_GRATIS
+    }
+
+    class Cupom {
+        - id: Long
+        - codigo: String
+        - descricao: String
+        - tipoDesconto: TipoDescontoCupom
+        - valorDesconto: BigDecimal
+        - valorMinimoPedido: BigDecimal
+        - descontoMaximo: BigDecimal
+        - dataInicio: LocalDateTime
+        - dataFim: LocalDateTime
+        - limiteUsosTotal: Integer
+        - usosAtuais: int
+        - limiteUsosPorCliente: Integer
+        - ativo: boolean
+        - versao: Long
+    }
+
+    class CupomUso {
+        - id: Long
+        - cupom: Cupom
+        - usuario: Usuario
+        - pedido: Pedido
+        - valorDescontoAplicado: BigDecimal
+        - usadoEm: LocalDateTime
+        - estornado: boolean
+        - estornadoEm: LocalDateTime
+    }
+}
+
 package "drones.model.pedido" {
     enum StatusPedido {
         PENDENTE
@@ -179,9 +215,21 @@ package "drones.model.pedido" {
         ESTORNADO
     }
 
+    enum ModalidadeFrete {
+        ECONOMICO
+        EXPRESSO
+    }
+
     class Pedido {
         - id: Long
         - dataPedido: LocalDateTime
+        - subtotalItens: double
+        - valorDesconto: double
+        - cupomCodigo: String
+        - cupom: Cupom
+        - modalidadeFrete: ModalidadeFrete
+        - valorFrete: double
+        - prazoEntregaDias: Integer
         - valorTotal: double
         - statusPedido: StatusPedido
         - usuario: Usuario
@@ -272,6 +320,12 @@ Drone "1" <-- "0..*" Favorito : favoritados
 Pedido "1" *-- "1..*" ItemPedido : itens
 Drone "1" <-- "0..*" ItemPedido : produto
 Pedido "1" *-- "0..*" Pagamento : pagamentos
+Pedido "0..*" --> "0..1" Cupom : cupom
+Pedido --> ModalidadeFrete
+Cupom --> TipoDescontoCupom
+Cupom "1" <-- "0..*" CupomUso : usos
+Usuario "1" <-- "0..*" CupomUso : utilizacoes
+Pedido "1" <-- "0..1" CupomUso : usoAplicado
 Pagamento <|-- PagamentoPix
 Pagamento <|-- PagamentoCartao
 Pedido --> StatusPedido
