@@ -1,11 +1,13 @@
 package drones.dto.usuarios;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ClienteRequestSimplesDTO(
      @NotBlank(message = "O login é obrigatório")
     @Size(min = 3, max = 50, message = "O login deve conter entre 3 e 50 caracteres")
+    @Pattern(regexp = "^\\p{L}+$", message = "O login deve conter apenas letras")
     String login,
 
     @NotBlank(message = "A senha é obrigatória")
@@ -13,6 +15,7 @@ public record ClienteRequestSimplesDTO(
     String senha,
 
     @NotBlank(message = "O email é obrigatório")
+    @Email(message = "Email inválido")
     @Pattern(regexp = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", message = "Email inválido")
     String email
 

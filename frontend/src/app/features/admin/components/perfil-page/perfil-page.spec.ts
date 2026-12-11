@@ -109,7 +109,7 @@ describe('PerfilPage', () => {
     await criarComponente();
 
     component.perfilForm.patchValue({
-      nomeCompleto: 'A',
+      nomeCompleto: 'Ana1',
       cpf: '123',
       telefone: '999',
     });
@@ -117,13 +117,13 @@ describe('PerfilPage', () => {
     fixture.detectChanges();
 
     expect(component.perfilForm.invalid).toBe(true);
-    expect(component.perfilForm.controls.nomeCompleto.hasError('minlength')).toBe(true);
+    expect(component.perfilForm.controls.nomeCompleto.hasError('pattern')).toBe(true);
     expect(component.perfilForm.controls.cpf.hasError('pattern')).toBe(true);
     expect(component.perfilForm.controls.telefone.hasError('pattern')).toBe(true);
     expect(perfilServiceMock.atualizarPerfil).not.toHaveBeenCalled();
 
     const textoDom = fixture.nativeElement.textContent as string;
-    expect(textoDom).toContain('O nome deve ter entre 2 e 120 caracteres.');
+    expect(textoDom).toContain('Use apenas letras e espaços.');
     expect(textoDom).toContain('Informe um CPF com 11 dígitos.');
     expect(textoDom).toContain('Informe um telefone válido com DDD.');
   });

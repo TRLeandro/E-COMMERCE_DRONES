@@ -90,6 +90,7 @@ describe('Carrinho (Frete e Cupons no Checkout)', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('skyline.carrinho');
+    localStorage.removeItem('skyline.carrinho:visitante');
     freteService.calcular.mockClear();
     cupomService.validar.mockReset();
     checkoutApi.finalizar.mockClear();

@@ -185,6 +185,16 @@ export class Home implements OnInit {
   readonly mensagemComparacao = signal('');
 
   adicionarAoCarrinho(drone: Drone): void {
+    const jaAdicionado = this.carrinho.contem(drone.id);
+    if (jaAdicionado) {
+      this.carrinho.remover(drone.id);
+      this.mensagensCarrinho.update((mensagens) => ({
+        ...mensagens,
+        [drone.id]: `${drone.nome} foi removido do carrinho.`,
+      }));
+      return;
+    }
+
     const resultado = this.carrinho.adicionar(drone);
     this.mensagensCarrinho.update((mensagens) => ({
       ...mensagens,

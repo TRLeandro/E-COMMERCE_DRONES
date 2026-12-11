@@ -165,6 +165,15 @@
   background: var(--color-ink-soft);
 }
 
+.favorite-details button.favorite-cart-btn.adicionado {
+  background: var(--color-leaf);
+  color: #fff;
+}
+
+.favorite-details button.favorite-cart-btn.adicionado:hover:not(:disabled) {
+  background: var(--color-leaf-deep);
+}
+
 .favorite-details button:disabled,
 .favorites-pagination button:disabled {
   cursor: not-allowed;

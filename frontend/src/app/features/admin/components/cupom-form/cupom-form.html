@@ -51,6 +51,9 @@
         <mat-form-field appearance="outline" class="md:col-span-2">
           <mat-label>Descrição (opcional)</mat-label>
           <input matInput formControlName="descricao" placeholder="Ex.: 10% de desconto na primeira missão" />
+          @if (form.controls['descricao'].hasError('maxlength')) {
+            <mat-error>A descrição deve ter no máximo 255 caracteres.</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -81,12 +84,18 @@
           <mat-form-field appearance="outline">
             <mat-label>Teto máximo (R$, opcional)</mat-label>
             <input matInput type="number" step="0.01" formControlName="descontoMaximo" placeholder="Sem limite" />
+            @if (form.controls['descontoMaximo'].hasError('min')) {
+              <mat-error>O teto máximo deve ser maior que zero.</mat-error>
+            }
           </mat-form-field>
         }
 
         <mat-form-field appearance="outline">
           <mat-label>Valor mínimo do pedido (R$)</mat-label>
           <input matInput type="number" step="0.01" formControlName="valorMinimoPedido" placeholder="Opcional" />
+          @if (form.controls['valorMinimoPedido'].hasError('min')) {
+            <mat-error>O valor mínimo não pode ser negativo.</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -110,11 +119,17 @@
         <mat-form-field appearance="outline">
           <mat-label>Limite total de usos (opcional)</mat-label>
           <input matInput type="number" formControlName="limiteUsosTotal" placeholder="Ilimitado" />
+          @if (form.controls['limiteUsosTotal'].hasError('min')) {
+            <mat-error>O limite total deve ser pelo menos 1.</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline">
           <mat-label>Limite por cliente (opcional)</mat-label>
           <input matInput type="number" formControlName="limiteUsosPorCliente" placeholder="Ilimitado" />
+          @if (form.controls['limiteUsosPorCliente'].hasError('min')) {
+            <mat-error>O limite por cliente deve ser pelo menos 1.</mat-error>
+          }
         </mat-form-field>
       </div>
 

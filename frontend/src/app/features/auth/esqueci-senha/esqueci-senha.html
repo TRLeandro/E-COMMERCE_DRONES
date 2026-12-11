@@ -28,10 +28,8 @@
             {{ form.controls.email.getError('serverError') }}
           } @else if (form.controls.email.hasError('required')) {
             Informe seu e-mail.
-          } @else if (form.controls.email.hasError('email')) {
+          } @else if (form.controls.email.hasError('email') || form.controls.email.hasError('pattern')) {
             Informe um e-mail válido.
-          } @else if (form.controls.email.hasError('maxlength')) {
-            O e-mail deve ter no máximo 254 caracteres.
           }
         }
       </p>

@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
 import { EcommerceCatalogSearchService } from '../../../../core/services/EcommerceCatalogSearchService';
+import { CarrinhoService } from '../../../../core/services/CarrinhoService';
+import { Drone } from '../../../../core/models/drone/Drone';
 import { EcommerceLayout } from './ecommerce-layout';
 
 function token(claims: Record<string, unknown>): string {
@@ -138,5 +140,47 @@ describe('EcommerceLayout', () => {
 
     expect(header.querySelector('#mobile-store-drawer')).toBeNull();
     expect(document.activeElement).toBe(menuToggle);
+  });
+
+  it('abre o carrinho lateral ao adicionar produto e permite ajustar, remover e ir para pagamento', async () => {
+    const header = await criar(null);
+    const carrinho = TestBed.inject(CarrinhoService);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const drone = Object.assign(new Drone(), {
+      id: 31,
+      nome: 'Drone lateral',
+      preco: 1250,
+      quantidadeDisponivel: 3,
+      imagens: [],
+    });
+
+    expect(carrinho.adicionar(drone)).toBe('adicionado');
+    fixture.detectChanges();
+
+    const drawer = header.querySelector('[role="dialog"][aria-labelledby="cart-drawer-title"]') as HTMLElement;
+    expect(drawer).not.toBeNull();
+    expect(drawer.textContent).toContain('Drone lateral');
+    expect(drawer.textContent?.replace(/\u00a0/g, ' ')).toContain('R$ 1.250,00');
+
+    const aumentar = drawer.querySelector('[aria-label="Aumentar quantidade de Drone lateral"]') as HTMLButtonElement;
+    aumentar.click();
+    fixture.detectChanges();
+    expect(carrinho.itens()[0].quantidade).toBe(2);
+    expect(drawer.textContent?.replace(/\u00a0/g, ' ')).toContain('R$ 2.500,00');
+
+    const remover = drawer.querySelector('[aria-label="Remover Drone lateral do carrinho"]') as HTMLButtonElement;
+    remover.click();
+    fixture.detectChanges();
+    expect(carrinho.itens()).toEqual([]);
+
+    carrinho.adicionar(drone);
+    fixture.detectChanges();
+    const pagamentoButton = Array.from(header.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.includes('Ir para o pagamento')) as HTMLButtonElement;
+    pagamentoButton.click();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/carrinho']);
+    expect(carrinho.drawerAberto()).toBe(false);
   });
 });

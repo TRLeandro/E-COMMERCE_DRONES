@@ -20,6 +20,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CupomRequest, TipoDescontoCupom } from '../../../../core/models/cupom/Cupom';
 import { CupomService } from '../../../../core/services/CupomService';
 import { extrairMensagemErroApi } from '../../../../shared/utils/pedido-helpers';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 import { AdminPageHeader } from '../admin-page-header/admin-page-header';
 
 function validarIntervaloCupom(control: AbstractControl): ValidationErrors | null {
@@ -65,7 +66,7 @@ export class CupomForm implements OnInit {
           Validators.required,
           Validators.minLength(3),
           Validators.maxLength(40),
-          Validators.pattern(/^[A-Za-z0-9_-]+$/),
+          backendFormValidators.codigoCupom,
         ],
       ],
       descricao: ['', [Validators.maxLength(255)]],

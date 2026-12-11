@@ -47,7 +47,7 @@ export class AlterarSenhaPage {
         '',
         [
           Validators.required,
-          Validators.maxLength(100)
+          Validators.minLength(6)
         ]
       ],
 
@@ -55,16 +55,14 @@ export class AlterarSenhaPage {
         '',
         [
           Validators.required,
-          Validators.minLength(6),
-          Validators.maxLength(100)
+          Validators.minLength(6)
         ]
       ],
 
       confirmarSenha: [
         '',
         [
-          Validators.required,
-          Validators.maxLength(100)
+          Validators.required
         ]
       ]
     },

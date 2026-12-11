@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth/AuthService';
+import { backendFormValidators } from '../../../shared/utils/backend-form-validation';
 import { AuthShell } from '../auth-shell/auth-shell';
 
 type CampoCadastro = 'login' | 'email' | 'senha';
@@ -26,9 +27,14 @@ export class Register {
   readonly erro = signal<string | null>(null);
 
   form = this.fb.group({
-    login: ['', [Validators.required, Validators.pattern(/^\S+$/), Validators.minLength(3), Validators.maxLength(40)]],
-    senha: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    login: ['', [
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(50),
+      backendFormValidators.loginAlfabetico,
+    ]],
+    senha: ['', [Validators.required, Validators.minLength(6)]],
+    email: ['', [Validators.required, backendFormValidators.email]],
   });
 
   register(): void {

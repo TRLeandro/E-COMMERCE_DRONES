@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Drone } from '../models/drone/Drone';
 import { CarrinhoService } from './CarrinhoService';
+import { AuthService } from './auth/AuthService';
 
 function criarDrone(id: number, preco: number, estoque: number): Drone {
   return Object.assign(new Drone(), {
@@ -14,10 +16,17 @@ function criarDrone(id: number, preco: number, estoque: number): Drone {
 
 describe('CarrinhoService', () => {
   let service: CarrinhoService;
+  const usuario = signal<string | null>(null);
 
   beforeEach(() => {
     localStorage.removeItem('skyline.carrinho');
-    TestBed.configureTestingModule({});
+    localStorage.removeItem('skyline.carrinho:visitante');
+    localStorage.removeItem('skyline.carrinho:usuario-a');
+    localStorage.removeItem('skyline.carrinho:usuario-b');
+    usuario.set(null);
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthService, useValue: { usuario } }],
+    });
     service = TestBed.inject(CarrinhoService);
   });
 
@@ -29,9 +38,9 @@ describe('CarrinhoService', () => {
     expect(service.quantidadeItens()).toBe(3);
     expect(service.subtotal()).toBe(4800);
     expect(service.itens()[0]).toMatchObject({ quantidade: 2, preco: 1300 });
-    expect(JSON.parse(localStorage.getItem('skyline.carrinho') ?? '[]')).toHaveLength(2);
+    expect(JSON.parse(localStorage.getItem('skyline.carrinho:visitante') ?? '[]')).toHaveLength(2);
 
-    const restored = new CarrinhoService();
+    const restored = TestBed.runInInjectionContext(() => new CarrinhoService());
     expect(restored.itens()).toEqual(service.itens());
     expect(restored.subtotal()).toBe(4800);
   });
@@ -62,5 +71,24 @@ describe('CarrinhoService', () => {
     expect(service.adicionar(promo)).toBe('adicionado');
     expect(service.itens()[0].preco).toBe(4250);
     expect(service.subtotal()).toBe(4250);
+  });
+
+  it('isola os itens persistidos entre usuários diferentes', () => {
+    usuario.set('usuario-a');
+    TestBed.flushEffects();
+    service.adicionar(criarDrone(1, 1250, 3));
+
+    usuario.set('usuario-b');
+    TestBed.flushEffects();
+    expect(service.itens()).toEqual([]);
+
+    service.adicionar(criarDrone(2, 2200, 2));
+    usuario.set('usuario-a');
+    TestBed.flushEffects();
+    expect(service.itens().map((item) => item.droneId)).toEqual([1]);
+
+    usuario.set('usuario-b');
+    TestBed.flushEffects();
+    expect(service.itens().map((item) => item.droneId)).toEqual([2]);
   });
 });

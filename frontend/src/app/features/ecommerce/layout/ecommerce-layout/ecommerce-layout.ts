@@ -7,12 +7,15 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { ItemCarrinho } from '../../../../core/models/carrinho/ItemCarrinho';
 import { AuthService } from '../../../../core/services/auth/AuthService';
 import { CarrinhoService } from '../../../../core/services/CarrinhoService';
+import { DroneService } from '../../../../core/services/DroneService';
 import { ComparacaoService } from '../../../../core/services/ComparacaoService';
 import { EcommerceCatalogSearchService } from '../../../../core/services/EcommerceCatalogSearchService';
 import { DroneMarkComponent } from '../../../../shared/components/drone-mark/drone-mark';
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle';
+import { formatarPreco } from '../../../../shared/utils/drone-formatters';
 
 @Component({
   imports: [A11yModule, DroneMarkComponent, FormsModule, MatDividerModule, MatIconModule, MatMenuModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent],
@@ -25,9 +28,11 @@ export class EcommerceLayout {
   readonly auth = inject(AuthService);
   readonly carrinho = inject(CarrinhoService);
   readonly comparacao = inject(ComparacaoService);
+  private readonly droneService = inject(DroneService);
   readonly menuMobileAberto = signal(false);
   readonly buscaMobileAberta = signal(false);
   termoBusca = '';
+  readonly formatarPreco = formatarPreco;
 
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
   private readonly menuToggleBtn = viewChild<ElementRef<HTMLButtonElement>>('menuToggleBtn');
@@ -44,11 +49,16 @@ export class EcommerceLayout {
       )
       .subscribe(() => {
         this.menuMobileAberto.set(false);
+        this.carrinho.fecharDrawer();
       });
   }
 
   @HostListener('document:keydown.escape')
   fecharOverlays(): void {
+    if (this.carrinho.drawerAberto()) {
+      this.carrinho.fecharDrawer();
+      return;
+    }
     if (this.menuMobileAberto()) {
       this.menuMobileAberto.set(false);
       queueMicrotask(() => this.menuToggleBtn()?.nativeElement.focus());
@@ -57,6 +67,27 @@ export class EcommerceLayout {
       this.buscaMobileAberta.set(false);
       queueMicrotask(() => this.buscaToggleBtn()?.nativeElement.focus());
     }
+  }
+
+  fecharDrawer(): void {
+    this.carrinho.fecharDrawer();
+  }
+
+  irParaPagamento(): void {
+    this.carrinho.fecharDrawer();
+    void this.router.navigate(['/carrinho']);
+  }
+
+  alterarQuantidade(droneId: number, quantidade: number): void {
+    this.carrinho.definirQuantidade(droneId, quantidade);
+  }
+
+  removerDoCarrinho(droneId: number): void {
+    this.carrinho.remover(droneId);
+  }
+
+  obterUrlImagem(item: ItemCarrinho): string {
+    return item.imagem ? this.droneService.obterUrlImagem(item.imagem) : '';
   }
 
   alternarMenuMobile(): void {

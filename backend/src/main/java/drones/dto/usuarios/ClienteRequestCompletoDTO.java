@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Pattern;
 public record ClienteRequestCompletoDTO(
 
     @NotBlank(message = "O nome completo é obrigatório")
-    @Pattern(regexp = "^[\\p{L}\\s.'-]{2,100}$", message = "Nome completo inválido")
+    @Pattern(regexp = "^[\\p{L} ]{2,100}$", message = "Nome completo deve conter apenas letras e espaços")
     String nomeCompleto,
 
     @NotBlank(message = "O CPF é obrigatório")

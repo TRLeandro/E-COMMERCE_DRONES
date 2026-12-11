@@ -320,6 +320,15 @@
   background: var(--color-ink-soft);
 }
 
+.cart-action.adicionado {
+  background: var(--color-leaf);
+  color: #fff;
+}
+
+.cart-action.adicionado:hover:not(:disabled) {
+  background: var(--color-leaf-deep);
+}
+
 :host-context([data-theme='dark']) .cart-action:hover:not(:disabled),
 :host-context([data-theme='dark']) .product-state button:hover,
 :host-context([data-theme='dark']) .review-form-footer button:hover:not(:disabled),

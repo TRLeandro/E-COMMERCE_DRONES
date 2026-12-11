@@ -20,6 +20,18 @@
   outline: none;
 }
 
+.cart-button.adicionado {
+  border-color: var(--color-leaf);
+  background: var(--color-leaf);
+  color: #fff;
+}
+
+.cart-button.adicionado:hover:not(:disabled) {
+  border-color: var(--color-leaf-deep);
+  background: var(--color-leaf-deep);
+  color: #fff;
+}
+
 .telemetry-bar {
   transition: width 600ms var(--ease-editorial);
 }

@@ -27,7 +27,7 @@
             @if (form.controls['nome'].hasError('required') && form.controls['nome'].touched) {
               <mat-error>Informe o nome da marca.</mat-error>
             } @else if (form.controls['nome'].hasError('pattern')) {
-              <mat-error>O nome da marca não pode conter apenas espaços.</mat-error>
+              <mat-error>Use apenas letras, números, espaços, pontos, underscores e hífens.</mat-error>
             } @else if (form.controls['nome'].hasError('minlength') || form.controls['nome'].hasError('maxlength')) {
               <mat-error>O nome da marca deve ter entre 2 e 50 caracteres.</mat-error>
             }

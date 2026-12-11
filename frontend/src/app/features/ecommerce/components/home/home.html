@@ -309,13 +309,14 @@
 
                     <button
                     class="cart-button relative z-[2] inline-flex h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-ink bg-white text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-subtle disabled:hover:bg-paper disabled:hover:text-subtle"
+                    [class.adicionado]="carrinho.contem(drone.id)"
                     type="button"
                     [disabled]="drone.quantidadeDisponivel <= 0"
-                    [attr.aria-label]="drone.quantidadeDisponivel <= 0 ? drone.nome + ' esgotado' : 'Adicionar ' + drone.nome + ' ao carrinho'"
+                    [attr.aria-label]="drone.quantidadeDisponivel <= 0 ? drone.nome + ' esgotado' : carrinho.contem(drone.id) ? drone.nome + ' adicionado no carrinho' : 'Adicionar ' + drone.nome + ' ao carrinho'"
                     (click)="$event.stopPropagation(); adicionarAoCarrinho(drone)">
                     @if (drone.quantidadeDisponivel > 0) {
-                      <mat-icon aria-hidden="true">shopping_cart</mat-icon>
-                      <span>Adicionar ao carrinho</span>
+                      <mat-icon aria-hidden="true">{{ carrinho.contem(drone.id) ? 'check_circle' : 'shopping_cart' }}</mat-icon>
+                      <span>{{ carrinho.contem(drone.id) ? 'Adicionado no carrinho' : 'Adicionar ao carrinho' }}</span>
                     } @else {
                       <span>Esgotado</span>
                     }

@@ -75,12 +75,10 @@
         }
 
         @if (
-          senhaForm.get('senhaAtual')?.hasError('maxlength') &&
+          senhaForm.get('senhaAtual')?.hasError('minlength') &&
           senhaForm.get('senhaAtual')?.touched
         ) {
-          <mat-error>
-            A senha atual deve ter no máximo 100 caracteres.
-          </mat-error>
+          <mat-error>A senha atual deve ter pelo menos 6 caracteres.</mat-error>
         }
       </mat-form-field>
 
@@ -125,14 +123,6 @@
           </mat-error>
         }
 
-        @if (
-          senhaForm.get('novaSenha')?.hasError('maxlength') &&
-          senhaForm.get('novaSenha')?.touched
-        ) {
-          <mat-error>
-            A senha deve ter no máximo 100 caracteres.
-          </mat-error>
-        }
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="campo-senha">

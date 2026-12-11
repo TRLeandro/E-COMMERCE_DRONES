@@ -132,14 +132,15 @@
         <div class="purchase-actions">
           <button
             class="cart-action"
+            [class.adicionado]="carrinho.contem(produto.id)"
             type="button"
             appMagnetic
             [magneticMax]="4"
             [disabled]="produto.quantidadeDisponivel <= 0"
             (click)="adicionarAoCarrinho()">
             @if (produto.quantidadeDisponivel > 0) {
-              <mat-icon aria-hidden="true">shopping_cart</mat-icon>
-              Adicionar ao carrinho
+              <mat-icon aria-hidden="true">{{ carrinho.contem(produto.id) ? 'check_circle' : 'shopping_cart' }}</mat-icon>
+              {{ carrinho.contem(produto.id) ? 'Adicionado no carrinho' : 'Adicionar ao carrinho' }}
             } @else {
               Esgotado
             }

@@ -14,6 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [
@@ -56,8 +57,7 @@ export class EnderecosPage implements OnInit {
       '',
       [
         Validators.required,
-        Validators.pattern(/\S/),
-        Validators.maxLength(120)
+        backendFormValidators.rua
       ]
     ],
 
@@ -65,8 +65,7 @@ export class EnderecosPage implements OnInit {
       '',
       [
         Validators.required,
-        Validators.pattern(/\S/),
-        Validators.maxLength(80)
+        backendFormValidators.bairro
       ]
     ],
 
@@ -74,8 +73,7 @@ export class EnderecosPage implements OnInit {
       '',
       [
         Validators.required,
-        Validators.pattern(/\S/),
-        Validators.maxLength(80)
+        backendFormValidators.cidade
       ]
     ],
 
@@ -83,7 +81,7 @@ export class EnderecosPage implements OnInit {
       '',
       [
         Validators.required,
-        Validators.pattern(/^[A-Za-zÀ-ÿ]{2}$/)
+        backendFormValidators.uf
       ]
     ],
 
@@ -91,7 +89,7 @@ export class EnderecosPage implements OnInit {
       '',
       [
         Validators.required,
-        Validators.pattern(/^\d{5}-?\d{3}$/)
+        backendFormValidators.cep
       ]
     ],
 

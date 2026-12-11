@@ -2,6 +2,7 @@ package drones.dto.fornecedores;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
@@ -16,6 +17,7 @@ public record FornecedorRequestDTO(
      String cnpj,
 
      @NotBlank(message = "O email é obrigatório")
+     @Email(message = "Email inválido")
      @Pattern(regexp = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", message = "Email inválido")
      String email,
 
