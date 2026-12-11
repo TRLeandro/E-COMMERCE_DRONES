@@ -82,6 +82,7 @@ describe('Favoritos', () => {
 
   it('exibe fallback app-drone-mark quando imagem do favorito falha e permite adicionar ao carrinho', () => {
     localStorage.removeItem('skyline.carrinho');
+    localStorage.removeItem('skyline.carrinho:visitante');
     const comImagem = Object.assign(new Drone(), {
       id: 32,
       nome: 'Drone com foto',
@@ -118,5 +119,15 @@ describe('Favoritos', () => {
 
     expect(TestBed.inject(CarrinhoService).itens().map((i) => i.droneId)).toContain(32);
     expect(fixture.nativeElement.textContent).toContain('Drone com foto foi adicionado ao carrinho.');
+    expect(botoesCarrinho[0].textContent).toContain('Adicionado no carrinho');
+    expect(botoesCarrinho[0].classList.contains('adicionado')).toBe(true);
+
+    botoesCarrinho[0].click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(CarrinhoService).itens().map((i) => i.droneId)).not.toContain(32);
+    expect(fixture.nativeElement.textContent).toContain('Drone com foto foi removido do carrinho.');
+    expect(botoesCarrinho[0].textContent).toContain('Adicionar ao carrinho');
+    expect(botoesCarrinho[0].classList.contains('adicionado')).toBe(false);
   });
 });

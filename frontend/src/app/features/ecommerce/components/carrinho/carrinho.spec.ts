@@ -144,6 +144,7 @@ describe('Carrinho', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('skyline.carrinho');
+    localStorage.removeItem('skyline.carrinho:visitante');
     await TestBed.configureTestingModule({
       imports: [Carrinho],
       providers: [

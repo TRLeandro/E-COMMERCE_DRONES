@@ -85,6 +85,7 @@ describe('DroneInfo', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('skyline.carrinho');
+    localStorage.removeItem('skyline.carrinho:visitante');
     droneService.findByIdEcommerce.mockReturnValue(of(drone));
     favoritoService.listar.mockReturnValue(of({
       items: [],
@@ -292,7 +293,17 @@ describe('DroneInfo', () => {
     expect(TestBed.inject(CarrinhoService).itens()).toHaveLength(1);
     expect(TestBed.inject(CarrinhoService).itens()[0].droneId).toBe(17);
     expect(fixture.nativeElement.textContent).toContain('foi adicionado ao carrinho.');
+    expect(fixture.nativeElement.querySelector('.cart-action').textContent).toContain('Adicionado no carrinho');
+    expect(fixture.nativeElement.querySelector('.cart-action').classList.contains('adicionado')).toBe(true);
     expect(fixture.nativeElement.querySelector('.inline-notice a')?.getAttribute('href')).toBe('/carrinho');
+
+    cartButton.click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(CarrinhoService).itens()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('foi removido do carrinho.');
+    expect(fixture.nativeElement.querySelector('.cart-action').textContent).toContain('Adicionar ao carrinho');
+    expect(fixture.nativeElement.querySelector('.cart-action').classList.contains('adicionado')).toBe(false);
   });
 
   it('shows a not-found state when the public detail endpoint returns 404', () => {

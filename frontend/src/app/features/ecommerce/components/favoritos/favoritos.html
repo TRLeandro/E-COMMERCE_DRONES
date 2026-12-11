@@ -82,12 +82,13 @@
               <button
                 type="button"
                 class="favorite-cart-btn"
+                [class.adicionado]="carrinho.contem(drone.id)"
                 [disabled]="drone.quantidadeDisponivel <= 0"
-                [attr.aria-label]="drone.quantidadeDisponivel <= 0 ? drone.nome + ' esgotado' : 'Adicionar ' + drone.nome + ' ao carrinho'"
+                [attr.aria-label]="drone.quantidadeDisponivel <= 0 ? drone.nome + ' esgotado' : carrinho.contem(drone.id) ? 'Remover ' + drone.nome + ' do carrinho' : 'Adicionar ' + drone.nome + ' ao carrinho'"
                 (click)="adicionarAoCarrinho(drone)">
                 @if (drone.quantidadeDisponivel > 0) {
-                  <mat-icon aria-hidden="true">shopping_cart</mat-icon>
-                  Adicionar ao carrinho
+                  <mat-icon aria-hidden="true">{{ carrinho.contem(drone.id) ? 'check_circle' : 'shopping_cart' }}</mat-icon>
+                  {{ carrinho.contem(drone.id) ? 'Adicionado no carrinho' : 'Adicionar ao carrinho' }}
                 } @else {
                   Esgotado
                 }

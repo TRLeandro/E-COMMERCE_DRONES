@@ -183,6 +183,8 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 3. A quantidade deve ser inteira, positiva e não pode superar o estoque informado pelo catálogo no momento da adição. Produtos sem estoque não podem ser adicionados.
 4. O subtotal é a soma de `preco * quantidade` dos itens. O carrinho não reserva estoque nem cria pedidos até o cliente autenticado iniciar o checkout; estoque e preços são revalidados no servidor ao criar o pedido.
 5. A finalização é restrita a clientes autenticados; visitantes podem navegar e manter o carrinho local, mas precisam entrar para iniciar o checkout.
+6. Cada carrinho persistido no navegador é isolado por identidade de usuário: visitantes usam um carrinho próprio, e usuários autenticados distintos não compartilham itens. A interface indica com cor e texto quando um drone já está no carrinho atual.
+7. Ao adicionar um produto, o drawer lateral à direita é aberto automaticamente, desfoca o restante da tela e apresenta os itens, controles de quantidade, remoção, total e botão "Ir para o pagamento" que leva à rota `/carrinho`.
 
 ### 2.6 Fluxo de Montagem e Criação do Pedido
 1. **Pré-requisitos do Cliente**:

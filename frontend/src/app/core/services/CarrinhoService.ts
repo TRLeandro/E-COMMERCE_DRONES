@@ -1,7 +1,8 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ItemCarrinho } from '../models/carrinho/ItemCarrinho';
 import { Drone, DroneImagem } from '../models/drone/Drone';
 import { precoEfetivoDrone } from '../../shared/utils/drone-formatters';
+import { AuthService } from './auth/AuthService';
 
 export type ResultadoAdicaoCarrinho =
   | 'adicionado'
@@ -9,12 +10,33 @@ export type ResultadoAdicaoCarrinho =
   | 'limite-estoque'
   | 'produto-invalido';
 
-const CHAVE_ARMAZENAMENTO = 'skyline.carrinho';
+const CHAVE_ARMAZENAMENTO_LEGADA = 'skyline.carrinho';
+const PREFIXO_ARMAZENAMENTO = 'skyline.carrinho';
+const IDENTIDADE_VISITANTE = 'visitante';
 
 @Injectable({ providedIn: 'root' })
 export class CarrinhoService {
+  private readonly auth = inject(AuthService);
   readonly erroPersistencia = signal('');
-  private readonly estado = signal<readonly ItemCarrinho[]>(this.lerArmazenado());
+  readonly drawerAberto = signal(false);
+  private readonly chaveAtual = computed(() => {
+    const usuario = this.auth.usuario?.()?.trim();
+    const identidade = usuario ? encodeURIComponent(usuario) : IDENTIDADE_VISITANTE;
+    return `${PREFIXO_ARMAZENAMENTO}:${identidade}`;
+  });
+  private readonly estado = signal<readonly ItemCarrinho[]>(this.lerArmazenado(this.chaveAtual()));
+  private chaveCarregada = this.chaveAtual();
+
+  constructor() {
+    effect(() => {
+      const chave = this.chaveAtual();
+      if (chave === this.chaveCarregada) {
+        return;
+      }
+      this.chaveCarregada = chave;
+      this.estado.set(this.lerArmazenado(chave));
+    });
+  }
 
   readonly itens = this.estado.asReadonly();
   readonly quantidadeItens = computed(() =>
@@ -23,6 +45,10 @@ export class CarrinhoService {
   readonly subtotal = computed(() =>
     this.estado().reduce((total, item) => total + item.preco * item.quantidade, 0),
   );
+
+  contem(droneId: number): boolean {
+    return this.estado().some((item) => item.droneId === droneId);
+  }
 
   adicionar(drone: Drone): ResultadoAdicaoCarrinho {
     const precoEfetivo = precoEfetivoDrone(drone);
@@ -62,6 +88,7 @@ export class CarrinhoService {
         ? atual.map((item) => item.droneId === drone.id ? itemAtualizado : item)
         : [...atual, itemAtualizado],
     );
+    this.drawerAberto.set(true);
     return 'adicionado';
   }
 
@@ -90,10 +117,18 @@ export class CarrinhoService {
     this.atualizar([]);
   }
 
+  abrirDrawer(): void {
+    this.drawerAberto.set(true);
+  }
+
+  fecharDrawer(): void {
+    this.drawerAberto.set(false);
+  }
+
   private atualizar(itens: readonly ItemCarrinho[]): void {
     this.estado.set(itens);
     try {
-      localStorage.setItem(CHAVE_ARMAZENAMENTO, JSON.stringify(itens));
+      localStorage.setItem(this.chaveAtual(), JSON.stringify(itens));
       this.erroPersistencia.set('');
     } catch (error: unknown) {
       console.error('Não foi possível persistir o carrinho no armazenamento local:', error);
@@ -101,9 +136,17 @@ export class CarrinhoService {
     }
   }
 
-  private lerArmazenado(): ItemCarrinho[] {
+  private lerArmazenado(chave: string): ItemCarrinho[] {
     try {
-      const conteudo = localStorage.getItem(CHAVE_ARMAZENAMENTO);
+      let conteudo = localStorage.getItem(chave);
+      if (!conteudo && chave !== CHAVE_ARMAZENAMENTO_LEGADA) {
+        const conteudoLegado = localStorage.getItem(CHAVE_ARMAZENAMENTO_LEGADA);
+        if (conteudoLegado) {
+          localStorage.setItem(chave, conteudoLegado);
+          localStorage.removeItem(CHAVE_ARMAZENAMENTO_LEGADA);
+          conteudo = conteudoLegado;
+        }
+      }
       if (!conteudo) {
         return [];
       }

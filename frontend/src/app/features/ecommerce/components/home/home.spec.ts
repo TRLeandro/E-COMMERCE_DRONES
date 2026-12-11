@@ -37,6 +37,7 @@ describe('Home', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     localStorage.removeItem('skyline.carrinho');
+    localStorage.removeItem('skyline.carrinho:visitante');
     droneService.findAllEcommerce.mockClear();
     favoritoService.listar.mockClear();
     favoritoService.adicionar.mockClear();
@@ -100,7 +101,17 @@ describe('Home', () => {
     }]);
     expect(fixture.nativeElement.textContent).toContain('foi adicionado ao carrinho.');
     expect(fixture.nativeElement.querySelector('.cart-button').getAttribute('aria-label'))
-      .toBe('Adicionar Drone para o carrinho ao carrinho');
+      .toBe('Drone para o carrinho adicionado no carrinho');
+    expect(fixture.nativeElement.querySelector('.cart-button').textContent).toContain('Adicionado no carrinho');
+    expect(fixture.nativeElement.querySelector('.cart-button').classList.contains('adicionado')).toBe(true);
+
+    addButton.click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(CarrinhoService).itens()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('foi removido do carrinho.');
+    expect(fixture.nativeElement.querySelector('.cart-button').textContent).toContain('Adicionar ao carrinho');
+    expect(fixture.nativeElement.querySelector('.cart-button').classList.contains('adicionado')).toBe(false);
   });
 
   it('renders drones when the request completes without user interaction', async () => {

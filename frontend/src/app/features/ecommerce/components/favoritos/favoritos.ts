@@ -117,6 +117,15 @@ export class Favoritos implements OnInit {
   }
 
   adicionarAoCarrinho(drone: Drone): void {
+    if (this.carrinho.contem(drone.id)) {
+      this.carrinho.remover(drone.id);
+      this.mensagensCarrinho.update((mensagens) => ({
+        ...mensagens,
+        [drone.id]: `${drone.nome} foi removido do carrinho.`,
+      }));
+      return;
+    }
+
     const resultado = this.carrinho.adicionar(drone);
     this.mensagensCarrinho.update((mensagens) => ({
       ...mensagens,

@@ -235,6 +235,12 @@ export class DroneInfo implements OnInit {
       return;
     }
 
+    if (this.carrinho.contem(drone.id)) {
+      this.carrinho.remover(drone.id);
+      this.mensagemCarrinho.set(`${drone.nome} foi removido do carrinho.`);
+      return;
+    }
+
     const resultado = this.carrinho.adicionar(drone);
     this.mensagemCarrinho.set(this.mensagemResultadoCarrinho(drone.nome, resultado));
   }
