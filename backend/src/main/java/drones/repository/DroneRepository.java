@@ -42,7 +42,9 @@ public class DroneRepository implements PanacheRepository<Drone> {
             String marca,
             String modelo,
             Double precoMin,
-            Double precoMax) {
+            Double precoMax,
+            String ordenarPor,
+            String direcao) {
         StringBuilder query = new StringBuilder("1 = 1");
         Map<String, Object> params = new HashMap<>();
 
@@ -65,6 +67,19 @@ public class DroneRepository implements PanacheRepository<Drone> {
         if (precoMax != null) {
             query.append(" AND preco <= :precoMax");
             params.put("precoMax", precoMax);
+        }
+
+        if (ordenarPor != null && direcao != null) {
+            String campo = switch (ordenarPor) {
+                case "valor" -> "preco";
+                case "marca" -> "marca.nome";
+                default -> "id";
+            };
+            String sentido = "desc".equals(direcao) ? "desc" : "asc";
+            query.append(" order by ").append(campo).append(" ").append(sentido);
+            if (!"id".equals(ordenarPor)) {
+                query.append(", id asc");
+            }
         }
 
         return find(query.toString(), params);

@@ -105,6 +105,44 @@ describe('DroneList', () => {
     await fixture.whenStable();
   });
 
+  it('aplica ordenação server-side por valor decrescente', async () => {
+    queryParams$.next({ ordenarPor: 'valor', direcao: 'desc' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.ordenarPorAplicado).toBe('valor');
+    expect(component.direcaoAplicada).toBe('desc');
+    expect(droneServiceSpy.findAll).toHaveBeenLastCalledWith(0, 10, {
+      nome: '',
+      marca: '',
+      modelo: '',
+      min: null,
+      max: null,
+      ordenarPor: 'valor',
+      direcao: 'desc',
+    });
+
+    const sortTrigger = fixture.nativeElement.querySelector('.sort-trigger-btn') as HTMLButtonElement;
+    sortTrigger.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#drone-sort-popup')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Ordenar por');
+    expect(fixture.nativeElement.textContent).toContain('Valor');
+    expect(fixture.nativeElement.textContent).toContain('Marca');
+
+    component.ordenarPor = 'marca';
+    component.direcaoOrdenacao = 'desc';
+    component.aplicarOrdenacao();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/drones'], {
+      queryParams: {
+        ordenarPor: 'marca',
+        direcao: 'desc',
+      },
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -116,6 +154,8 @@ describe('DroneList', () => {
       modelo: '',
       min: null,
       max: null,
+      ordenarPor: 'id',
+      direcao: 'asc',
     });
     expect(component.dataSource.data.length).toBe(1);
     expect(component.filtroAtivo).toBe(false);
@@ -142,6 +182,8 @@ describe('DroneList', () => {
       modelo: 'Mavic',
       min: 1000,
       max: 5000,
+      ordenarPor: 'id',
+      direcao: 'asc',
     });
   });
 

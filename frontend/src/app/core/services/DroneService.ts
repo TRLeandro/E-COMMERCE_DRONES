@@ -16,6 +16,8 @@ export interface DroneFiltroParams {
   modelo?: string;
   min?: number | null;
   max?: number | null;
+  ordenarPor?: 'id' | 'valor' | 'marca';
+  direcao?: 'asc' | 'desc';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -49,6 +51,12 @@ export class DroneService {
       }
       if (filtros.max !== null && filtros.max !== undefined && !Number.isNaN(filtros.max)) {
         params = params.set('max', filtros.max.toString());
+      }
+      if (filtros.ordenarPor) {
+        params = params.set('ordenarPor', filtros.ordenarPor);
+      }
+      if (filtros.direcao) {
+        params = params.set('direcao', filtros.direcao);
       }
     }
 

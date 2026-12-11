@@ -137,6 +137,61 @@ class DroneCatalogFiltersTest {
         assertEquals(1, pag1.size());
     }
 
+    @Test
+    @TestTransaction
+    void deveOrdenarDronesPorValorMarcaEIdNoBackend() {
+        String sufixo = Long.toString(System.nanoTime());
+        String prefixoNome = "ordenacao " + sufixo;
+
+        Marca marcaB = criarMarca("B " + sufixo);
+        Marca marcaA = criarMarca("A " + sufixo);
+        Modelo modeloB = criarModelo("Modelo B " + sufixo, marcaB);
+        Modelo modeloA = criarModelo("Modelo A " + sufixo, marcaA);
+
+        Drone droneB = criarDrone(prefixoNome + " B", marcaB, modeloB, null, true);
+        droneB.setPreco(2_000);
+        Drone droneA = criarDrone(prefixoNome + " A", marcaA, modeloA, null, true);
+        droneA.setPreco(3_000);
+        Drone droneC = criarDrone(prefixoNome + " C", marcaB, modeloB, null, true);
+        droneC.setPreco(1_000);
+        droneRepository.persist(droneB);
+        droneRepository.persist(droneA);
+        droneRepository.persist(droneC);
+
+        List<Drone> porValor = droneService.buscarComFiltros(
+                0, 10, prefixoNome, null, null, null, null, "valor", "desc");
+        assertEquals(List.of(3_000.0, 2_000.0, 1_000.0),
+                porValor.stream().map(Drone::getPreco).toList());
+
+        List<Drone> porMarca = droneService.buscarComFiltros(
+                0, 10, prefixoNome, null, null, null, null, "marca", "asc");
+        assertEquals(List.of(marcaA.getNome(), marcaB.getNome(), marcaB.getNome()),
+                porMarca.stream().map(drone -> drone.getMarca().getNome()).toList());
+
+        List<Drone> porId = droneService.buscarComFiltros(
+                0, 10, prefixoNome, null, null, null, null, "id", "asc");
+        assertEquals(List.of(droneB.getId(), droneA.getId(), droneC.getId()),
+                porId.stream().map(Drone::getId).toList());
+
+        assertThrows(ValidationException.class, () -> droneService.buscarComFiltros(
+                0, 10, prefixoNome, null, null, null, null, "nome", "asc"));
+    }
+
+    private Marca criarMarca(String nome) {
+        Marca marca = new Marca();
+        marca.setNome(nome);
+        marcaRepository.persist(marca);
+        return marca;
+    }
+
+    private Modelo criarModelo(String nome, Marca marca) {
+        Modelo modelo = new Modelo();
+        modelo.setNome(nome);
+        modelo.setMarca(marca);
+        modeloRepository.persist(modelo);
+        return modelo;
+    }
+
     private Drone criarDrone(String nome, Marca marca, Modelo modelo, Camera camera, boolean possuiGPS) {
         Drone drone = new Drone();
         drone.setNome(nome);
