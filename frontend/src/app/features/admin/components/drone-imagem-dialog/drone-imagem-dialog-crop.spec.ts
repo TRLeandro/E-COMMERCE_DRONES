@@ -98,37 +98,33 @@ describe('DroneImagemDialog - Integração com Recorte', () => {
     vi.restoreAllMocks();
   });
 
-  it('abre DroneImagemCropDialogComponent pelo botão Cortar imagem e envia o arquivo recortado', () => {
+  it('abre o recorte 1:1 ao selecionar a foto e envia somente o arquivo recortado', () => {
     const arquivoOriginal = new File([new Uint8Array(2048)], 'original.jpg', { type: 'image/jpeg' });
     const arquivoRecortado = new File([new Uint8Array(1024)], 'original.jpg', { type: 'image/jpeg' });
+
+    dialogMock.open.mockReturnValueOnce({
+      afterClosed: () => of({ arquivo: arquivoRecortado, largura: 800, altura: 800 }),
+    });
 
     const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
     Object.defineProperty(input, 'files', { configurable: true, value: [arquivoOriginal] });
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    dialogMock.open.mockReturnValueOnce({
-      afterClosed: () => of({ arquivo: arquivoRecortado, largura: 800, altura: 600 }),
-    });
-
-    const botaoCortar = Array.from(
-      fixture.nativeElement.querySelectorAll('.store-preview-actions button') as NodeListOf<HTMLButtonElement>,
-    ).find((b) => b.textContent?.includes('Cortar imagem'))!;
-    expect(botaoCortar).toBeDefined();
-
-    botaoCortar.click();
-    fixture.detectChanges();
-
     expect(dialogMock.open).toHaveBeenCalledWith(
       DroneImagemCropDialogComponent,
       expect.objectContaining({
-        data: { arquivo: arquivoOriginal, nomeDrone: 'Skyline Falcon Pro' },
+        data: {
+          arquivo: arquivoOriginal,
+          nomeDrone: 'Skyline Falcon Pro',
+          proporcaoInicial: '1:1',
+        },
       }),
     );
-    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:http://localhost/dlg-crop-1');
     expect(component.arquivoSelecionado).toBe(arquivoRecortado);
-    expect(component.previewUrl).toBe('blob:http://localhost/dlg-crop-2');
-    expect(component.previewDimensoes).toEqual({ largura: 800, altura: 600 });
+    expect(createObjectUrlSpy).toHaveBeenCalledWith(arquivoRecortado);
+    expect(component.previewUrl).toBe('blob:http://localhost/dlg-crop-1');
+    expect(component.previewDimensoes).toEqual({ largura: 800, altura: 800 });
 
     const botaoSalvar = fixture.nativeElement.querySelector('.store-preview-actions .btn-primary') as HTMLButtonElement;
     botaoSalvar.click();

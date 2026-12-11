@@ -238,6 +238,29 @@ describe('DroneInfo', () => {
       .toBe('http://localhost:8080/imagem-2.jpg');
   });
 
+  it('navigates between images with the previous and next arrows', () => {
+    const previous = fixture.nativeElement.querySelector(
+      '.image-navigation-previous',
+    ) as HTMLButtonElement;
+    const next = fixture.nativeElement.querySelector(
+      '.image-navigation-next',
+    ) as HTMLButtonElement;
+
+    expect(component.imagemPrincipal()?.id).toBe(7);
+
+    next.click();
+    fixture.detectChanges();
+    expect(component.imagemPrincipal()?.id).toBe(8);
+
+    previous.click();
+    fixture.detectChanges();
+    expect(component.imagemPrincipal()?.id).toBe(7);
+
+    previous.click();
+    fixture.detectChanges();
+    expect(component.imagemPrincipal()?.id).toBe(8);
+  });
+
   it('adds the drone to favorites and updates the button only after success', () => {
     const favoriteButton = fixture.nativeElement.querySelector('.favorite-action') as HTMLButtonElement;
     expect(favoriteButton.getAttribute('aria-pressed')).toBe('false');

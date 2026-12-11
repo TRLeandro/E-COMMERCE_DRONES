@@ -53,6 +53,7 @@
               <p class="m-0 font-data text-[11px] font-semibold tracking-[2px] text-leaf">FILTRAR</p>
               <p class="m-0 mt-1 font-display text-lg font-bold">Encontre drones</p>
             </div>
+
             <button
               type="button"
               class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
@@ -123,6 +124,86 @@
               (click)="aplicarFiltro()">
               <mat-icon class="!size-[18px] !text-[18px] !text-lime-glow" aria-hidden="true">search</mat-icon>
               Aplicar filtros
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="relative">
+      <button
+        type="button"
+        class="sort-trigger-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border bg-white px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-mist"
+        [class.border-line-strong]="!menuOrdenacaoAberto && ordenarPorAplicado === 'id' && direcaoAplicada === 'asc'"
+        [class.border-leaf]="menuOrdenacaoAberto || ordenarPorAplicado !== 'id' || direcaoAplicada !== 'asc'"
+        [class.bg-mist-green]="menuOrdenacaoAberto || ordenarPorAplicado !== 'id' || direcaoAplicada !== 'asc'"
+        (click)="toggleMenuOrdenacao()"
+        [attr.aria-expanded]="menuOrdenacaoAberto"
+        aria-haspopup="dialog"
+        aria-controls="drone-sort-popup">
+        <mat-icon class="!text-leaf" aria-hidden="true">sort</mat-icon>
+        <span>Ordenar</span>
+        @if (ordenarPorAplicado !== 'id' || direcaoAplicada !== 'asc') {
+          <span class="font-data text-xs text-leaf">
+            {{ ordenarPorAplicado === 'valor' ? 'Valor' : ordenarPorAplicado === 'marca' ? 'Marca' : 'ID' }}
+            · {{ direcaoAplicada === 'asc' ? 'Crescente' : 'Decrescente' }}
+          </span>
+        }
+        <mat-icon class="!size-5 !text-[20px] !text-subtle" aria-hidden="true">
+          {{ menuOrdenacaoAberto ? 'expand_less' : 'expand_more' }}
+        </mat-icon>
+      </button>
+
+      @if (menuOrdenacaoAberto) {
+        <div class="fixed inset-0 z-[99]" (click)="fecharMenuOrdenacao(true)" aria-hidden="true"></div>
+        <div
+          id="drone-sort-popup"
+          class="absolute left-0 top-[calc(100%+8px)] z-[100] w-[360px] max-w-[calc(100vw-48px)] rounded-[20px] border border-line bg-white p-5 shadow-[0_24px_60px_rgb(23_33_27/0.16)]"
+          role="dialog"
+          aria-label="Ordenação de drones"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (click)="$event.stopPropagation()">
+          <div class="mb-4 flex items-center justify-between">
+            <div>
+              <p class="m-0 font-data text-[11px] font-semibold tracking-[2px] text-leaf">ORDENAR</p>
+              <p class="m-0 mt-1 font-display text-lg font-bold">Organize os drones</p>
+            </div>
+            <button
+              type="button"
+              class="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-mist hover:text-ink"
+              aria-label="Fechar ordenação"
+              (click)="fecharMenuOrdenacao(true)">
+              <mat-icon aria-hidden="true">close</mat-icon>
+            </button>
+          </div>
+
+          <label class="block text-sm font-semibold text-ink" for="drone-sort-field">Ordenar por</label>
+          <select
+            id="drone-sort-field"
+            class="mt-2 h-11 w-full rounded-xl border border-line-strong bg-white px-3 text-sm text-ink"
+            [(ngModel)]="ordenarPor">
+            <option value="id">ID</option>
+            <option value="valor">Valor</option>
+            <option value="marca">Marca</option>
+          </select>
+
+          <label class="mt-4 block text-sm font-semibold text-ink" for="drone-sort-direction">Direção</label>
+          <select
+            id="drone-sort-direction"
+            class="mt-2 h-11 w-full rounded-xl border border-line-strong bg-white px-3 text-sm text-ink"
+            [(ngModel)]="direcaoOrdenacao">
+            <option value="asc">Crescente</option>
+            <option value="desc">Decrescente</option>
+          </select>
+
+          <div class="mt-5 flex justify-end border-t border-line pt-4">
+            <button
+              type="button"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
+              (click)="aplicarOrdenacao()">
+              <mat-icon class="!size-[18px] !text-[18px] !text-lime-glow" aria-hidden="true">sort</mat-icon>
+              Aplicar ordenação
             </button>
           </div>
         </div>

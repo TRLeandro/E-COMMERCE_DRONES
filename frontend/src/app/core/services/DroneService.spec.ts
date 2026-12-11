@@ -75,4 +75,18 @@ describe('DroneService', () => {
     expect(request.request.params.get('page')).toBe('1');
     request.flush({ items: [], page: 1, pageSize: 12, totalItems: 0, totalPages: 0 });
   });
+
+  it('envia ordenação administrativa para a API', () => {
+    service.findAll(2, 10, {
+      ordenarPor: 'marca',
+      direcao: 'desc',
+    }).subscribe();
+
+    const request = httpTestingController.expectOne((req) => req.url === 'http://localhost:8080/drones/admin');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('ordenarPor')).toBe('marca');
+    expect(request.request.params.get('direcao')).toBe('desc');
+    expect(request.request.params.get('page')).toBe('2');
+    request.flush({ items: [], page: 2, pageSize: 10, totalItems: 0, totalPages: 0 });
+  });
 });

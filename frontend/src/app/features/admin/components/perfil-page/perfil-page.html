@@ -67,7 +67,13 @@
 
         <mat-form-field appearance="outline">
           <mat-label>CPF</mat-label>
-          <input matInput formControlName="cpf" placeholder="000.000.000-00">
+          <input
+            matInput
+            formControlName="cpf"
+            inputmode="numeric"
+            maxlength="14"
+            placeholder="000.000.000-00"
+            (input)="formatarCpf($event)">
           <mat-icon matSuffix aria-hidden="true">fingerprint</mat-icon>
 
           @if (
@@ -82,7 +88,14 @@
 
         <mat-form-field appearance="outline">
           <mat-label>Telefone</mat-label>
-          <input matInput type="tel" formControlName="telefone" placeholder="(00) 00000-0000">
+          <input
+            matInput
+            type="tel"
+            formControlName="telefone"
+            inputmode="numeric"
+            maxlength="15"
+            placeholder="(00) 00000-0000"
+            (input)="formatarTelefone($event)">
           <mat-icon matSuffix aria-hidden="true">phone</mat-icon>
 
           @if (

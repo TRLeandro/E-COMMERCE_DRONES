@@ -69,18 +69,36 @@ describe('DroneImagemCropDialogComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('inicializa com proporção 4:3, calcula recorte e exibe dimensões de saída ao carregar imagem', async () => {
+  it('inicializa com recorte 1:1 móvel e calcula o quadrado para uma imagem panorâmica', async () => {
     await montarDialogo();
 
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-    expect(component.proporcao()).toBe('4:3');
+    expect(component.proporcao()).toBe('1:1');
 
-    simularCargaImagem(1600, 900);
+    simularCargaImagem(1200, 480);
 
     expect(component.carregando()).toBe(false);
-    expect(component.dimensoesImagem()).toEqual({ largura: 1600, altura: 900 });
-    expect(component.dimensoesSaida()).toEqual({ largura: 1200, altura: 900 });
-    expect(fixture.nativeElement.textContent).toContain('Saída: 1200 × 900 px');
+    expect(component.dimensoesImagem()).toEqual({ largura: 1200, altura: 480 });
+    expect(component.recorte()).toEqual({ x: 0.3, y: 0, largura: 0.4, altura: 1 });
+    expect(component.dimensoesSaida()).toEqual({ largura: 480, altura: 480 });
+    expect(fixture.nativeElement.textContent).toContain('Saída: 480 × 480 px');
+  });
+
+  it('permite arrastar o quadrado pela imagem sem alterar a proporção', async () => {
+    await montarDialogo();
+    const img = simularCargaImagem(1200, 480);
+    vi.spyOn(img, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1200, 480));
+
+    component.iniciarArraste(
+      new MouseEvent('pointerdown', { clientX: 600, clientY: 240 }) as PointerEvent,
+    );
+    component.aoMoverPonteiro(
+      new MouseEvent('pointermove', { clientX: 900, clientY: 240 }) as PointerEvent,
+    );
+    fixture.detectChanges();
+
+    expect(component.recorte()).toEqual({ x: 0.55, y: 0, largura: 0.4, altura: 1 });
+    expect(component.dimensoesSaida()).toEqual({ largura: 480, altura: 480 });
   });
 
   it('alterna presets de proporção e redefine o recorte corretamente', async () => {
@@ -129,18 +147,18 @@ describe('DroneImagemCropDialogComponent', () => {
 
     expect(drawImage).toHaveBeenCalledWith(
       expect.any(HTMLImageElement),
-      200,
+      350,
       0,
-      1200,
+      900,
       900,
       0,
       0,
-      1200,
+      900,
       900,
     );
     expect(dialogRefMock.close).toHaveBeenCalledWith({
       arquivo: expect.objectContaining({ name: 'meu-drone.png', type: 'image/png' }),
-      largura: 1200,
+      largura: 900,
       altura: 900,
     });
   });

@@ -29,6 +29,7 @@ import {
 export interface DroneImagemCropDialogData {
   arquivo: File;
   nomeDrone?: string;
+  proporcaoInicial?: ProporcaoRecorte;
 }
 
 export interface ResultadoRecorteImagem {
@@ -66,7 +67,7 @@ export class DroneImagemCropDialogComponent implements OnInit, OnDestroy {
 
   readonly opcoesProporcao = PROPORCOES_RECORTE;
 
-  readonly proporcao = signal<ProporcaoRecorte>('4:3');
+  readonly proporcao = signal<ProporcaoRecorte>('1:1');
   readonly recorte = signal<RecorteNormalizado>({ x: 0, y: 0, largura: 1, altura: 1 });
   readonly imagemUrl = signal<string | null>(null);
   readonly dimensoesImagem = signal<{ largura: number; altura: number } | null>(null);
@@ -92,6 +93,7 @@ export class DroneImagemCropDialogComponent implements OnInit, OnDestroy {
     private readonly dialogRef: MatDialogRef<DroneImagemCropDialogComponent, ResultadoRecorteImagem>,
   ) {
     this.arquivoAtual = data.arquivo;
+    this.proporcao.set(data.proporcaoInicial ?? '1:1');
   }
 
   ngOnInit(): void {

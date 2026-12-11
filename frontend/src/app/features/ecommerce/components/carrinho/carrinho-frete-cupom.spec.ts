@@ -126,7 +126,7 @@ describe('Carrinho (Frete e Cupons no Checkout)', () => {
                 nomeCompleto: 'Cliente Teste',
                 email: 'c@example.com',
                 cpf: '12345678901',
-                telefone: '',
+                telefone: '(63) 99999-1111',
               }),
           },
         },

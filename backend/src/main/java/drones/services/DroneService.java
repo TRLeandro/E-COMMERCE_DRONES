@@ -1,6 +1,7 @@
 package drones.services;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import drones.dto.drones.DroneCatalogFilters;
@@ -24,6 +25,9 @@ public class DroneService implements DroneServiceInterface {
             "ATE_10KM", "DE_10_A_20KM", "DE_20_A_50KM", "ACIMA_50KM");
     private static final Set<String> AUTONOMIAS_VALIDAS = Set.of(
             "ATE_20_MIN", "DE_20_A_40_MIN", "ACIMA_40_MIN");
+
+    private static final Set<String> CAMPOS_ORDENACAO = Set.of("id", "valor", "marca");
+    private static final Set<String> DIRECOES_ORDENACAO = Set.of("asc", "desc");
     private static final Set<String> CAMERAS_VALIDAS = Set.of("FULL_HD", "4K", "ESTABILIZACAO");
 
     @Inject
@@ -310,14 +314,20 @@ public class DroneService implements DroneServiceInterface {
             String marca,
             String modelo,
             Double precoMin,
-            Double precoMax) {
+            Double precoMax,
+            String ordenarPor,
+            String direcao) {
         if ((precoMin != null && precoMin < 0) || (precoMax != null && precoMax < 0)) {
             throw new ValidationException("Preço mínimo e máximo devem ser positivos", "precoMin/precoMax");
         }
         if (precoMin != null && precoMax != null && precoMin > precoMax) {
             throw new ValidationException("Preço mínimo não pode ser maior que o preço máximo", "precoMin/precoMax");
         }
-        return droneRepository.findByFiltros(nome, marca, modelo, precoMin, precoMax)
+        String campoOrdenacao = normalizarOrdenacao(ordenarPor, CAMPOS_ORDENACAO, "id", "ordenarPor");
+        String direcaoOrdenacao = normalizarOrdenacao(direcao, DIRECOES_ORDENACAO, "asc", "direcao");
+
+        return droneRepository.findByFiltros(
+                        nome, marca, modelo, precoMin, precoMax, campoOrdenacao, direcaoOrdenacao)
                 .page(page, pageSize)
                 .list();
     }
@@ -340,7 +350,7 @@ public class DroneService implements DroneServiceInterface {
 
     @Override
     public Long countComFiltros(String nome, String marca, String modelo, Double precoMin, Double precoMax) {
-        return droneRepository.findByFiltros(nome, marca, modelo, precoMin, precoMax).count();
+        return droneRepository.findByFiltros(nome, marca, modelo, precoMin, precoMax, null, null).count();
     }
 
     @Override
@@ -361,6 +371,7 @@ public class DroneService implements DroneServiceInterface {
         if (filtros == null) {
             throw new ValidationException("Os filtros do catálogo são inválidos");
         }
+
         validarOpcoes(filtros.alcances(), ALCANCES_VALIDOS, "alcance");
         validarOpcoes(filtros.autonomias(), AUTONOMIAS_VALIDAS, "autonomia");
         validarOpcoes(filtros.cameras(), CAMERAS_VALIDAS, "camera");
@@ -372,6 +383,22 @@ public class DroneService implements DroneServiceInterface {
         if (filtros.min() != null && filtros.max() != null && filtros.min() > filtros.max()) {
             throw new ValidationException("Preço mínimo não pode ser maior que o preço máximo", "min/max");
         }
+    }
+
+    private String normalizarOrdenacao(
+            String valor,
+            Set<String> valoresPermitidos,
+            String valorPadrao,
+            String campo) {
+        String normalizado = valor == null || valor.isBlank()
+                ? valorPadrao
+                : valor.trim().toLowerCase(Locale.ROOT);
+        if (!valoresPermitidos.contains(normalizado)) {
+            throw new ValidationException(
+                    "O valor de " + campo + " é inválido",
+                    campo);
+        }
+        return normalizado;
     }
 
     private void validarOpcoes(List<String> opcoes, Set<String> permitidas, String campo) {

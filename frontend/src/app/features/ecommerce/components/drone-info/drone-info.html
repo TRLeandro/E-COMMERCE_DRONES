@@ -48,6 +48,23 @@
               <span>Foto em breve</span>
             </div>
           }
+
+          @if (imagensOrdenadas().length > 1) {
+            <button
+              class="image-navigation-button image-navigation-previous"
+              type="button"
+              aria-label="Exibir imagem anterior"
+              (click)="navegarImagem(-1)">
+              <mat-icon aria-hidden="true">chevron_left</mat-icon>
+            </button>
+            <button
+              class="image-navigation-button image-navigation-next"
+              type="button"
+              aria-label="Exibir próxima imagem"
+              (click)="navegarImagem(1)">
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          }
         </div>
 
         @if (imagensOrdenadas().length > 1) {

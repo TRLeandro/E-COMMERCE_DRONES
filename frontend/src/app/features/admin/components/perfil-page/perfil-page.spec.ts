@@ -128,6 +128,28 @@ describe('PerfilPage', () => {
     expect(textoDom).toContain('Informe um telefone válido com DDD.');
   });
 
+  it('formata CPF e telefone enquanto o usuário digita', async () => {
+    await criarComponente();
+
+    const cpfInput = fixture.nativeElement.querySelector(
+      'input[formControlName="cpf"]',
+    ) as HTMLInputElement;
+    const telefoneInput = fixture.nativeElement.querySelector(
+      'input[formControlName="telefone"]',
+    ) as HTMLInputElement;
+
+    cpfInput.value = '12345678900';
+    cpfInput.dispatchEvent(new Event('input'));
+    telefoneInput.value = '63999991111';
+    telefoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(cpfInput.value).toBe('123.456.789-00');
+    expect(component.perfilForm.controls.cpf.value).toBe('123.456.789-00');
+    expect(telefoneInput.value).toBe('(63) 99999-1111');
+    expect(component.perfilForm.controls.telefone.value).toBe('(63) 99999-1111');
+  });
+
   it('chama atualizarPerfil() com dados válidos e exibe alerta de sucesso', async () => {
     const dadosAtualizados: AtualizarPerfilRequest = {
       nomeCompleto: 'Ana Paula Souza',

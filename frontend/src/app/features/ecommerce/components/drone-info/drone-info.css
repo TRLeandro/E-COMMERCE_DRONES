@@ -46,7 +46,7 @@
   place-items: center;
   border: 1px solid var(--color-line);
   border-radius: 24px;
-  background: var(--color-mist-green);
+  background: var(--color-paper);
   box-shadow: var(--shadow-card);
   transition: box-shadow 260ms var(--ease-editorial);
 }
@@ -59,13 +59,58 @@
   display: block;
   width: 100%;
   height: 480px;
-  padding: 24px;
   object-fit: contain;
   transition: transform 500ms var(--ease-editorial);
 }
 
 .main-image:hover img {
   transform: scale(1.03);
+}
+
+.image-navigation-button {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 92%);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 220ms var(--ease-editorial);
+}
+
+.image-navigation-previous {
+  left: 14px;
+}
+
+.image-navigation-next {
+  right: 14px;
+}
+
+.image-navigation-button:hover {
+  border-color: var(--color-ink);
+  background: #fff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.image-navigation-button:focus-visible {
+  outline: 2.5px solid var(--color-leaf);
+  outline-offset: 2px;
+}
+
+.image-navigation-button mat-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
 }
 
 .image-fallback {
@@ -91,6 +136,7 @@
   gap: 10px;
   overflow-x: auto;
   padding: 14px 2px 6px;
+  background: var(--color-paper);
 }
 
 .image-thumbnails button {
@@ -102,10 +148,13 @@
   place-items: center;
   border: 2px solid transparent;
   border-radius: 12px;
-  background: var(--color-mist);
+  background: var(--color-paper);
   color: var(--color-subtle);
   cursor: pointer;
-  transition: border-color 180ms ease, transform 220ms var(--ease-editorial), box-shadow 180ms ease;
+  transition:
+    border-color 180ms ease,
+    transform 220ms var(--ease-editorial),
+    box-shadow 180ms ease;
 }
 
 .image-thumbnails button:hover {
@@ -119,6 +168,7 @@
 }
 
 .image-thumbnails button:focus-visible,
+.image-navigation-button:focus-visible,
 .purchase-actions button:focus-visible,
 .product-state button:focus-visible {
   outline: 2.5px solid var(--color-leaf);
@@ -128,7 +178,6 @@
 .image-thumbnails img {
   width: 100%;
   height: 100%;
-  padding: 5px;
   object-fit: contain;
 }
 
@@ -228,7 +277,10 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease;
 }
 
 .purchase-actions button:disabled {
@@ -610,7 +662,9 @@
   border-radius: 20px;
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
-  transition: border-color 220ms ease, box-shadow 260ms var(--ease-editorial);
+  transition:
+    border-color 220ms ease,
+    box-shadow 260ms var(--ease-editorial);
 }
 
 .technical-card:hover {
@@ -712,7 +766,6 @@
 
   .main-image img {
     height: min(68vw, 340px);
-    padding: 16px;
   }
 
   .product-price {

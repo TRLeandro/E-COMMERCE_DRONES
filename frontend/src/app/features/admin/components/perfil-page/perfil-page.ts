@@ -47,6 +47,40 @@ export class PerfilPage implements OnInit {
     this.carregarPerfil();
   }
 
+  formatarCpf(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitos = input.value.replace(/\D/g, '').slice(0, 11);
+    let valor = digitos;
+
+    if (digitos.length > 9) {
+      valor = `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+    } else if (digitos.length > 6) {
+      valor = `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+    } else if (digitos.length > 3) {
+      valor = `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+    }
+
+    this.perfilForm.controls.cpf.setValue(valor);
+  }
+
+  formatarTelefone(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitos = input.value.replace(/\D/g, '').slice(0, 11);
+    let valor = digitos;
+
+    if (digitos.length > 10) {
+      valor = `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+    } else if (digitos.length > 6) {
+      valor = `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+    } else if (digitos.length > 2) {
+      valor = `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+    } else if (digitos.length > 0) {
+      valor = `(${digitos}`;
+    }
+
+    this.perfilForm.controls.telefone.setValue(valor);
+  }
+
   carregarPerfil(): void {
     this.carregando = true;
     this.erroCarregamento = '';

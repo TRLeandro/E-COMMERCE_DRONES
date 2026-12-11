@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Camera } from '../../../../core/models/camera/Camera';
 import { Drone, DroneImagem } from '../../../../core/models/drone/Drone';
@@ -125,7 +125,14 @@ describe('DroneForm - Fotos, Recorte e Prévia na Loja', () => {
       obterUrlImagem: vi.fn((img: DroneImagem) => `http://localhost:8080${img.caminho}`),
     };
     dialogMock = {
-      open: vi.fn().mockReturnValue({ afterClosed: () => of(false) }),
+      open: vi.fn((_component: unknown, config?: { data?: { arquivo?: File } }) => ({
+        afterClosed: () =>
+          of(
+            config?.data?.arquivo
+              ? { arquivo: config.data.arquivo, largura: 1, altura: 1 }
+              : false,
+          ),
+      })),
     };
     snackBarMock = { open: vi.fn() };
 
@@ -294,6 +301,36 @@ describe('DroneForm - Fotos, Recorte e Prévia na Loja', () => {
 
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:http://localhost/form-previa-2');
     expect(component.imagensPendentes.length).toBe(1);
+    expect(component.imagensPendentes[0].principal).toBe(true);
+  });
+
+  it('só adiciona a imagem à fila após confirmar o recorte inicial quadrado', async () => {
+    await inicializar();
+
+    const original = criarArquivo('foto-original.png', 'image/png');
+    const recortada = criarArquivo('foto-original.png', 'image/png', 1024);
+    const recorteEmEspera = new Subject<
+      { arquivo: File; largura: number; altura: number } | undefined
+    >();
+    dialogMock.open.mockReturnValueOnce({ afterClosed: () => recorteEmEspera });
+
+    component.adicionarArquivos([original]);
+    fixture.detectChanges();
+
+    expect(dialogMock.open).toHaveBeenCalledWith(
+      DroneImagemCropDialogComponent,
+      expect.objectContaining({
+        data: expect.objectContaining({ arquivo: original, proporcaoInicial: '1:1' }),
+      }),
+    );
+    expect(component.imagensPendentes).toHaveLength(0);
+
+    recorteEmEspera.next({ arquivo: recortada, largura: 480, altura: 480 });
+    recorteEmEspera.complete();
+    fixture.detectChanges();
+
+    expect(component.imagensPendentes).toHaveLength(1);
+    expect(component.imagensPendentes[0].arquivo).toBe(recortada);
     expect(component.imagensPendentes[0].principal).toBe(true);
   });
 

@@ -171,6 +171,13 @@ describe('Carrinho', () => {
       totalItems: 1,
       totalPages: 1,
     }));
+    perfilService.obterPerfil.mockReturnValue(of({
+      login: 'cliente',
+      nomeCompleto: 'Cliente de teste',
+      email: 'cliente@example.com',
+      cpf: '12345678901',
+      telefone: '(63) 99999-1111',
+    }));
   });
 
   it('shows the empty state and links back to the catalog', () => {
@@ -229,6 +236,72 @@ describe('Carrinho', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { returnUrl: '/carrinho?checkout=true' },
     });
+  });
+
+  it('shows an explicit personal-data step when required profile fields are missing', () => {
+    const service = TestBed.inject(CarrinhoService);
+    service.adicionar(Object.assign(new Drone(), {
+      id: 8,
+      nome: 'Drone no carrinho',
+      preco: 1500,
+      quantidadeDisponivel: 3,
+      imagens: [],
+    }));
+    authService.isAuthenticated.mockReturnValue(true);
+    perfilService.obterPerfil.mockReturnValueOnce(of({
+      login: 'cliente',
+      nomeCompleto: '',
+      email: 'cliente@example.com',
+      cpf: '',
+      telefone: '',
+    }));
+
+    const fixture = TestBed.createComponent(Carrinho);
+    fixture.detectChanges();
+
+    const checkoutButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button: HTMLButtonElement) => button.textContent.includes('Continuar para finalizar')) as HTMLButtonElement;
+    checkoutButton.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Complete seus dados pessoais');
+    expect(fixture.nativeElement.textContent).toContain('Nome completo');
+    expect(fixture.nativeElement.textContent).toContain('CPF');
+    expect(fixture.nativeElement.textContent).toContain('Telefone');
+    expect(fixture.nativeElement.querySelector('[aria-current="step"]')?.textContent).toContain('Dados pessoais');
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/dados"]')).toBeTruthy();
+  });
+
+  it('makes the address requirement explicit when the customer has no addresses', () => {
+    const service = TestBed.inject(CarrinhoService);
+    service.adicionar(Object.assign(new Drone(), {
+      id: 8,
+      nome: 'Drone no carrinho',
+      preco: 1500,
+      quantidadeDisponivel: 3,
+      imagens: [],
+    }));
+    authService.isAuthenticated.mockReturnValue(true);
+    enderecoApi.listar.mockReturnValueOnce(of({
+      items: [],
+      page: 0,
+      pageSize: 100,
+      totalItems: 0,
+      totalPages: 0,
+    }));
+
+    const fixture = TestBed.createComponent(Carrinho);
+    fixture.detectChanges();
+
+    const checkoutButton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button: HTMLButtonElement) => button.textContent.includes('Continuar para finalizar')) as HTMLButtonElement;
+    checkoutButton.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Cadastre o endereço de entrega');
+    expect(fixture.nativeElement.textContent).toContain('precisa cadastrar pelo menos um endereço');
+    expect(fixture.nativeElement.querySelector('[aria-current="step"]')?.textContent).toContain('Endereço');
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/enderecos"]')).toBeTruthy();
   });
 
   it('creates an async card checkout without card details and shows the secure Asaas link after polling', async () => {

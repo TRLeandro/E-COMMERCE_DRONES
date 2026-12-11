@@ -136,8 +136,11 @@ public class DroneController {
             @QueryParam("marca") String marca,
             @QueryParam("modelo") String modelo,
             @QueryParam("min") Double precoMin,
-            @QueryParam("max") Double precoMax){
-        List<Drone> drones = droneService.buscarComFiltros(page, pageSize, nome, marca, modelo, precoMin, precoMax);
+            @QueryParam("max") Double precoMax,
+            @QueryParam("ordenarPor") @DefaultValue("id") String ordenarPor,
+            @QueryParam("direcao") @DefaultValue("asc") String direcao){
+        List<Drone> drones = droneService.buscarComFiltros(
+                page, pageSize, nome, marca, modelo, precoMin, precoMax, ordenarPor, direcao);
         long totalItems = droneService.countComFiltros(nome, marca, modelo, precoMin, precoMax);
         return PageResponse.of(drones, page, pageSize, totalItems, DroneMapper::toResponseDTO);
     }

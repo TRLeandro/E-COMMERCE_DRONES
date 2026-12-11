@@ -24,6 +24,8 @@ import { DroneDetalhesDialog } from '../drone-detalhes-dialog/drone-detalhes-dia
 import { DroneImagemDialog } from '../drone-imagem-dialog/drone-imagem-dialog';
 
 type CampoFiltroDrone = 'nome' | 'marca' | 'modelo' | 'min' | 'max';
+type CampoOrdenacaoDrone = 'id' | 'valor' | 'marca';
+type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   imports: [
@@ -83,6 +85,11 @@ export class DroneList implements OnInit {
 
   filtroAtivo = false;
   menuFiltrosAberto = false;
+  menuOrdenacaoAberto = false;
+  ordenarPor: CampoOrdenacaoDrone = 'id';
+  direcaoOrdenacao: DirecaoOrdenacao = 'asc';
+  ordenarPorAplicado: CampoOrdenacaoDrone = 'id';
+  direcaoAplicada: DirecaoOrdenacao = 'asc';
   carregando = false;
   erroCarregamento = false;
 
@@ -108,11 +115,20 @@ export class DroneList implements OnInit {
         this.precoMin = minParam !== null && !Number.isNaN(minParam) ? minParam : null;
         this.precoMax = maxParam !== null && !Number.isNaN(maxParam) ? maxParam : null;
 
+        const ordenarPorParam = params['ordenarPor'];
+        const direcaoParam = params['direcao'];
+        this.ordenarPor = ordenarPorParam === 'valor' || ordenarPorParam === 'marca'
+          ? ordenarPorParam
+          : 'id';
+        this.direcaoOrdenacao = direcaoParam === 'desc' ? 'desc' : 'asc';
+
         this.nomeAplicado = this.filtroNome;
         this.marcaAplicada = this.filtroMarca;
         this.modeloAplicado = this.filtroModelo;
         this.precoMinAplicado = this.precoMin;
         this.precoMaxAplicado = this.precoMax;
+        this.ordenarPorAplicado = this.ordenarPor;
+        this.direcaoAplicada = this.direcaoOrdenacao;
 
         this.filtroAtivo = this.quantidadeFiltrosAtivos > 0;
 
@@ -124,6 +140,9 @@ export class DroneList implements OnInit {
   onEscapeKey(): void {
     if (this.menuFiltrosAberto) {
       this.fecharMenuFiltros(true);
+    }
+    if (this.menuOrdenacaoAberto) {
+      this.fecharMenuOrdenacao(true);
     }
   }
 
@@ -148,7 +167,22 @@ export class DroneList implements OnInit {
   }
 
   toggleMenuFiltros(): void {
+    this.menuOrdenacaoAberto = false;
     this.menuFiltrosAberto = !this.menuFiltrosAberto;
+  }
+
+  toggleMenuOrdenacao(): void {
+    this.menuFiltrosAberto = false;
+    this.menuOrdenacaoAberto = !this.menuOrdenacaoAberto;
+  }
+
+  fecharMenuOrdenacao(restaurarFoco = false): void {
+    const estavaAberto = this.menuOrdenacaoAberto;
+    this.menuOrdenacaoAberto = false;
+    this.cdr.markForCheck();
+    if (restaurarFoco && estavaAberto) {
+      queueMicrotask(() => document.querySelector<HTMLButtonElement>('.sort-trigger-btn')?.focus());
+    }
   }
 
   fecharMenuFiltros(restaurarFoco = false): void {
@@ -176,6 +210,23 @@ export class DroneList implements OnInit {
     }
 
     this.pageIndex = 0;
+    const queryParams = this.montarQueryParams();
+
+    this.menuFiltrosAberto = false;
+    this.router.navigate(['/admin/drones'], { queryParams });
+  }
+
+  aplicarOrdenacao(): void {
+    this.pageIndex = 0;
+    this.ordenarPorAplicado = this.ordenarPor;
+    this.direcaoAplicada = this.direcaoOrdenacao;
+    this.menuOrdenacaoAberto = false;
+    this.router.navigate(['/admin/drones'], {
+      queryParams: this.montarQueryParams(),
+    });
+  }
+
+  private montarQueryParams(): Params {
     const queryParams: Params = {};
 
     const nome = (this.filtroNome || '').trim();
@@ -197,9 +248,11 @@ export class DroneList implements OnInit {
     if (this.precoMax !== null && !Number.isNaN(this.precoMax)) {
       queryParams['max'] = this.precoMax;
     }
-
-    this.menuFiltrosAberto = false;
-    this.router.navigate(['/admin/drones'], { queryParams });
+    if (this.ordenarPorAplicado !== 'id' || this.direcaoAplicada !== 'asc') {
+      queryParams['ordenarPor'] = this.ordenarPorAplicado;
+      queryParams['direcao'] = this.direcaoAplicada;
+    }
+    return queryParams;
   }
 
   removerFiltroIndividual(campo: CampoFiltroDrone): void {
@@ -231,6 +284,7 @@ export class DroneList implements OnInit {
     this.precoMax = null;
     this.filtroAtivo = false;
     this.menuFiltrosAberto = false;
+    this.menuOrdenacaoAberto = false;
     this.pageIndex = 0;
     this.router.navigate(['/admin/drones']);
   }
@@ -246,6 +300,8 @@ export class DroneList implements OnInit {
       modelo: this.modeloAplicado,
       min: this.precoMinAplicado,
       max: this.precoMaxAplicado,
+      ordenarPor: this.ordenarPorAplicado,
+      direcao: this.direcaoAplicada,
     };
 
     this.carregando = true;

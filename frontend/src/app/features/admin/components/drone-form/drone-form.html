@@ -363,7 +363,7 @@
               <div>
                 <h2 class="m-0 font-display text-xl font-bold text-ink">Fotos e prévia na loja</h2>
                 <p class="m-0 mt-1 text-sm text-muted">
-                  Anexe até {{ maxImagens }} fotos, ajuste o recorte de cada imagem e confira como o produto aparecerá na vitrine antes de salvar.
+                  Anexe até {{ maxImagens }} fotos. Cada imagem abre o editor com recorte 1:1 antes de entrar na fila; depois, confira como o produto aparecerá na vitrine.
                 </p>
               </div>
               <span class="rounded-full border border-line bg-paper px-3 py-1 font-data text-xs font-semibold text-ink">
@@ -379,8 +379,8 @@
                   [class.bg-mist-green]="arrastandoArquivos"
                   [class.border-line-strong]="!arrastandoArquivos"
                   [class.bg-paper]="!arrastandoArquivos"
-                  [class.opacity-50]="totalImagens >= maxImagens || salvando"
-                  [class.cursor-not-allowed]="totalImagens >= maxImagens || salvando"
+                  [class.opacity-50]="totalImagens >= maxImagens || salvando || processandoRecortes"
+                  [class.cursor-not-allowed]="totalImagens >= maxImagens || salvando || processandoRecortes"
                   (dragover)="aoArrastarSobre($event)"
                   (dragleave)="aoSairDaAreaDeUpload($event)"
                   (drop)="aoSoltarArquivos($event)"
@@ -393,7 +393,7 @@
                       Selecionar ou arrastar fotos do drone
                     </p>
                     <p class="m-0 mt-0.5 text-xs text-muted">
-                      JPEG, PNG, GIF ou WebP até 8 MB · {{ vagasRestantesImagens }}
+                      JPEG, PNG, GIF ou WebP até 8 MB · recorte quadrado antes de adicionar · {{ vagasRestantesImagens }}
                       {{ vagasRestantesImagens === 1 ? 'vaga restante' : 'vagas restantes' }}
                     </p>
                   </div>
@@ -402,10 +402,17 @@
                     multiple
                     class="sr-only"
                     accept="image/jpeg,image/png,image/gif,image/webp"
-                    [disabled]="totalImagens >= maxImagens || salvando"
+                    [disabled]="totalImagens >= maxImagens || salvando || processandoRecortes"
                     (change)="aoSelecionarArquivos($event)"
                   />
                 </label>
+
+                @if (processandoRecortes) {
+                  <div class="flex items-center gap-2 text-sm text-muted" role="status">
+                    <mat-spinner diameter="18" aria-hidden="true"></mat-spinner>
+                    <span>Conclua ou cancele os recortes para adicionar as fotos à fila.</span>
+                  </div>
+                }
 
                 @if (mensagemErroImagens) {
                   <div

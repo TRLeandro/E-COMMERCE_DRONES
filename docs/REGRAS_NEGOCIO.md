@@ -165,6 +165,9 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
    - Os filtros de câmera aceitam Full HD, 4K e estabilização de imagem; os recursos aceitam GPS, controle remoto e controle por aplicativo.
    - Quando várias opções da mesma categoria são selecionadas, basta o drone atender a uma delas (OU). Categorias diferentes e os limites de preço são combinados (E).
    - A listagem pública retorna somente drones ativos e aplica os filtros antes da paginação.
+ 6. **Ordenação da Gestão Administrativa**:
+   - O endpoint administrativo `GET /drones/admin` aceita `ordenarPor` (`id`, `valor` ou `marca`) e `direcao` (`asc` ou `desc`).
+   - A ordenação é aplicada pelo backend antes da paginação e valores fora das opções permitidas são rejeitados.
 
 ### 2.4 Fluxo de Campanhas Promocionais
 1. Uma promoção possui `percentualDesconto`, `dataInicio` e `dataFim`.
