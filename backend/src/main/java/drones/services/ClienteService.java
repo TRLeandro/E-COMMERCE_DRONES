@@ -88,6 +88,10 @@ public class ClienteService implements ClienteServiceInterface {
             throw new ValidationException("Usuário não encontrado");
         }
 
+        if (usuarioRepository.existsByCpfAndIdNot(dto.cpf(), cliente.getId())) {
+            throw new ValidationException("CPF já cadastrado para outro usuário.", "cpf");
+        }
+
         cliente = ClienteMapper.updateEntityCompleto(cliente, dto);
         if (cliente.getKeycloakId() != null && !cliente.getKeycloakId().isBlank()) {
             keycloakIdentityProvider.updateUserProfile(

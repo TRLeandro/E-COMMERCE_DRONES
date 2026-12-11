@@ -37,6 +37,28 @@ public class UsuarioRepository implements PanacheRepository<Usuario> {
         return find("lower(email) = ?1", email.trim().toLowerCase(Locale.ROOT)).firstResult();
     }
 
+    public boolean existsByCpfAndIdNot(String cpf, Long id) {
+        if (cpf == null || cpf.isBlank()) {
+            return false;
+        }
+
+        String apenasDigitos = cpf.replaceAll("\\D", "");
+        if (apenasDigitos.length() != 11) {
+            return id == null
+                    ? count("cpf = ?1", cpf.trim()) > 0
+                    : count("cpf = ?1 and id <> ?2", cpf.trim(), id) > 0;
+        }
+
+        String cpfFormatado = apenasDigitos.substring(0, 3) + "."
+                + apenasDigitos.substring(3, 6) + "."
+                + apenasDigitos.substring(6, 9) + "-"
+                + apenasDigitos.substring(9, 11);
+
+        return id == null
+                ? count("cpf = ?1 or cpf = ?2", apenasDigitos, cpfFormatado) > 0
+                : count("(cpf = ?1 or cpf = ?2) and id <> ?3", apenasDigitos, cpfFormatado, id) > 0;
+    }
+
      @Transactional
     public boolean softDelete(Long id) {
         Usuario usuario = find("id = ?1 and ativo = true", id)
