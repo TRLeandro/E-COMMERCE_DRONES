@@ -30,7 +30,13 @@ import { TituloPagina } from '../../../../shared/components/titulo-pagina/titulo
 import { formatarPreco } from '../../../../shared/utils/drone-formatters';
 import { extrairMensagemErroApi, urlExternaSegura } from '../../../../shared/utils/pedido-helpers';
 
-type EtapaCheckout = 'carrinho' | 'endereco' | 'pagamento' | 'concluido';
+type EtapaCheckout = 'carrinho' | 'dados' | 'endereco' | 'pagamento' | 'concluido';
+
+interface DadoPessoalPendente {
+  campo: 'nomeCompleto' | 'cpf' | 'telefone';
+  rotulo: string;
+  descricao: string;
+}
 
 @Component({
   imports: [DatePipe, DroneMarkComponent, FreteSimuladorComponent, MatIconModule, RouterLink, TituloPagina],
@@ -41,6 +47,13 @@ type EtapaCheckout = 'carrinho' | 'endereco' | 'pagamento' | 'concluido';
 export class Carrinho implements OnInit {
   readonly carrinho = inject(CarrinhoService);
   readonly etapa = signal<EtapaCheckout>('carrinho');
+  readonly etapasCheckout = [
+    { id: 'carrinho', rotulo: 'Carrinho' },
+    { id: 'dados', rotulo: 'Dados pessoais' },
+    { id: 'endereco', rotulo: 'Endereço' },
+    { id: 'pagamento', rotulo: 'Pagamento' },
+  ] as const;
+  readonly dadosPessoaisPendentes = signal<ReadonlyArray<DadoPessoalPendente>>([]);
   readonly enderecos = signal<Endereco[]>([]);
   readonly enderecoSelecionado = signal<number | null>(null);
   readonly metodoPagamento = signal<MetodoPagamentoCheckout>('PIX');
@@ -75,6 +88,9 @@ export class Carrinho implements OnInit {
   readonly valorDescontoAtual = computed(() => this.cupomAplicado()?.valorDesconto ?? 0);
   readonly totalEstimado = computed(() =>
     Math.max(0, Math.round((this.carrinho.subtotal() - this.valorDescontoAtual() + this.valorFreteAtual()) * 100) / 100),
+  );
+  readonly indiceEtapaAtual = computed(() =>
+    this.etapasCheckout.findIndex((item) => item.id === this.etapa()),
   );
 
   private readonly droneService = inject(DroneService);
@@ -157,12 +173,35 @@ export class Carrinho implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
       next: ({ perfil, enderecos }) => {
-        if (!perfil.nomeCompleto?.trim() || !perfil.cpf?.trim()) {
-          this.erro.set('Complete seu nome e CPF em Minha conta antes de finalizar o pedido.');
+        this.enderecos.set(enderecos.items);
+        const dadosPendentes: DadoPessoalPendente[] = [];
+        if (!perfil.nomeCompleto?.trim()) {
+          dadosPendentes.push({
+            campo: 'nomeCompleto',
+            rotulo: 'Nome completo',
+            descricao: 'Informe o nome que será usado na identificação da compra.',
+          });
+        }
+        if (!perfil.cpf?.trim()) {
+          dadosPendentes.push({
+            campo: 'cpf',
+            rotulo: 'CPF',
+            descricao: 'Informe seu CPF para identificar o comprador.',
+          });
+        }
+        if (!perfil.telefone?.trim()) {
+          dadosPendentes.push({
+            campo: 'telefone',
+            rotulo: 'Telefone',
+            descricao: 'Informe um telefone com DDD para contato sobre o pedido.',
+          });
+        }
+        this.dadosPessoaisPendentes.set(dadosPendentes);
+        if (dadosPendentes.length > 0) {
+          this.etapa.set('dados');
           this.carregando.set(false);
           return;
         }
-        this.enderecos.set(enderecos.items);
         const principal = enderecos.items.find((endereco) => endereco.principal);
         this.enderecoSelecionado.set(principal?.id ?? enderecos.items[0]?.id ?? null);
         this.etapa.set('endereco');

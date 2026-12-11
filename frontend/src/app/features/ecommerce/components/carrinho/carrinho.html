@@ -3,6 +3,7 @@
     <span titulo>
       @switch (etapa()) {
         @case ('carrinho') { Carrinho de compras }
+        @case ('dados') { Dados pessoais }
         @case ('endereco') { Endereço de entrega }
         @case ('pagamento') { Pagamento }
         @case ('concluido') { Pedido confirmado }
@@ -11,12 +12,44 @@
     <p class="m-0 mt-3 max-w-[38rem] text-[17px] leading-relaxed text-muted">
       @switch (etapa()) {
         @case ('carrinho') { Revise os drones e ajuste as quantidades antes de continuar. }
+        @case ('dados') { Complete os dados necessários para identificar o comprador. }
         @case ('endereco') { Escolha para onde devemos enviar seu pedido. }
         @case ('pagamento') { Escolha o meio de pagamento e conclua sua cobrança via Asaas. }
         @case ('concluido') { Seu pagamento foi confirmado e o pedido entrou em preparação. }
       }
     </p>
   </app-titulo-pagina>
+
+  <nav class="mb-8 rounded-[20px] border border-line bg-white px-4 py-5 sm:px-6" aria-label="Etapas da compra">
+    <ol class="m-0 grid grid-cols-4 gap-2 p-0">
+      @for (item of etapasCheckout; track item.id; let i = $index) {
+        <li
+          class="relative grid justify-items-center text-center"
+          [attr.aria-current]="item.id === etapa() ? 'step' : null">
+          <span
+            class="grid size-9 place-items-center rounded-full border text-sm font-bold"
+            [class.border-leaf]="item.id === etapa() || etapa() === 'concluido' || i < indiceEtapaAtual()"
+            [class.bg-leaf]="item.id === etapa() || etapa() === 'concluido' || i < indiceEtapaAtual()"
+            [class.text-white]="item.id === etapa() || etapa() === 'concluido' || i < indiceEtapaAtual()"
+            [class.border-line]="item.id !== etapa() && etapa() !== 'concluido' && i >= indiceEtapaAtual()"
+            [class.bg-mist]="item.id !== etapa() && etapa() !== 'concluido' && i >= indiceEtapaAtual()"
+            [class.text-muted]="item.id !== etapa() && etapa() !== 'concluido' && i >= indiceEtapaAtual()">
+            @if (etapa() === 'concluido' || i < indiceEtapaAtual()) {
+              <mat-icon class="!size-5 !text-lg" aria-hidden="true">check</mat-icon>
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span
+            class="mt-2 text-[11px] font-semibold leading-tight sm:text-sm"
+            [class.text-ink]="item.id === etapa() || etapa() === 'concluido' || i < indiceEtapaAtual()"
+            [class.text-muted]="item.id !== etapa() && etapa() !== 'concluido' && i >= indiceEtapaAtual()">
+            {{ item.rotulo }}
+          </span>
+        </li>
+      }
+    </ol>
+  </nav>
 
   @if (erro()) {
     <p class="mb-6 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
@@ -52,6 +85,38 @@
         </a>
       </div>
     </div>
+  } @else if (etapa() === 'dados') {
+    <div class="grid justify-items-center rounded-[20px] border border-line bg-white px-5 py-8 sm:px-8 sm:py-10">
+      <div class="grid size-14 place-items-center rounded-full bg-mist text-leaf">
+        <mat-icon class="!size-7 !text-3xl" aria-hidden="true">person_outline</mat-icon>
+      </div>
+      <h2 class="m-0 mt-4 font-display text-xl font-bold">Complete seus dados pessoais</h2>
+      <p class="m-0 mt-2 max-w-xl text-center text-sm leading-relaxed text-muted">
+        Antes de continuar para o endereço e pagamento, informe os dados abaixo na sua conta.
+      </p>
+      <div class="mt-6 w-full max-w-xl rounded-xl border border-amber bg-amber-soft p-4">
+        <p class="m-0 text-sm font-semibold text-amber-ink">Dados que ainda precisam ser preenchidos:</p>
+        <ul class="m-0 mt-3 grid gap-3 p-0">
+          @for (dado of dadosPessoaisPendentes(); track dado.campo) {
+            <li class="flex items-start gap-3 rounded-lg bg-white/70 px-3 py-3">
+              <mat-icon class="!mt-0.5 !size-5 !text-xl text-amber-ink" aria-hidden="true">error_outline</mat-icon>
+              <span>
+                <strong class="block text-sm text-ink">{{ dado.rotulo }}</strong>
+                <span class="mt-0.5 block text-xs leading-relaxed text-muted">{{ dado.descricao }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </div>
+      <div class="mt-6 flex w-full max-w-xl flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+        <button type="button" class="h-11 cursor-pointer rounded-xl border border-line-strong bg-white px-5 font-semibold text-ink"
+          (click)="etapa.set('carrinho')">Voltar ao carrinho</button>
+        <a class="inline-flex h-11 items-center justify-center rounded-xl bg-ink px-5 font-semibold text-white no-underline hover:bg-ink-soft"
+          routerLink="/minha-conta/dados">
+          Preencher dados pessoais
+        </a>
+      </div>
+    </div>
   } @else if (etapa() === 'endereco') {
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="rounded-[20px] border border-line bg-white p-5 sm:p-6">
@@ -59,9 +124,14 @@
         @if (carregando()) {
           <p class="mt-5 text-muted" role="status">Carregando seu perfil e endereços...</p>
         } @else if (enderecos().length === 0) {
-          <p class="mt-5 text-muted">Você ainda não cadastrou um endereço de entrega.</p>
-          <a class="mt-4 inline-flex h-11 items-center rounded-xl border border-line-strong px-5 font-semibold text-ink no-underline hover:border-ink" routerLink="/minha-conta/enderecos">
-            Cadastrar endereço
+          <div class="mt-5 rounded-xl border border-amber bg-amber-soft p-4">
+            <p class="m-0 font-semibold text-amber-ink">Cadastre o endereço de entrega</p>
+            <p class="m-0 mt-1 text-sm leading-relaxed text-muted">
+              Você precisa cadastrar pelo menos um endereço antes de escolher o frete e pagar.
+            </p>
+          </div>
+          <a class="mt-4 inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-white no-underline hover:bg-ink-soft" routerLink="/minha-conta/enderecos">
+            Cadastrar meu endereço
           </a>
         } @else {
           <div class="mt-5 grid gap-3">
