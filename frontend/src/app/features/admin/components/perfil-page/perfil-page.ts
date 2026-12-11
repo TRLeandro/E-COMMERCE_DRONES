@@ -164,6 +164,8 @@ salvarPerfil(): void {
       console.error('Erro ao atualizar perfil:', erro);
 
       this.erroSalvamento =
+        erro.error?.detail ??
+        erro.error?.errors?.[0]?.message ??
         erro.error?.message ??
         'Não foi possível salvar as alterações.';
 

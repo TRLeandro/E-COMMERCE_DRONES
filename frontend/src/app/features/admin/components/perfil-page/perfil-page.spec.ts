@@ -219,4 +219,29 @@ describe('PerfilPage', () => {
     const alertaErro = fixture.nativeElement.querySelector('.alerta-erro') as HTMLElement | null;
     expect(alertaErro?.textContent).toContain('CPF já cadastrado para outro usuário.');
   });
+
+  it('exibe detalhe RFC 7807 (detail) quando atualizarPerfil() retorna erro 422 de CPF duplicado', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    perfilServiceMock.atualizarPerfil.mockReturnValue(
+      throwError(() => ({
+        status: 422,
+        error: {
+          title: 'Erro de validação',
+          status: 422,
+          detail: 'CPF já cadastrado para outro usuário.',
+          field: 'cpf',
+          errors: [{ field: 'cpf', message: 'CPF já cadastrado para outro usuário.' }],
+        },
+      })),
+    );
+
+    await criarComponente();
+    obterBotaoSalvar().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.salvando).toBe(false);
+    const alertaErro = fixture.nativeElement.querySelector('.alerta-erro') as HTMLElement | null;
+    expect(alertaErro?.textContent).toContain('CPF já cadastrado para outro usuário.');
+  });
 });
