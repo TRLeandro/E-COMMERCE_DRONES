@@ -37,10 +37,10 @@
                 }
                 @if (form.controls['nome'].hasError('minlength')
                   || form.controls['nome'].hasError('maxlength')) {
-                  <mat-error>Use entre 2 e 100 caracteres.</mat-error>
+                  <mat-error>Use entre 3 e 100 caracteres.</mat-error>
                 }
                 @if (form.controls['nome'].hasError('pattern')) {
-                  <mat-error>Informe um nome válido.</mat-error>
+                  <mat-error>Use apenas letras, números, espaços, pontos, underscores e hífens.</mat-error>
                 }
               </mat-form-field>
 
@@ -80,15 +80,15 @@
 
               <mat-form-field appearance="outline">
                 <mat-label>Preço (R$)</mat-label>
-                <input matInput type="number" min="0" step="0.01"
+                <input matInput type="number" min="0.000001" step="0.01"
                   formControlName="preco" placeholder="Ex.: 1000.00">
                 @if (form.controls['preco'].hasError('required')
                   && form.controls['preco'].touched) {
                   <mat-error>Informe o preço.</mat-error>
                 }
-                @if (form.controls['preco'].hasError('min')
+                @if (form.controls['preco'].hasError('positivo')
                   && form.controls['preco'].touched) {
-                  <mat-error>O preço não pode ser negativo.</mat-error>
+                  <mat-error>O preço deve ser maior que zero.</mat-error>
                 }
               </mat-form-field>
 
@@ -149,7 +149,7 @@
             <div class="grid grid-cols-1 gap-x-5 md:grid-cols-2 *:w-full *:min-w-0">
               <mat-form-field appearance="outline">
                 <mat-label>Tempo de voo prático (min)</mat-label>
-                <input matInput type="number" min="1"
+                <input matInput type="number" min="0"
                   formControlName="tempoVooPratico"
                   placeholder="Ex.: 30">
                 @if (form.controls['tempoVooPratico'].hasError('required')
@@ -158,20 +158,24 @@
                 }
                 @if (form.controls['tempoVooPratico'].hasError('min')
                   && form.controls['tempoVooPratico'].touched) {
-                  <mat-error>O tempo deve ser maior que zero.</mat-error>
+                  <mat-error>O tempo deve ser zero ou maior.</mat-error>
+                }
+                @if (form.controls['tempoVooPratico'].hasError('inteiro')
+                  && form.controls['tempoVooPratico'].touched) {
+                  <mat-error>O tempo deve ser um número inteiro.</mat-error>
                 }
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Peso de decolagem (g)</mat-label>
-                <input matInput type="number" min="1"
+                <input matInput type="number" min="0.000001"
                   formControlName="pesoDecolagem"
                   placeholder="Ex.: 1000">
                 @if (form.controls['pesoDecolagem'].hasError('required')
                   && form.controls['pesoDecolagem'].touched) {
                   <mat-error>Informe o peso.</mat-error>
                 }
-                @if (form.controls['pesoDecolagem'].hasError('min')
+                @if (form.controls['pesoDecolagem'].hasError('positivo')
                   && form.controls['pesoDecolagem'].touched) {
                   <mat-error>O peso deve ser maior que zero.</mat-error>
                 }
@@ -186,9 +190,13 @@
                   && form.controls['altitudeMaxima'].touched) {
                   <mat-error>Informe a altitude.</mat-error>
                 }
-                @if (form.controls['altitudeMaxima'].hasError('min')
+                @if (form.controls['altitudeMaxima'].hasError('positivo')
                   && form.controls['altitudeMaxima'].touched) {
                   <mat-error>A altitude deve ser maior que zero.</mat-error>
+                }
+                @if (form.controls['altitudeMaxima'].hasError('inteiro')
+                  && form.controls['altitudeMaxima'].touched) {
+                  <mat-error>A altitude deve ser um número inteiro.</mat-error>
                 }
               </mat-form-field>
 
@@ -201,9 +209,13 @@
                   && form.controls['velocidadeMaxima'].touched) {
                   <mat-error>Informe a velocidade.</mat-error>
                 }
-                @if (form.controls['velocidadeMaxima'].hasError('min')
+                @if (form.controls['velocidadeMaxima'].hasError('positivo')
                   && form.controls['velocidadeMaxima'].touched) {
                   <mat-error>A velocidade deve ser maior que zero.</mat-error>
+                }
+                @if (form.controls['velocidadeMaxima'].hasError('inteiro')
+                  && form.controls['velocidadeMaxima'].touched) {
+                  <mat-error>A velocidade deve ser um número inteiro.</mat-error>
                 }
               </mat-form-field>
 
@@ -216,9 +228,13 @@
                   && form.controls['alcanceTransmissao'].touched) {
                   <mat-error>Informe o alcance.</mat-error>
                 }
-                @if (form.controls['alcanceTransmissao'].hasError('min')
+                @if (form.controls['alcanceTransmissao'].hasError('positivo')
                   && form.controls['alcanceTransmissao'].touched) {
                   <mat-error>O alcance deve ser maior que zero.</mat-error>
+                }
+                @if (form.controls['alcanceTransmissao'].hasError('inteiro')
+                  && form.controls['alcanceTransmissao'].touched) {
+                  <mat-error>O alcance deve ser um número inteiro.</mat-error>
                 }
               </mat-form-field>
             </div>
@@ -283,15 +299,15 @@
                   <mat-error>Informe a quantidade de motores.</mat-error>
                 }
                 @if ((form.controls['quantidadeMotores'].hasError('min')
-                  || form.controls['quantidadeMotores'].hasError('pattern'))
+                  || form.controls['quantidadeMotores'].hasError('inteiro'))
                   && form.controls['quantidadeMotores'].touched) {
-                  <mat-error>Informe um inteiro maior que zero.</mat-error>
+                  <mat-error>Informe um inteiro maior ou igual a zero.</mat-error>
                 }
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Quantidade de baterias</mat-label>
-                <input matInput type="number" min="1"
+                <input matInput type="number" min="0"
                   formControlName="quantidadeBaterias"
                   placeholder="Ex.: 2">
                 @if (form.controls['quantidadeBaterias'].hasError('required')
@@ -299,9 +315,9 @@
                   <mat-error>Informe a quantidade de baterias.</mat-error>
                 }
                 @if ((form.controls['quantidadeBaterias'].hasError('min')
-                  || form.controls['quantidadeBaterias'].hasError('pattern'))
+                  || form.controls['quantidadeBaterias'].hasError('inteiro'))
                   && form.controls['quantidadeBaterias'].touched) {
-                  <mat-error>Informe um inteiro maior que zero.</mat-error>
+                  <mat-error>Informe um inteiro maior ou igual a zero.</mat-error>
                 }
               </mat-form-field>
 
@@ -314,10 +330,10 @@
                   <mat-error>Informe a duração da bateria.</mat-error>
                 }
                 @if (form.controls['duracaoBateria'].hasError('pattern')) {
-                  <mat-error>Informe um valor válido.</mat-error>
+                  <mat-error>Use entre 2 e 50 caracteres válidos.</mat-error>
                 }
                 @if (form.controls['duracaoBateria'].hasError('maxlength')) {
-                  <mat-error>Use no máximo 40 caracteres.</mat-error>
+                  <mat-error>Use no máximo 50 caracteres.</mat-error>
                 }
               </mat-form-field>
 
@@ -330,10 +346,10 @@
                   <mat-error>Informe a frequência Wi-Fi.</mat-error>
                 }
                 @if (form.controls['frequenciaWifi'].hasError('pattern')) {
-                  <mat-error>Informe um valor válido.</mat-error>
+                  <mat-error>Use entre 2 e 50 caracteres válidos.</mat-error>
                 }
                 @if (form.controls['frequenciaWifi'].hasError('maxlength')) {
-                  <mat-error>Use no máximo 40 caracteres.</mat-error>
+                  <mat-error>Use no máximo 50 caracteres.</mat-error>
                 }
               </mat-form-field>
             </div>

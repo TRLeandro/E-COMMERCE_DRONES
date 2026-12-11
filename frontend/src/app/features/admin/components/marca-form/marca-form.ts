@@ -11,6 +11,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Marca } from '../../../../core/models/marca/Marca';
 import { MarcaService } from '../../../../core/services/MarcaService';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [
@@ -44,9 +45,7 @@ export class MarcaForm implements OnInit {
         '',
         [
           Validators.required,
-          Validators.pattern(/\S/),
-          Validators.minLength(2),
-          Validators.maxLength(50),
+          backendFormValidators.nomeMarca,
         ],
       ],
     });

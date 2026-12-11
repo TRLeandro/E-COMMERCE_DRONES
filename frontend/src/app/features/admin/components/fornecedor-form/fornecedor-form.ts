@@ -17,6 +17,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { MatStepper, MatStepperNext, MatStepperPrevious, MatStep } from '@angular/material/stepper';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [
@@ -59,19 +60,19 @@ export class FornecedorForm implements OnInit {
   ) {
     this.form = this.fb.group({
       id: [null],
-      nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(100)]],
-      cnpj: ['', [Validators.required, Validators.pattern(/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/)]],
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+      nome: ['', [Validators.required, backendFormValidators.nomeFornecedor]],
+      cnpj: ['', [Validators.required, backendFormValidators.cnpj]],
+      email: ['', [Validators.required, backendFormValidators.email]],
       ativo: [true],
-      telefone: ['', [Validators.required, Validators.pattern(/^(?:\d{10,11}|(?:\+?55\s?)?\(\d{2}\)\s?9?\d{4}-?\d{4})$/)]],
+      telefone: ['', [Validators.required, backendFormValidators.telefone]],
       endereco: this.fb.group({
-        cep: ['', [Validators.required, Validators.pattern(/^(?:\d{8}|\d{5}-\d{3})$/)]],
-        rua: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)]],
-        bairro: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(80)]],
+        cep: ['', [Validators.required, backendFormValidators.cep]],
+        rua: ['', [Validators.required, backendFormValidators.rua]],
+        bairro: ['', [Validators.required, backendFormValidators.bairro]],
         cidade: this.fb.group({
-          nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(80)]],
+          nome: ['', [Validators.required, backendFormValidators.cidade]],
           estado: this.fb.group({
-            nome: ['', [Validators.required, Validators.pattern(/^[A-Za-zÀ-ÿ]{2}$/)]]
+            nome: ['', [Validators.required, backendFormValidators.uf]]
           })
         })
       })

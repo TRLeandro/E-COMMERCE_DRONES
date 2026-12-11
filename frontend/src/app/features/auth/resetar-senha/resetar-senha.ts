@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth/AuthService';
 import { AuthShell } from '../auth-shell/auth-shell';
+import { backendFormValidators } from '../../../shared/utils/backend-form-validation';
 
 type CampoReset = 'email' | 'token' | 'novaSenha';
 
@@ -57,9 +58,9 @@ export class ResetarSenha {
 
   form = this.fb.group(
     {
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+      email: ['', [Validators.required, backendFormValidators.email]],
       token: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
-      novaSenha: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
+      novaSenha: ['', [Validators.required, Validators.minLength(6)]],
       confirmarSenha: ['', [Validators.required]],
     },
     { validators: validarSenhasIguais },

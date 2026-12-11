@@ -45,7 +45,7 @@
                   && form.controls['nome'].touched) {
                   <mat-error>Informe o nome do fornecedor.</mat-error>
                 } @else if (form.controls['nome'].hasError('pattern')) {
-                  <mat-error>O nome não pode conter apenas espaços.</mat-error>
+                  <mat-error>Use apenas letras, números, espaços, pontos, underscores e hífens.</mat-error>
                 } @else if (
                   form.controls['nome'].hasError('minlength') ||
                   form.controls['nome'].hasError('maxlength')
@@ -107,12 +107,8 @@
                 @if (form.controls['email'].hasError('required')
                   && form.controls['email'].touched) {
                   <mat-error>Informe o e-mail.</mat-error>
-                } @else if (form.controls['email'].hasError('email')) {
+                } @else if (form.controls['email'].hasError('email') || form.controls['email'].hasError('pattern')) {
                   <mat-error>Informe um e-mail válido.</mat-error>
-                } @else if (form.controls['email'].hasError('maxlength')) {
-                  <mat-error>
-                    O e-mail deve ter no máximo 254 caracteres.
-                  </mat-error>
                 }
               </mat-form-field>
 
@@ -205,9 +201,9 @@
                     && form.get('endereco.rua')?.touched) {
                     <mat-error>Informe a rua.</mat-error>
                   } @else if (form.get('endereco.rua')?.hasError('pattern')) {
-                    <mat-error>A rua não pode conter apenas espaços.</mat-error>
+                    <mat-error>Use entre 2 e 100 caracteres válidos.</mat-error>
                   } @else if (form.get('endereco.rua')?.hasError('maxlength')) {
-                    <mat-error>A rua deve ter no máximo 120 caracteres.</mat-error>
+                    <mat-error>A rua deve ter no máximo 100 caracteres.</mat-error>
                   }
                 </mat-form-field>
 
@@ -225,7 +221,7 @@
                     && form.get('endereco.bairro')?.touched) {
                     <mat-error>Informe o bairro.</mat-error>
                   } @else if (form.get('endereco.bairro')?.hasError('pattern')) {
-                    <mat-error>O bairro não pode conter apenas espaços.</mat-error>
+                    <mat-error>Use entre 2 e 80 caracteres válidos.</mat-error>
                   } @else if (form.get('endereco.bairro')?.hasError('maxlength')) {
                     <mat-error>
                       O bairro deve ter no máximo 80 caracteres.
@@ -253,7 +249,7 @@
                       form.get('endereco.cidade.nome')?.hasError('pattern')
                     ) {
                       <mat-error>
-                        A cidade não pode conter apenas espaços.
+                        Use entre 2 e 80 caracteres válidos.
                       </mat-error>
                     } @else if (
                       form.get('endereco.cidade.nome')?.hasError('maxlength')

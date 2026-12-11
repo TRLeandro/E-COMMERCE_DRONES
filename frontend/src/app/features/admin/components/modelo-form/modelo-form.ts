@@ -14,6 +14,7 @@ import { Marca } from '../../../../core/models/marca/Marca';
 import { Modelo } from '../../../../core/models/modelo/Modelo';
 import { MarcaService } from '../../../../core/services/MarcaService';
 import { ModeloService } from '../../../../core/services/ModeloService';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [
@@ -50,9 +51,7 @@ export class ModeloForm implements OnInit {
         '',
         [
           Validators.required,
-          Validators.pattern(/\S/),
-          Validators.minLength(2),
-          Validators.maxLength(50),
+          backendFormValidators.nomeModelo,
         ],
       ],
       marcaId: [null, [Validators.required]],

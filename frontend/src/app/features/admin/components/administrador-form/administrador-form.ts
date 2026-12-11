@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Administrador } from '../../../../core/models/administrador/Administrado';
 import { AdministradorService } from '../../../../core/services/AdministradorService';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [
@@ -48,9 +49,9 @@ export class AdministradorForm implements OnInit {
   ) {
     this.form = this.fb.group({
       id: [null],
-      login: ['', [Validators.required, Validators.pattern(/^\S+$/), Validators.minLength(3), Validators.maxLength(40)]],
-      senha: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+      login: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50)]],
+      senha: ['', [Validators.required, Validators.minLength(6)]],
+      email: ['', [Validators.required, backendFormValidators.email]],
       perfil: ['ADMIN']
     });
   }

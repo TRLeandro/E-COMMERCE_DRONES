@@ -42,9 +42,7 @@
             @if (form.controls['login'].hasError('required') && form.controls['login'].touched) {
               <mat-error>Informe o login.</mat-error>
             } @else if (form.controls['login'].hasError('minlength') || form.controls['login'].hasError('maxlength')) {
-              <mat-error>O login deve ter entre 3 e 40 caracteres.</mat-error>
-            } @else if (form.controls['login'].hasError('pattern')) {
-              <mat-error>O login não pode conter espaços.</mat-error>
+              <mat-error>O login deve ter entre 3 e 50 caracteres.</mat-error>
             }
           </mat-form-field>
 
@@ -61,10 +59,8 @@
 
             @if (form.controls['email'].hasError('required') && form.controls['email'].touched) {
               <mat-error>Informe o e-mail.</mat-error>
-            } @else if (form.controls['email'].hasError('email')) {
+            } @else if (form.controls['email'].hasError('email') || form.controls['email'].hasError('pattern')) {
               <mat-error>Informe um e-mail válido.</mat-error>
-            } @else if (form.controls['email'].hasError('maxlength')) {
-              <mat-error>O e-mail deve ter no máximo 254 caracteres.</mat-error>
             }
           </mat-form-field>
       </div>
@@ -96,8 +92,6 @@
               <mat-error>Informe a senha.</mat-error>
             } @else if (form.controls['senha'].hasError('minlength')) {
               <mat-error>A senha deve ter pelo menos 6 caracteres.</mat-error>
-            } @else if (form.controls['senha'].hasError('maxlength')) {
-              <mat-error>A senha deve ter no máximo 100 caracteres.</mat-error>
             }
           </mat-form-field>
       </div>

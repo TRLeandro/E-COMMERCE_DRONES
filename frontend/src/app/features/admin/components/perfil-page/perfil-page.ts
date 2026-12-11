@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { PerfilService } from '../../../../core/services/PerfilService';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
+import { backendFormValidators } from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   selector: 'app-perfil-page',
@@ -36,10 +37,10 @@ export class PerfilPage implements OnInit {
 
   perfilForm = this.fb.group({
     login: [{ value: '', disabled: true }],
-    nomeCompleto: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(120)]],
+    nomeCompleto: ['', [Validators.required, backendFormValidators.nomeCompleto]],
     email: [{ value: '', disabled: true }],
-    cpf: ['', [Validators.required, Validators.pattern(/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/)]],
-    telefone: ['', [Validators.required, Validators.pattern(/^(?:\d{10,11}|(?:\+?55\s?)?\(\d{2}\)\s?9?\d{4}-?\d{4})$/)]]
+    cpf: ['', [Validators.required, backendFormValidators.cpf]],
+    telefone: ['', [Validators.required, backendFormValidators.telefone]]
   });
 
 

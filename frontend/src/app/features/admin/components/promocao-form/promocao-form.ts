@@ -71,10 +71,7 @@ export class PromocaoForm implements OnInit {
     this.form = this.fb.group({
       id: [null],
 
-      nome: [
-        '',
-        [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(100)]
-      ],
+      nome: ['', Validators.required],
 
       percentualDesconto: [
         0,
@@ -197,9 +194,11 @@ export class PromocaoForm implements OnInit {
         d => d.id === drone.id
       );
 
-    if (!jaSelecionado) {
+    if (!jaSelecionado && this.dronesSelecionados.length < 1000) {
       this.dronesSelecionados.push(drone);
       this.cdr.markForCheck();
+    } else if (!jaSelecionado) {
+      this.exibirMensagem('Uma promoção pode ter no máximo 1000 drones.');
     }
   }
 
@@ -256,6 +255,11 @@ export class PromocaoForm implements OnInit {
       this.exibirMensagem(
         'Preencha todos os campos obrigatórios.'
       );
+      return;
+    }
+
+    if (this.dronesSelecionados.length > 1000) {
+      this.exibirMensagem('Uma promoção pode ter no máximo 1000 drones.');
       return;
     }
 

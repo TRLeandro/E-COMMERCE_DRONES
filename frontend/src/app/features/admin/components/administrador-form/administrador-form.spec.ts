@@ -126,19 +126,18 @@ describe('AdministradorForm', () => {
     fixture.detectChanges();
 
     expect(loginCtrl.hasError('minlength')).toBe(true);
-    expect(emailCtrl.hasError('email')).toBe(true);
+    expect(emailCtrl.hasError('pattern')).toBe(true);
     expect(senhaCtrl.hasError('minlength')).toBe(true);
     expect(component.form.invalid).toBe(true);
 
     const textoDom = fixture.nativeElement.textContent as string;
-    expect(textoDom).toContain('O login deve ter entre 3 e 40 caracteres.');
+    expect(textoDom).toContain('O login deve ter entre 3 e 50 caracteres.');
     expect(textoDom).toContain('Informe um e-mail válido.');
     expect(textoDom).toContain('A senha deve ter pelo menos 6 caracteres.');
 
     loginCtrl.setValue('com espaco');
     fixture.detectChanges();
-    expect(loginCtrl.hasError('pattern')).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('O login não pode conter espaços.');
+    expect(loginCtrl.valid).toBe(true);
 
     component.salvar();
     expect(administradorServiceMock.create).not.toHaveBeenCalled();

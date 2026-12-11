@@ -244,6 +244,27 @@ describe('PromocaoForm', () => {
     expect(component.dronesSelecionados).toEqual([drone2]);
   });
 
+  it('impede selecionar mais de 1000 drones na promoção', async () => {
+    await criarComponente();
+    component.dronesSelecionados = Array.from({ length: 1000 }, (_, indice) => ({
+      ...drone1,
+      id: indice + 1,
+    }));
+
+    component.adicionarDrone({
+      ...drone1,
+      id: 1001,
+      nome: 'Drone 1001',
+    });
+
+    expect(component.dronesSelecionados).toHaveLength(1000);
+    expect(snackBarMock.open).toHaveBeenCalledWith(
+      'Uma promoção pode ter no máximo 1000 drones.',
+      'Ok',
+      expect.any(Object),
+    );
+  });
+
   it('cria promoção válida formatando datas com :00, enviando droneIds e navegando para /admin/promocoes', async () => {
     await criarComponente();
     preencherFormularioValido();

@@ -30,8 +30,6 @@
         @if (form.controls.login.touched) {
           @if (form.controls.login.hasError('required')) {
             Informe seu login.
-          } @else if (form.controls.login.hasError('minlength') || form.controls.login.hasError('maxlength')) {
-            O login deve ter entre 3 e 40 caracteres.
           }
         }
       </p>
@@ -65,8 +63,6 @@
         @if (form.controls.senha.touched) {
           @if (form.controls.senha.hasError('required')) {
             Informe sua senha.
-          } @else if (form.controls.senha.hasError('minlength')) {
-            A senha deve ter pelo menos 6 caracteres.
           }
         }
       </p>

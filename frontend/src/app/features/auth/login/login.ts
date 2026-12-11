@@ -29,8 +29,8 @@ export class Login {
   );
 
   form = this.fb.group({
-    login: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(40)]],
-    senha: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
+    login: ['', Validators.required],
+    senha: ['', Validators.required],
   });
 
   login(): void {

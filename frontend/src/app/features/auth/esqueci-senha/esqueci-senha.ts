@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth/AuthService';
 import { AuthShell } from '../auth-shell/auth-shell';
+import { backendFormValidators } from '../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, AuthShell],
@@ -19,7 +20,7 @@ export class EsqueciSenha {
   readonly erro = signal<string | null>(null);
 
   form = this.fb.group({
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    email: ['', [Validators.required, backendFormValidators.email]],
   });
 
   enviarCodigo(): void {

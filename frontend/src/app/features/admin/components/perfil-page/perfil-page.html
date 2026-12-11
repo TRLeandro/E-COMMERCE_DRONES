@@ -56,12 +56,12 @@
           @if (perfilForm.controls.nomeCompleto.hasError('required')) {
             <mat-error>Informe seu nome completo.</mat-error>
           } @else if (perfilForm.controls.nomeCompleto.hasError('pattern')) {
-            <mat-error>O nome não pode conter apenas espaços.</mat-error>
+            <mat-error>Use apenas letras e espaços.</mat-error>
           } @else if (
             perfilForm.controls.nomeCompleto.hasError('minlength') ||
             perfilForm.controls.nomeCompleto.hasError('maxlength')
           ) {
-            <mat-error>O nome deve ter entre 2 e 120 caracteres.</mat-error>
+            <mat-error>O nome deve ter entre 2 e 100 caracteres.</mat-error>
           }
         </mat-form-field>
 

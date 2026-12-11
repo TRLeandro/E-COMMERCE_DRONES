@@ -57,9 +57,9 @@
             @if (form.controls['resolucao'].hasError('required') && form.controls['resolucao'].touched) {
               <mat-error>Informe a resolução.</mat-error>
             } @else if (form.controls['resolucao'].hasError('pattern')) {
-              <mat-error>A resolução não pode conter apenas espaços.</mat-error>
+              <mat-error>Use entre 2 e 50 caracteres válidos.</mat-error>
             } @else if (form.controls['resolucao'].hasError('maxlength')) {
-              <mat-error>A resolução deve ter no máximo 40 caracteres.</mat-error>
+              <mat-error>A resolução deve ter no máximo 50 caracteres.</mat-error>
             }
           </mat-form-field>
 
@@ -70,6 +70,8 @@
               <mat-error>Informe o zoom.</mat-error>
             } @else if (form.controls['zoom'].hasError('min') && form.controls['zoom'].touched) {
               <mat-error>O zoom não pode ser negativo.</mat-error>
+            } @else if (form.controls['zoom'].hasError('inteiro') && form.controls['zoom'].touched) {
+              <mat-error>O zoom deve ser um número inteiro.</mat-error>
             }
           </mat-form-field>
 
@@ -83,11 +85,11 @@
 
           <mat-form-field appearance="outline">
             <mat-label>FPS</mat-label>
-            <input matInput type="number" min="1" formControlName="fps" placeholder="Ex.: 60">
+            <input matInput formControlName="fps" placeholder="Ex.: 60 fps">
             @if (form.controls['fps'].hasError('required') && form.controls['fps'].touched) {
               <mat-error>Informe o FPS.</mat-error>
             } @else if (form.controls['fps'].hasError('pattern')) {
-              <mat-error>Informe o FPS como um número inteiro positivo.</mat-error>
+              <mat-error>Use entre 2 e 20 caracteres válidos.</mat-error>
             }
           </mat-form-field>
     </div>

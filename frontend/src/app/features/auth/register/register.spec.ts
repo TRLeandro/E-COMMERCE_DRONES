@@ -82,4 +82,42 @@ describe('Register', () => {
     expect(input.type).toBe('text');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('bloqueia e-mail inválido antes de chamar a API', async () => {
+    const fixture = await criar();
+    const component = fixture.componentInstance;
+    component.form.setValue({
+      login: 'novo',
+      email: 'email-invalido',
+      senha: 'segredo1',
+    });
+    component.form.controls.email.markAsTouched();
+    fixture.detectChanges();
+
+    expect(component.form.controls.email.hasError('email')).toBe(true);
+    expect(fixture.nativeElement.querySelector('#email-erro').textContent)
+      .toContain('Informe um e-mail válido.');
+
+    component.register();
+    expect(authService.register).not.toHaveBeenCalled();
+  });
+
+  it('bloqueia login composto apenas por números antes de chamar a API', async () => {
+    const fixture = await criar();
+    const component = fixture.componentInstance;
+    component.form.setValue({
+      login: '123',
+      email: 'novo@exemplo.com',
+      senha: 'segredo1',
+    });
+    component.form.controls.login.markAsTouched();
+    fixture.detectChanges();
+
+    expect(component.form.controls.login.hasError('pattern')).toBe(true);
+    expect(fixture.nativeElement.querySelector('#login-erro').textContent)
+      .toContain('O login deve conter apenas letras.');
+
+    component.register();
+    expect(authService.register).not.toHaveBeenCalled();
+  });
 });

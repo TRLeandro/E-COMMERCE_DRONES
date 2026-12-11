@@ -111,7 +111,7 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 
 ### 2.1 Fluxo de Autenticação e Gestão de Usuários (Keycloak OAuth 2.0 / OIDC)
 1. **Cadastro de Clientes (`POST /clientes`)**:
-   - Qualquer visitante pode se cadastrar como cliente informando `login`, `senha` e `email`.
+   - Qualquer visitante pode se cadastrar como cliente informando `login`, `senha` e `email`. O `login` deve conter apenas letras Unicode, entre 3 e 50 caracteres.
    - O backend valida a unicidade do `login` e `email`, cria o usuário no Realm `drones` do Keycloak (atribuindo a role `CLIENTE`) via Keycloak Admin REST API e persiste o `Usuario` local com `keycloakId` e `Perfil.CLIENTE` (sem armazenar senha no PostgreSQL). Em falha na persistência local, o usuário criado no Keycloak é removido por compensação.
 2. **Cadastro e Desativação de Administradores (`POST /usuarios/admin`, `DELETE /usuarios/admin/{id}`)**:
    - Somente usuários autenticados com a Role `ADMIN` podem registrar novos administradores ou desativá-los.
@@ -286,7 +286,8 @@ O domínio do sistema é particionado nos seguintes pacotes e entidades:
 
 | Campo / Entidade | Regra / Expressão Regular | Mensagem de Erro / Comportamento |
 | :--- | :--- | :--- |
-| `Usuario.email` | `@NotBlank`, `@Email` | Formato válido de email (ex: usuario@dominio.com); campo único |
+| `Usuario.nomeCompleto` | `^[\p{L} ]{2,100}$` | Deve conter apenas letras Unicode e espaços, entre 2 e 100 caracteres |
+| `Usuario.email` | `@NotBlank`, `@Email` + padrão de domínio | Formato válido de email (ex: usuario@dominio.com); campo único |
 | `Usuario.cpf` | `^(\d{3}\.\d{3}\.\d{3}-\d{2}\|\d{11})$` | CPF deve estar no formato XXX.XXX.XXX-XX ou conter 11 dígitos; único |
 | `Fornecedor.cnpj` | `@NotBlank`, `@CNPJ` | Deve ser um CNPJ válido de acordo com o algoritmo de dígitos verificadores |
 | `Fornecedor.nome` | `@Size(min = 3, max = 100)` | Nome da empresa deve ter entre 3 e 100 caracteres |

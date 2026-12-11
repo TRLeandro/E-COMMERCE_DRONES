@@ -18,6 +18,10 @@ import { Marca } from '../../../../core/models/marca/Marca';
 import { Modelo } from '../../../../core/models/modelo/Modelo';
 import { MarcaService } from '../../../../core/services/MarcaService';
 import { ModeloService } from '../../../../core/services/ModeloService';
+import {
+  backendFormValidators,
+  inteiro,
+} from '../../../../shared/utils/backend-form-validation';
 
 @Component({
   imports: [
@@ -58,10 +62,10 @@ export class CameraForm implements OnInit {
       id: [null],
       marcaId: [null, [Validators.required]],
       modeloId: [{ value: null, disabled: true }, [Validators.required]],
-      resolucao: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(40)]],
-      zoom: [0, [Validators.required, Validators.min(0)]],
+      resolucao: ['', [Validators.required, backendFormValidators.resolucaoCamera]],
+      zoom: [0, [Validators.required, Validators.min(0), inteiro]],
       estabilizacao: [false],
-      fps: ['', [Validators.required, Validators.pattern(/^[1-9]\d{0,2}$/)]]
+      fps: ['', [Validators.required, backendFormValidators.fpsCamera]]
     });
   }
 

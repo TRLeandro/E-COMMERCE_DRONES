@@ -28,10 +28,10 @@
             {{ form.controls.login.getError('serverError') }}
           } @else if (form.controls.login.hasError('required')) {
             Escolha um login.
-          } @else if (form.controls.login.hasError('pattern')) {
-            O login não pode conter espaços.
           } @else if (form.controls.login.hasError('minlength') || form.controls.login.hasError('maxlength')) {
-            O login deve ter entre 3 e 40 caracteres.
+            O login deve ter entre 3 e 50 caracteres.
+          } @else if (form.controls.login.hasError('pattern')) {
+            O login deve conter apenas letras.
           }
         }
       </p>
@@ -54,10 +54,8 @@
             {{ form.controls.email.getError('serverError') }}
           } @else if (form.controls.email.hasError('required')) {
             Informe seu e-mail.
-          } @else if (form.controls.email.hasError('email')) {
+          } @else if (form.controls.email.hasError('email') || form.controls.email.hasError('pattern')) {
             Informe um e-mail válido.
-          } @else if (form.controls.email.hasError('maxlength')) {
-            O e-mail deve ter no máximo 254 caracteres.
           }
         }
       </p>
@@ -92,8 +90,6 @@
             Crie uma senha.
           } @else if (form.controls.senha.hasError('minlength')) {
             A senha deve ter pelo menos 6 caracteres.
-          } @else if (form.controls.senha.hasError('maxlength')) {
-            A senha deve ter no máximo 100 caracteres.
           }
         }
       </p>

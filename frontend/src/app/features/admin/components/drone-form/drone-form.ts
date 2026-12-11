@@ -21,6 +21,11 @@ import { FornecedorService } from '../../../../core/services/FornecedorService';
 import { MarcaService } from '../../../../core/services/MarcaService';
 import { ModeloService } from '../../../../core/services/ModeloService';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import {
+  backendFormValidators,
+  inteiro,
+  positivo,
+} from '../../../../shared/utils/backend-form-validation';
 
 import { Camera } from '../../../../core/models/camera/Camera';
 import { Drone, DroneImagem } from '../../../../core/models/drone/Drone';
@@ -142,24 +147,24 @@ export class DroneForm implements OnInit, OnDestroy {
     this.form = this.fb.group({
 
       id: [null],
-      nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(100)]],
+      nome: ['', [Validators.required, backendFormValidators.nomeDrone]],
       marcaId: [null, [Validators.required]],
       modeloId: [{ value: null, disabled: true }, [Validators.required]],
-      preco: [0, [Validators.required, Validators.min(0)]],
+      preco: [0, [Validators.required, positivo]],
       quantidadeDisponivel: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
       ativa: [true],
-      tempoVooPratico: [0, [Validators.required, Validators.min(1)]],
-      pesoDecolagem: [0, [Validators.required, Validators.min(1)]],
-      altitudeMaxima: [0, [Validators.required, Validators.min(1)]],
-      velocidadeMaxima: [0, [Validators.required, Validators.min(1)]],
-      alcanceTransmissao: [0, [Validators.required, Validators.min(1)]],
+      tempoVooPratico: [0, [Validators.required, Validators.min(0), inteiro]],
+      pesoDecolagem: [0, [Validators.required, positivo]],
+      altitudeMaxima: [0, [Validators.required, positivo, inteiro]],
+      velocidadeMaxima: [0, [Validators.required, positivo, inteiro]],
+      alcanceTransmissao: [0, [Validators.required, positivo, inteiro]],
       possuiCamera: [false],
-      quantidadeMotores: [0, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
+      quantidadeMotores: [0, [Validators.required, Validators.min(0), inteiro]],
       comControleRemoto: [false],
       controladoPorAplicativo: [false],
-      quantidadeBaterias: [0, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
-      duracaoBateria: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(40)]],
-      frequenciaWifi: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(40)]],
+      quantidadeBaterias: [0, [Validators.required, Validators.min(0), inteiro]],
+      duracaoBateria: ['', [Validators.required, backendFormValidators.duracaoBateria]],
+      frequenciaWifi: ['', [Validators.required, backendFormValidators.frequenciaWifi]],
       possuiGPS: [false],
       cameraId: [null],
       fornecedorId: [null, Validators.required]

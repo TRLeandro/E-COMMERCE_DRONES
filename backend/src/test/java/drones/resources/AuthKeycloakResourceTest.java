@@ -137,6 +137,55 @@ class AuthKeycloakResourceTest {
     }
 
     @Test
+    void deveRejeitarEmailInvalidoAoCadastrarCliente() {
+        given()
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "login", "emailinvalido",
+                        "senha", "segredo123",
+                        "email", "email-invalido"
+                ))
+        .when()
+                .post("/clientes")
+        .then()
+                .statusCode(422)
+                .body("errors.field", hasItem("email"));
+    }
+
+    @Test
+    void deveRejeitarLoginComNumerosAoCadastrarCliente() {
+        given()
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "login", "123",
+                        "senha", "segredo123",
+                        "email", "loginnumerico@example.com"
+                ))
+        .when()
+                .post("/clientes")
+        .then()
+                .statusCode(422)
+                .body("errors.field", hasItem("login"));
+    }
+
+    @Test
+    @TestSecurity(user = "cliente", roles = "CLIENTE")
+    void deveRejeitarNomeCompletoComCaracteresNaoAlfabeticos() {
+        given()
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "nomeCompleto", "Ana1",
+                        "cpf", "12345678901",
+                        "telefone", "63999991111"
+                ))
+        .when()
+                .put("/clientes")
+        .then()
+                .statusCode(422)
+                .body("errors.field", hasItem("nomeCompleto"));
+    }
+
+    @Test
     void deveRetornarDadosDoUsuarioEmAuthMeOu401SemAutenticacao() {
         given()
         .when()

@@ -53,7 +53,7 @@
             {{ form.controls.email.getError('serverError') }}
           } @else if (form.controls.email.hasError('required')) {
             Informe seu e-mail.
-          } @else if (form.controls.email.hasError('email')) {
+          } @else if (form.controls.email.hasError('email') || form.controls.email.hasError('pattern')) {
             Informe um e-mail válido.
           }
         }
@@ -125,8 +125,6 @@
             Informe sua nova senha.
           } @else if (form.controls.novaSenha.hasError('minlength')) {
             A nova senha deve ter pelo menos 6 caracteres.
-          } @else if (form.controls.novaSenha.hasError('maxlength')) {
-            A nova senha deve ter no máximo 100 caracteres.
           }
         }
       </p>
